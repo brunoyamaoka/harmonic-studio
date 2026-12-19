@@ -1,0 +1,635 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  Check,
+  ChevronDown,
+  Copy,
+  Download,
+  GripVertical,
+  Headphones,
+  Minus,
+  Play,
+  Plus,
+  Trash2,
+  Wand2,
+  X,
+} from 'lucide-react';
+import type { LocalAudioAttachment, NotationMode, SetScorecard, SetlistItem, SetupProfile, Track } from '../types';
+import {
+  calculateAcousticState,
+  energyOf,
+  formatDuration,
+  formatKey,
+  generateTransitionDiagnostics,
+  getKeyColor,
+  resolveTrackTraktorColor,
+} from '../lib/harmonicEngine';
+
+interface SetlistTimelineProps {
+  setTitle: string;
+  setlist: SetlistItem[];
+  trackMap: Map<string, Track>;
+  scorecard: SetScorecard;
+  targetBpm: number;
+  keyLock: boolean;
+  notation: NotationMode;
+  setupProfile: SetupProfile;
+  audioMap: Record<string, LocalAudioAttachment>;
+  onChangeSetTitle: (title: string) => void;
+  onReorder: (fromIdx: number, toIdx: number) => void;
+  onRemoveItem: (uid: string) => void;
+  onClearSetlist: () => void;
+  onUpdateTranspose: (uid: string, nextTranspose: number) => void;
+  onToggleTested: (uid: string) => void;
+  onUpdateNote: (uid: string, note: string) => void;
+  onAuditionPair: (keyA: string | null, keyB: string | null) => void;
+  onOpenDeck: (trackId: string) => void;
+  onExportTraktorNML: () => void;
+  onExportRekordboxXML: () => void;
+  onExportM3U8: () => void;
+  onExportCSV: () => void;
+  onCopyDJScript: () => void;
+  onSaveSnapshot: () => void;
+}
+
+export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
+  setTitle,
+  setlist,
+  trackMap,
+  scorecard,
+  targetBpm,
+  keyLock,
+  notation,
+  setupProfile,
+  audioMap,
+  onChangeSetTitle,
+  onReorder,
+  onRemoveItem,
+  onClearSetlist,
+  onUpdateTranspose,
+  onToggleTested,
+  onUpdateNote,
+  onAuditionPair,
+  onOpenDeck,
+  onExportTraktorNML,
+  onExportRekordboxXML,
+  onExportM3U8,
+  onExportCSV,
+  onCopyDJScript,
+  onSaveSnapshot,
+}) => {
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [dropTargetIdx, setDropTargetIdx] = useState<number | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const exportMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setExportOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
+  // Desenhar Curva de Energia
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const dpr = window.devicePixelRatio || 1;
+    const width = canvas.clientWidth || 320;
+    const height = 56;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, width, height);
+
+    const arc = scorecard.energyArc;
+    if (arc.length === 0) return;
+
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.1)';
+    ctx.lineWidth = 1;
+    [14, 28, 42].forEach((y) => {
+      ctx.beginPath();
+      ctx.moveTo(8, y);
+      ctx.lineTo(width - 8, y);
+      ctx.stroke();
+    });
+
+    const padX = 12;
+    const spanX = Math.max(1, width - padX * 2);
+    const pts = arc.map((e, i) => ({
+      x: arc.length === 1 ? width / 2 : padX + (i / (arc.length - 1)) * spanX,
+      y: height - 8 - ((e - 1) / 4) * (height - 18),
+    }));
+
+    if (pts.length > 1) {
+      const grad = ctx.createLinearGradient(0, 0, 0, height);
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
+      grad.addColorStop(1, 'rgba(56, 189, 248, 0.01)');
+
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, height - 4);
+      pts.forEach((p) => ctx.lineTo(p.x, p.y));
+      ctx.lineTo(pts[pts.length - 1].x, height - 4);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      ctx.beginPath();
+      pts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    pts.forEach((p) => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = '#0e1118';
+      ctx.fill();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    });
+  }, [scorecard.energyArc]);
+
+  const rows = useMemo(() => {
+    return setlist
+      .map((item) => ({ item, track: trackMap.get(item.trackId) }))
+      .filter((x): x is { item: SetlistItem; track: Track } => Boolean(x.track));
+  }, [setlist, trackMap]);
+
+  const fluencyColor =
+    scorecard.fluency >= 85
+      ? 'text-emerald-400'
+      : scorecard.fluency >= 65
+        ? 'text-amber-400'
+        : 'text-rose-400';
+
+  const isPioneer = setupProfile === 'rekordbox' || setupProfile === 'cdj';
+
+  return (
+    <section className="studio-surface rounded-xl flex flex-col h-full w-full relative lg:absolute lg:inset-0 overflow-hidden">
+      <h2 className="sr-only">Setlist e Linha do Tempo</h2>
+
+      {/* Cabeçalho */}
+      <div className="px-3.5 py-2.5 border-b border-[#1f2533] flex items-center justify-between gap-2">
+        <input
+          type="text"
+          value={setTitle}
+          onChange={(e) => onChangeSetTitle(e.target.value)}
+          aria-label="Nome do Setlist"
+          className="bg-transparent text-sm font-display font-semibold text-slate-100 focus:outline-none focus:bg-[#0d1016] focus:px-2 py-0.5 rounded min-w-0 flex-1 truncate"
+          placeholder="Set sem título"
+        />
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={onSaveSnapshot}
+            disabled={rows.length === 0}
+            className="min-h-[40px] sm:min-h-0 px-2.5 py-1.5 rounded-lg bg-[#161b24] hover:bg-[#1f2636] border border-[#273044] text-xs font-medium text-slate-200 disabled:opacity-40 whitespace-nowrap transition-colors cursor-pointer"
+          >
+            <span className="hidden xl:inline">Salvar Versão</span>
+            <span className="xl:hidden">Salvar</span>
+          </button>
+
+          <div className="relative" ref={exportMenuRef}>
+            <button
+              type="button"
+              onClick={() => setExportOpen((o) => !o)}
+              disabled={rows.length === 0}
+              className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold disabled:opacity-40 whitespace-nowrap transition-colors cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Exportar
+              <ChevronDown className="w-3 h-3" />
+            </button>
+
+            {exportOpen && (
+              <div className="absolute right-0 mt-1.5 w-72 rounded-xl studio-elevated shadow-xl py-1.5 z-30 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExportOpen(false);
+                    onExportRekordboxXML();
+                  }}
+                  className={`w-full px-3 py-2 text-left hover:bg-[#202736] flex flex-col cursor-pointer ${
+                    isPioneer ? 'bg-sky-500/10' : ''
+                  }`}
+                >
+                  <span className="font-semibold text-slate-100 flex items-center justify-between gap-2">
+                    <span>rekordbox / Pioneer CDJ (.xml)</span>
+                    {isPioneer && (
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300">
+                        Recomendado
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-[11px] text-slate-400">
+                    DJ_PLAYLISTS + Hot Cues A–H + Loops + Camelot + Guia USB
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExportOpen(false);
+                    onExportTraktorNML();
+                  }}
+                  className={`w-full px-3 py-2 text-left hover:bg-[#202736] flex flex-col cursor-pointer ${
+                    setupProfile === 'traktor' ? 'bg-sky-500/10' : ''
+                  }`}
+                >
+                  <span className="font-semibold text-slate-100 flex items-center justify-between gap-2">
+                    <span>Traktor Pro 4 (.nml)</span>
+                    {setupProfile === 'traktor' && (
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300">
+                        Recomendado
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-[11px] text-slate-400">Playlist + Cores automáticas + campo COMMENT</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExportOpen(false);
+                    onExportM3U8();
+                  }}
+                  className="w-full px-3 py-2 text-left hover:bg-[#202736] flex flex-col cursor-pointer"
+                >
+                  <span className="font-medium text-slate-200">Playlist Universal (.m3u8)</span>
+                  <span className="text-[11px] text-slate-400">Funciona no Serato, VirtualDJ e Engine DJ</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExportOpen(false);
+                    onExportCSV();
+                  }}
+                  className="w-full px-3 py-2 text-left hover:bg-[#202736] flex flex-col cursor-pointer"
+                >
+                  <span className="font-medium text-slate-200">Planilha de Análise (.csv)</span>
+                  <span className="text-[11px] text-slate-400">Reimportável + diagnóstico de transições</span>
+                </button>
+                <div className="my-1 border-t border-[#252d3e]" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setExportOpen(false);
+                    onCopyDJScript();
+                  }}
+                  className="w-full px-3 py-2 text-left hover:bg-[#202736] flex items-center gap-2 text-sky-300 font-medium cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  Copiar Roteiro de Transições
+                </button>
+              </div>
+            )}
+          </div>
+
+          {rows.length > 0 && (
+            <button
+              type="button"
+              onClick={onClearSetlist}
+              title="Limpar setlist"
+              aria-label="Limpar setlist"
+              className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center p-1.5 rounded-lg bg-[#161b24] hover:bg-rose-500/15 border border-[#273044] hover:border-rose-500/35 text-slate-400 hover:text-rose-300 transition-colors cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Placar & Curva de Energia */}
+      <div className="px-4 py-3 border-b border-[#1f2533] bg-[#0e1118]/70 space-y-2.5">
+        <div className="grid grid-cols-4 gap-2 text-center">
+          <div className="p-2 rounded-lg bg-[#121620] border border-[#1f2636]">
+            <div className="text-[10px] uppercase tracking-wider text-slate-500">Fluidez</div>
+            <div className={`text-base font-mono font-bold tabular-nums ${fluencyColor}`}>
+              {scorecard.fluency}%
+            </div>
+          </div>
+          <div className="p-2 rounded-lg bg-[#121620] border border-[#1f2636]">
+            <div className="text-[10px] uppercase tracking-wider text-slate-500">Faixas</div>
+            <div className="text-base font-mono font-bold text-slate-100 tabular-nums">
+              {scorecard.totalTracks}
+            </div>
+          </div>
+          <div className="p-2 rounded-lg bg-[#121620] border border-[#1f2636]">
+            <div className="text-[10px] uppercase tracking-wider text-slate-500">Duração</div>
+            <div className="text-base font-mono font-bold text-slate-100 tabular-nums">
+              {formatDuration(scorecard.totalDurationSec)}
+            </div>
+          </div>
+          <div className="p-2 rounded-lg bg-[#121620] border border-[#1f2636]">
+            <div className="text-[10px] uppercase tracking-wider text-slate-500">BPM Médio</div>
+            <div className="text-base font-mono font-bold text-slate-100 tabular-nums">
+              {scorecard.avgBpm || '—'}
+            </div>
+          </div>
+        </div>
+
+        {rows.length > 0 && (
+          <div className="rounded-lg bg-[#10141d] border border-[#1d2433] px-2 pt-1.5 pb-1">
+            <div className="flex items-center justify-between text-[10px] text-slate-500 px-1 mb-0.5">
+              <span>Curva de Energia (E1–E5)</span>
+              <span className="font-mono tabular-nums">
+                <span className="text-emerald-400">{scorecard.greenCount} suaves</span>
+                {' · '}
+                <span className="text-amber-400">{scorecard.yellowCount} energia</span>
+                {' · '}
+                <span className="text-rose-400">{scorecard.redCount} choques</span>
+              </span>
+            </div>
+            <canvas ref={canvasRef} className="w-full h-14 block" />
+          </div>
+        )}
+      </div>
+
+      {/* Linha do Tempo Arrastável */}
+      <div className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-1.5">
+        {rows.length === 0 ? (
+          <div className="h-full flex flex-col items-center justify-center text-center px-6 py-12 text-slate-500">
+            <p className="text-sm font-medium text-slate-300">Seu setlist está vazio</p>
+            <p className="text-xs text-slate-500 mt-1 max-w-xs">
+              Clique em + nas faixas da Biblioteca ou use "Ler Print (IA)" para montar sua sequência harmônica.
+            </p>
+          </div>
+        ) : (
+          rows.map(({ item, track }, idx) => {
+            const ac = calculateAcousticState(track, targetBpm, keyLock, item.transpose || 0);
+            const nextRow = rows[idx + 1];
+            const diag = nextRow
+              ? generateTransitionDiagnostics(
+                  item,
+                  nextRow.item,
+                  track,
+                  nextRow.track,
+                  targetBpm,
+                  keyLock,
+                  setupProfile
+                )
+              : null;
+            const tc = resolveTrackTraktorColor(track);
+            const hasAudio = Boolean(audioMap[track.id]);
+
+            return (
+              <div key={item.uid}>
+                {/* Card da Faixa */}
+                <div
+                  draggable
+                  onDragStart={() => setDragIdx(idx)}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    if (dragIdx !== null && dragIdx !== idx) setDropTargetIdx(idx);
+                  }}
+                  onDragLeave={() => setDropTargetIdx(null)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (dragIdx !== null && dragIdx !== idx) onReorder(dragIdx, idx);
+                    setDragIdx(null);
+                    setDropTargetIdx(null);
+                  }}
+                  onDragEnd={() => {
+                    setDragIdx(null);
+                    setDropTargetIdx(null);
+                  }}
+                  className={`rounded-lg bg-[#141923] border transition-all p-2.5 ${
+                    dropTargetIdx === idx
+                      ? 'border-sky-400 bg-sky-500/10'
+                      : item.tested
+                        ? 'border-emerald-500/35'
+                        : 'border-[#232b3b] hover:border-[#313c52]'
+                  }`}
+                >
+                  <div className="flex items-start gap-2">
+                    <div
+                      className="flex flex-col items-center gap-1 pt-0.5 text-slate-500 cursor-grab active:cursor-grabbing shrink-0"
+                      title="Arraste para reordenar"
+                    >
+                      <GripVertical className="w-3.5 h-3.5" />
+                      <span className="font-mono text-[10px] font-bold text-slate-400 tabular-nums">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            {tc.info && (
+                              <span
+                                className="w-2 h-2 rounded-full shrink-0"
+                                style={{ backgroundColor: tc.info.hex }}
+                              />
+                            )}
+                            <span className="text-[13px] font-semibold text-slate-100 truncate">
+                              {track.title}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-slate-400 truncate mt-0.5">
+                            {track.artist} · <span className="font-mono">{track.bpm || '—'} BPM</span> ·{' '}
+                            <span className="font-mono">E{energyOf(track)}</span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          {ac.effectiveKey && (
+                            <span
+                              className="px-1.5 py-0.5 rounded font-mono text-[11px] font-bold text-white"
+                              style={{ backgroundColor: getKeyColor(ac.effectiveKey) }}
+                            >
+                              {formatKey(ac.effectiveKey, notation)}
+                            </span>
+                          )}
+                          {hasAudio && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenDeck(track.id)}
+                              title="Abrir no Deck de Prévia com Cue Points"
+                              className="p-1 rounded bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 cursor-pointer"
+                            >
+                              <Headphones className="w-3 h-3" />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => onRemoveItem(item.uid)}
+                            title="Remover do setlist"
+                            aria-label={`Remover ${track.title}`}
+                            className="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Controle de Key Adjust / Transpose (adaptado ao CDJ) e status Testada */}
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                        {setupProfile === 'cdj' ? (
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#0d1016] border border-[#222938] text-slate-400">
+                              Master Tempo (CDJ)
+                            </span>
+                            {item.transpose !== 0 && (
+                              <button
+                                type="button"
+                                onClick={() => onUpdateTranspose(item.uid, 0)}
+                                className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-amber-300 cursor-pointer"
+                                title="CDJ/XDJ standalone não aplica transposição arbitrária — clique para voltar a 0 st"
+                              >
+                                {item.transpose > 0 ? '+' : ''}
+                                {item.transpose}st · Zerar
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1.5">
+                            <div
+                              className="inline-flex items-center gap-1 bg-[#0d1016] border border-[#222938] rounded-md px-1 py-0.5"
+                              title="Key Adjust / Transpose (ajuste de tom em semitons)"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => onUpdateTranspose(item.uid, Math.max(-12, (item.transpose || 0) - 1))}
+                                aria-label="Descer 1 semitom"
+                                className="p-0.5 text-slate-400 hover:text-slate-100 cursor-pointer"
+                              >
+                                <Minus className="w-3 h-3" />
+                              </button>
+                              <span className="font-mono text-[11px] px-1 text-slate-300 tabular-nums min-w-[38px] text-center">
+                                {item.transpose === 0 ? '0 st' : `${item.transpose > 0 ? '+' : ''}${item.transpose} st`}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => onUpdateTranspose(item.uid, Math.min(12, (item.transpose || 0) + 1))}
+                                aria-label="Subir 1 semitom"
+                                className="p-0.5 text-slate-400 hover:text-slate-100 cursor-pointer"
+                              >
+                                <Plus className="w-3 h-3" />
+                              </button>
+                            </div>
+                            <span className="text-[10px] text-slate-500 hidden xl:inline">Key Shift</span>
+                          </div>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => onToggleTested(item.uid)}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
+                            item.tested
+                              ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                              : 'bg-[#0d1016] border-[#222938] text-slate-400 hover:text-slate-200'
+                          }`}
+                        >
+                          <Check className="w-3 h-3" />
+                          {item.tested ? 'Testada' : 'Marcar testada'}
+                        </button>
+                      </div>
+
+                      {/* Nota Pessoal do DJ */}
+                      <input
+                        type="text"
+                        value={item.customNote}
+                        onChange={(e) => onUpdateNote(item.uid, e.target.value)}
+                        placeholder="Anotação de mixagem (ex: entrar no compasso 32, cortar grave)..."
+                        className="mt-2 w-full bg-[#0d1016] border border-[#1f2533] focus:border-sky-400/60 focus:outline-none rounded px-2 py-1 text-[11px] text-slate-200 placeholder:text-slate-600"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Conector de Diagnóstico de Transição */}
+                {diag && nextRow && (
+                  <div className="my-1.5 mx-2 px-3 py-2 rounded-lg bg-[#0d1016] border border-[#1e2534] space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`w-2 h-2 rounded-full shrink-0 ${
+                            diag.rel.zone === 'green'
+                              ? 'bg-emerald-400'
+                              : diag.rel.zone === 'yellow'
+                                ? 'bg-amber-400'
+                                : 'bg-rose-500'
+                          }`}
+                        />
+                        <span
+                          className={`text-[11px] font-semibold truncate ${
+                            diag.rel.zone === 'green'
+                              ? 'text-emerald-300'
+                              : diag.rel.zone === 'yellow'
+                                ? 'text-amber-300'
+                                : 'text-rose-300'
+                          }`}
+                        >
+                          {diag.rel.label}
+                        </span>
+                        <span className="font-mono text-[10px] text-slate-500">
+                          {formatKey(diag.acA.effectiveKey, notation)} → {formatKey(diag.acB.effectiveKey, notation)}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => onAuditionPair(diag.acA.effectiveKey, diag.acB.effectiveKey)}
+                          title="Ouvir acordes A (esquerda) + B (direita) juntos"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#161c27] hover:bg-[#1f2737] border border-[#283145] text-[10px] font-medium text-sky-300 whitespace-nowrap cursor-pointer"
+                        >
+                          <Play className="w-2.5 h-2.5 fill-current" />
+                          Ouvir A+B
+                        </button>
+                        {diag.fix && (
+                          <button
+                            type="button"
+                            onClick={() => onUpdateTranspose(nextRow.item.uid, diag.fix!.st)}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[10px] font-semibold text-emerald-300 whitespace-nowrap cursor-pointer"
+                          >
+                            <Wand2 className="w-2.5 h-2.5" />
+                            Corrigir ({diag.fix.st > 0 ? '+' : ''}
+                            {diag.fix.st}st → {formatKey(diag.fix.newKey, notation)})
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <p className="text-[11px] text-slate-400 leading-snug">{diag.phaseAdvice}</p>
+
+                    {diag.stemCueTip && (
+                      <p className="text-[11px] text-cyan-300/90 leading-snug">{diag.stemCueTip}</p>
+                    )}
+
+                    {(diag.bpmJumpWarn || diag.vocalClash) && (
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-amber-400 pt-0.5">
+                        {diag.bpmJumpWarn && (
+                          <span className="inline-flex items-center gap-1">
+                            <AlertTriangle className="w-3 h-3" />
+                            Salto de {diag.bpmDiff.toFixed(1)} BPM
+                          </span>
+                        )}
+                        {diag.vocalClash && (
+                          <span className="inline-flex items-center gap-1">
+                            <AlertTriangle className="w-3 h-3" />
+                            Possível choque de vocais
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </div>
+    </section>
+  );
+};

@@ -1,0 +1,2585 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Traktor Pro 4 — Harmonic Studio & Set Builder v2</title>
+<style>
+:root{
+  --bg:#121316;--panel:#1a1c20;--elev:#22252b;--input:#14161a;--line:#2b2e36;--line2:#3f4451;
+  --tx:#f1f5f9;--tx2:#94a3b8;--tx3:#64748b;
+  --cyan:#00b4d8;--cyanD:rgba(0,180,216,.15);
+  --amb:#f59e0b;--ambD:rgba(245,158,11,.15);
+  --emr:#10b981;--emrD:rgba(16,185,129,.15);
+  --red:#ef4444;--redD:rgba(239,68,68,.15);
+  --pur:#a855f7;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --rs:6px;--rm:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--tx);font-family:var(--sans);font-size:13px;line-height:1.45;min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:#2f333d;border-radius:99px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+#bootBanner{display:none;position:fixed;top:0;left:0;right:0;z-index:300;background:#7f1d1d;color:#fecaca;border-bottom:2px solid var(--red);padding:10px 16px;font-size:12.5px;align-items:center;gap:10px}
+header.topbar{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:40}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-badge{background:linear-gradient(135deg,var(--cyan),#0077b6);color:#090d16;font-weight:800;font-size:11px;letter-spacing:.06em;padding:4px 8px;border-radius:var(--rs);text-transform:uppercase}
+.brand-title{font-size:15px;font-weight:700}.brand-subtitle{font-size:11px;color:var(--tx2);display:block}
+.topbar-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+button,.btn{background:var(--elev);color:var(--tx);border:1px solid var(--line);border-radius:var(--rs);padding:7px 11px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:all .15s;user-select:none;font-family:inherit}
+button:hover,.btn:hover{border-color:var(--line2);background:#292d35}button:active{transform:translateY(1px)}button:disabled{opacity:.4;pointer-events:none}
+.btn-primary{background:var(--cyan);color:#090d16;border-color:var(--cyan)}.btn-primary:hover{background:#26c6e6;box-shadow:0 0 14px rgba(0,180,216,.35)}
+.btn-emerald{background:var(--emrD);color:var(--emr);border-color:rgba(16,185,129,.35)}.btn-emerald:hover{background:rgba(16,185,129,.25)}
+.btn-amber{background:var(--ambD);color:var(--amb);border-color:rgba(245,158,11,.35)}.btn-amber:hover{background:rgba(245,158,11,.25)}
+.btn-purple{background:rgba(168,85,247,.14);color:#d8b4fe;border-color:rgba(168,85,247,.4)}.btn-purple:hover{background:rgba(168,85,247,.24)}
+.btn-sm{padding:4px 8px;font-size:11px}.btn-icon{padding:5px 7px}
+input[type=text],input[type=number],select,textarea{background:var(--input);color:var(--tx);border:1px solid var(--line);border-radius:var(--rs);padding:6px 10px;font-size:12px;font-family:inherit;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--cyan)}input.invalid{border-color:var(--red)!important}
+input[type=checkbox].ck{accent-color:var(--cyan);width:14px;height:14px;cursor:pointer}
+.workspace{display:grid;grid-template-columns:350px minmax(420px,1fr) 415px;gap:12px;padding:12px;align-items:start}
+@media(max-width:1280px){.workspace{grid-template-columns:340px 1fr}.col-setlist{grid-column:1/-1}}
+@media(max-width:860px){.workspace{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--rm);overflow:hidden;display:flex;flex-direction:column}
+.panel-header{padding:10px 14px;background:rgba(255,255,255,.02);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.panel-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--tx2)}
+.panel-body{padding:12px 14px}
+#openKeySvg{width:100%;max-width:295px;height:auto;display:block;margin:4px auto;filter:drop-shadow(0 8px 20px rgba(0,0,0,.45))}
+.wheel-sector{cursor:pointer;transition:opacity .2s}.wheel-sector:hover path{filter:brightness(1.15)}
+.wheel-label{font-family:var(--mono);font-weight:800;fill:#0f1115;pointer-events:none;text-anchor:middle;dominant-baseline:central}
+.wheel-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px;font-size:11px;color:var(--tx2)}
+.legend-item{display:inline-flex;align-items:center;gap:5px;background:var(--input);padding:3px 7px;border-radius:4px;border:1px solid var(--line)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.key-ref-card{background:var(--input);border:1px solid var(--line);border-radius:var(--rs);padding:10px;margin-top:12px;width:100%}
+.key-ref-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line);gap:8px}
+.key-pill{font-family:var(--mono);font-weight:800;font-size:14px;padding:3px 9px;border-radius:5px;color:#0d1015}
+.key-grid-info{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px}
+.key-info-box{background:var(--panel);padding:6px 8px;border-radius:4px;border:1px solid var(--line)}
+.key-info-box .lbl{display:block;color:var(--tx3);font-size:10px;text-transform:uppercase}.key-info-box strong{font-family:var(--mono);font-size:12px}
+.sim-box{margin-top:12px;background:var(--input);border:1px solid var(--line);border-radius:var(--rs);padding:10px}
+.sim-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.sim-row:last-child{margin-bottom:0}
+.switch{position:relative;display:inline-block;width:38px;height:20px;flex:none}.switch input{opacity:0;width:0;height:0}
+.slider{position:absolute;cursor:pointer;inset:0;background:#2f333d;transition:.2s;border-radius:99px}
+.slider:before{position:absolute;content:"";height:14px;width:14px;left:3px;bottom:3px;background:#fff;transition:.2s;border-radius:50%}
+input:checked+.slider{background:var(--cyan)}input:checked+.slider:before{transform:translateX(18px)}
+.dropzone{border:1.5px dashed var(--line2);background:rgba(0,180,216,.03);border-radius:var(--rs);padding:10px 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.dropzone.dragover{border-color:var(--cyan);background:var(--cyanD)}
+.selection-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:linear-gradient(90deg,rgba(0,180,216,.12),rgba(168,85,247,.1));border:1px solid rgba(0,180,216,.35);border-radius:var(--rs);padding:7px 10px;margin-bottom:10px;font-size:12px}
+.filters-bar{display:grid;grid-template-columns:1.3fr 1fr 1fr .85fr auto;gap:8px;margin-bottom:10px;align-items:center}
+@media(max-width:680px){.filters-bar{grid-template-columns:1fr 1fr}}
+.table-container{max-height:calc(100vh - 300px);overflow-y:auto;border:1px solid var(--line);border-radius:var(--rs);background:var(--input)}
+table.track-table{width:100%;border-collapse:collapse;text-align:left}
+table.track-table th{position:sticky;top:0;background:var(--elev);color:var(--tx2);font-size:11px;font-weight:700;text-transform:uppercase;padding:8px 10px;border-bottom:1px solid var(--line);z-index:10;user-select:none}
+table.track-table td{padding:8px 10px;border-bottom:1px solid rgba(43,46,54,.65);vertical-align:middle}
+table.track-table tr:hover td{filter:brightness(1.12)}
+tr.compat-green td:first-child{border-left:3px solid var(--emr)}tr.compat-yellow td:first-child{border-left:3px solid var(--amb)}tr.compat-red td:first-child{border-left:3px solid rgba(239,68,68,.45)}
+.track-title{font-weight:600;display:block;font-size:12.5px}.track-artist{color:var(--tx2);font-size:11px;display:block}
+.badge-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.badge{font-size:10px;font-family:var(--mono);padding:1px 5px;border-radius:3px;border:1px solid var(--line);background:var(--panel);color:var(--tx2)}
+.badge-stem{background:rgba(168,85,247,.16);border-color:rgba(168,85,247,.45);color:#d8b4fe;font-weight:700}
+.badge-cue{background:rgba(0,180,216,.14);border-color:rgba(0,180,216,.35);color:#67e8f9}
+.badge-warn{background:var(--ambD);border-color:rgba(245,158,11,.45);color:#fcd34d}
+.badge-green{background:var(--emrD);border-color:rgba(16,185,129,.45);color:#6ee7b7}
+.badge-red{background:var(--redD);border-color:rgba(239,68,68,.45);color:#fca5a5}
+.badge-img{background:rgba(168,85,247,.12);border-color:rgba(168,85,247,.4);color:#d8b4fe}
+.key-chip{display:inline-block;font-family:var(--mono);font-weight:800;font-size:11.5px;padding:2px 7px;border-radius:4px;color:#0b0e14;cursor:pointer}
+.traktor-dot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:middle;margin-left:5px;border:1px solid rgba(0,0,0,.45)}
+.setlist-scroll{max-height:calc(100vh - 335px);overflow-y:auto;padding-right:2px}
+.set-track-card{background:var(--input);border:1px solid var(--line);border-radius:var(--rs);padding:9px 10px}
+.set-track-card[draggable=true]{cursor:grab}.set-track-card.dragging{opacity:.4}
+.set-track-card.drop-before{box-shadow:0 -3px 0 0 var(--cyan)}.set-track-card.drop-after{box-shadow:0 3px 0 0 var(--cyan)}
+.set-index{background:var(--elev);color:var(--cyan);font-family:var(--mono);font-weight:700;font-size:11px;padding:2px 6px;border-radius:4px;border:1px solid var(--line);margin-right:6px}
+.set-controls{display:flex;gap:3px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--panel)}
+.stepper button{border:none;border-radius:0;padding:3px 7px;background:transparent;color:var(--cyan);font-weight:800}
+.stepper b{font-family:var(--mono);font-size:10.5px;min-width:40px;text-align:center}
+.transition-connector{margin:6px 0 6px 14px;padding:8px 10px;border-left:2.5px solid var(--cyan);background:rgba(255,255,255,.02);border-radius:0 var(--rs) var(--rs) 0;font-size:11.5px}
+.transition-connector.zone-green{border-left-color:var(--emr);background:rgba(16,185,129,.05)}
+.transition-connector.zone-yellow{border-left-color:var(--amb);background:rgba(245,158,11,.06)}
+.transition-connector.zone-red{border-left-color:var(--red);background:rgba(239,68,68,.06)}
+.trans-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;font-weight:700}
+.trans-advice{color:var(--tx2);font-size:11px;line-height:1.4;margin-bottom:6px}
+.trans-note-input{width:100%;font-size:11px;padding:4px 7px;background:rgba(0,0,0,.28)}
+.trans-actions{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+.scorecard{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.sc-chip{background:var(--input);border:1px solid var(--line);border-radius:var(--rs);padding:5px 9px;font-size:10.5px;color:var(--tx2)}
+.sc-chip b{font-family:var(--mono);font-size:12.5px;color:var(--tx);margin-right:4px}
+.arc-card{background:var(--input);border:1px solid var(--line);border-radius:var(--rs);padding:8px 10px;margin-bottom:10px}
+.arc-card .arc-title{font-size:10.5px;text-transform:uppercase;color:var(--tx3);margin-bottom:4px;display:flex;justify-content:space-between}
+#energyArc{display:block;width:100%}
+.modal-backdrop{position:fixed;inset:0;background:rgba(9,10,13,.78);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}
+.modal-backdrop.open{display:flex}
+.modal-box{background:var(--panel);border:1px solid var(--line2);border-radius:var(--rm);max-width:680px;width:100%;max-height:88vh;overflow-y:auto;padding:18px 20px;box-shadow:0 20px 50px rgba(0,0,0,.65)}
+.modal-box h2{font-size:16px;margin-bottom:10px;color:var(--cyan)}.modal-box h3{font-size:13px;margin:12px 0 4px}.modal-box p,.modal-box li{color:var(--tx2);font-size:12.5px;margin-bottom:6px}.modal-box ul{padding-left:18px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px}.modal-head h2{margin:0}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-bottom:12px}.form-grid .wide{grid-column:1/-1}
+.form-grid label.f{display:block;font-size:11px;color:var(--tx2);text-transform:uppercase;margin-bottom:4px}
+.form-grid select,.form-grid input{width:100%}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--input);border:1px solid var(--line);border-radius:var(--rs);padding:8px 10px}
+.metrics-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.metric-chip{background:var(--input);border:1px solid var(--line);border-radius:var(--rs);padding:6px 10px;font-size:11.5px;color:var(--tx2)}
+.metric-chip b{font-family:var(--mono);color:var(--tx);font-size:13px;margin-right:4px}
+.proposal-list{max-height:300px;overflow-y:auto;border:1px solid var(--line);border-radius:var(--rs);background:var(--input);padding:6px}
+.proposal-row{display:flex;align-items:center;gap:8px;padding:5px 6px;border-bottom:1px solid rgba(43,46,54,.6);font-size:12px}.proposal-row:last-child{border-bottom:none}
+.proposal-row .p-idx{font-family:var(--mono);color:var(--tx3);width:22px;flex:none}
+.proposal-row .p-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{display:flex;gap:6px;margin-bottom:12px}.tabs button{border-radius:99px;padding:6px 14px}.tabs button.on{background:var(--cyan);color:#090d16;border-color:var(--cyan)}
+.img-preview-box{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:var(--rs);background:#0b0c0f;margin:8px 0}
+.img-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.ocr-progress{height:5px;background:var(--input);border-radius:99px;overflow:hidden;border:1px solid var(--line);margin:6px 0;display:none}
+.ocr-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--pur));transition:width .2s}
+.rows-table-wrap{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:var(--rs);margin:8px 0}
+table.rows-table{width:100%;border-collapse:collapse;font-size:12px}
+table.rows-table th{position:sticky;top:0;background:var(--elev);color:var(--tx2);font-size:10.5px;text-transform:uppercase;padding:6px 8px;text-align:left;z-index:5}
+table.rows-table td{padding:4px 6px;border-bottom:1px solid rgba(43,46,54,.6)}
+table.rows-table input,table.rows-table select{width:100%;padding:4px 6px;font-size:11.5px}
+.report-box{background:var(--input);border:1px solid var(--line);border-radius:var(--rs);padding:10px 12px;margin:10px 0;font-size:12px;max-height:300px;overflow-y:auto}
+.report-box .r-trans{padding:5px 0;border-bottom:1px solid rgba(43,46,54,.6)}
+.modal-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:12px}
+.kit-preview{background:var(--input);border:1px solid var(--line);border-radius:var(--rs);padding:10px;font-family:var(--mono);font-size:11px;white-space:pre-wrap;max-height:220px;overflow:auto;color:#cbd5e1}
+.version-row{display:flex;align-items:center;gap:8px;padding:7px 6px;border-bottom:1px solid rgba(43,46,54,.6);font-size:12px}
+.toast{position:fixed;bottom:18px;right:18px;background:var(--elev);color:var(--tx);border:1px solid var(--cyan);padding:10px 14px;border-radius:var(--rs);font-size:12px;font-weight:600;box-shadow:0 10px 25px rgba(0,0,0,.5);z-index:120;opacity:0;transform:translateY(12px);pointer-events:none;transition:all .25s;display:flex;align-items:center;gap:10px;max-width:min(520px,calc(100vw - 36px))}
+.toast.show{opacity:1;transform:translateY(0);pointer-events:auto}
+.toast .toast-action{flex:none;padding:4px 10px;font-size:11px;background:var(--cyan);color:#090d16}
+.empty-state{text-align:center;padding:28px 16px;color:var(--tx3);font-size:12px}
+.sound-dot{width:8px;height:8px;border-radius:50%;background:var(--emr);box-shadow:0 0 8px var(--emr);display:inline-block}
+.sound-off .sound-dot{background:var(--tx3);box-shadow:none}
+.hint{font-size:11px;color:var(--tx3)}
+.playing{animation:pp .8s ease-in-out infinite}@keyframes pp{50%{box-shadow:0 0 0 4px rgba(0,180,216,.25)}}
+.pager-bar{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:var(--elev);border-top:1px solid var(--line);font-size:11px;color:var(--tx2)}
+</style>
+</head>
+<body>
+<div id="bootBanner">⚠️ <span id="bootMsg"></span></div>
+<script>
+window.__KF_ERR=null;window.__KF_BOOTED=false;
+window.addEventListener("error",function(e){window.__KF_ERR=(e.message||"erro de script")+" (linha "+(e.lineno||"?")+")";});
+setTimeout(function(){if(!window.__KF_BOOTED){var b=document.getElementById("bootBanner");b.style.display="flex";document.getElementById("bootMsg").textContent="O app não inicializou. Causa: "+(window.__KF_ERR||"script ausente/truncado.");}},2500);
+</script>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-badge">TRAKTOR PRO 4</span>
+    <div>
+      <div class="brand-title">Harmonic Studio & Set Builder <span style="font-size:11px;color:var(--cyan);font-weight:600;">v2 · Layered + IndexedDB</span></div>
+      <span class="brand-subtitle">Open Key · Traktor Color Sync (1–7) · IndexedDB · Harmonização · Curadoria · Creator Kit</span>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button id="btnLoadDemo" class="btn-amber">⚡ Demo</button>
+    <label for="nmlFileInput" class="btn btn-primary" style="cursor:pointer;">📥 Importar NML · M3U · CSV · JSON</label>
+    <input type="file" id="nmlFileInput" accept=".nml,.xml,.m3u,.m3u8,.csv,.txt,.json" style="display:none;"/>
+    <button id="btnBackupJson" class="btn-sm" title="Exportar backup completo do IndexedDB">💾 Backup JSON</button>
+    <button id="btnOpenImage" class="btn-purple">🖼️ Print</button>
+    <button id="btnOpenHarmonize" class="btn-emerald">✨ Harmonizar</button>
+    <button id="btnSoundToggle"><span class="sound-dot"></span> Som</button>
+    <button id="btnOpenHelp">❓ Guia</button>
+  </div>
+</header>
+
+<main class="workspace">
+  <!-- COLUNA 1: RODA OPEN KEY & MOTOR ACÚSTICO -->
+  <section class="panel">
+    <div class="panel-header">
+      <span class="panel-title">🎛️ Roda Open Key & Motor Acústico</span>
+      <div style="display:flex;gap:5px;">
+        <button id="btnJourney" class="btn-sm">🧭 Percurso</button>
+        <button id="btnPlayChord" class="btn-sm btn-emerald">🔊 <span id="lblChordKey">1m</span></button>
+      </div>
+    </div>
+    <div class="panel-body">
+      <svg id="openKeySvg" viewBox="0 0 320 320"></svg>
+      <div class="wheel-legend">
+        <span class="legend-item"><span class="dot" style="background:var(--cyan)"></span>Selecionada</span>
+        <span class="legend-item"><span class="dot" style="background:var(--emr)"></span>Verde</span>
+        <span class="legend-item"><span class="dot" style="background:var(--amb)"></span>Amarela</span>
+      </div>
+      <div class="key-ref-card">
+        <div class="key-ref-top">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span id="refKeyPill" class="key-pill" style="background:#a855f7;">1m</span>
+            <div>
+              <div id="refMusicalName" style="font-weight:700;font-size:13px;">—</div>
+              <div id="refCamelotAlias" class="mono" style="font-size:11px;color:var(--tx2);">—</div>
+            </div>
+          </div>
+          <button id="btnFilterBySelectedKey" class="btn-sm">Filtrar Compatíveis</button>
+        </div>
+        <div class="key-grid-info">
+          <div class="key-info-box"><span class="lbl">Vizinhas (±1 Quinta)</span><strong id="refNeighbors">—</strong></div>
+          <div class="key-info-box"><span class="lbl">Relativa</span><strong id="refRelative">—</strong></div>
+          <div class="key-info-box"><span class="lbl">Energy Boost (+2)</span><strong id="refBoost">—</strong></div>
+          <div class="key-info-box"><span class="lbl">+1 Semitom (+7 pos)</span><strong id="refSemitone">—</strong></div>
+        </div>
+      </div>
+      <div class="sim-box">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--tx2);margin-bottom:8px;display:flex;justify-content:space-between;">
+          <span>⏱️ Pitch & Key Lock</span><span class="mono" style="color:var(--cyan);">élastique 3.3.0</span>
+        </div>
+        <div class="sim-row">
+          <label style="font-size:12px;color:var(--tx2);">BPM Alvo:</label>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <input type="number" id="targetBpmInput" value="138" min="60" max="220" step="0.5" class="mono" style="width:76px;text-align:right;font-weight:700;"/>
+            <button id="btnSyncBpmFromSet" class="btn-sm">Sync Set</button>
+          </div>
+        </div>
+        <div class="sim-row">
+          <div>
+            <div style="font-size:12px;font-weight:600;">Key Lock Ativo</div>
+            <div style="font-size:10.5px;color:var(--tx3);" id="keyLockDesc">Preserva o tom (alerta acima de ±4%)</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="keyLockToggle" checked/><span class="slider"></span></label>
+        </div>
+        <div class="sim-row" style="padding-top:6px;border-top:1px solid var(--line);">
+          <div>
+            <div style="font-size:12px;font-weight:600;">Tingir Linhas (Estilo Traktor)</div>
+            <div style="font-size:10.5px;color:var(--tx3);">Fundo sutil + ponto da cor NML (1–7)</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="traktorTintToggle" checked/><span class="slider"></span></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLUNA 2: BIBLIOTECA & EXPLORADOR -->
+  <section class="panel">
+    <div class="panel-header">
+      <span class="panel-title">📚 Biblioteca & Explorador</span>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="badge" id="dbStatusBadge" title="Armazenamento IndexedDB">🗄️ IDB</span>
+        <span class="mono" id="trackCountBadge" style="font-size:11px;color:var(--cyan);">0 faixas</span>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="dropzone" id="nmlDropzone">
+        <div style="font-size:11.5px;">
+          <strong>Arraste <code>.nml</code>, <code>.m3u/.m3u8</code>, <code>.csv</code>, <code>.json</code> ou print</strong>
+          <div class="hint">IndexedDB ilimitado · Lê e exporta atributo COLOR (1–7) e COMMENT do Traktor.</div>
+        </div>
+        <span id="librarySourceLabel" class="badge badge-cue">Carregando…</span>
+      </div>
+      <div class="selection-bar" id="selectionBar" style="display:none;">
+        <b class="mono" id="selCount" style="color:var(--cyan);">0</b>&nbsp;selecionadas
+        <button id="btnHarmSelection" class="btn-sm btn-emerald">✨ Harmonizar seleção</button>
+        <button id="btnAddSelection" class="btn-sm btn-primary">＋ Ao set</button>
+        <button id="btnClearSelection" class="btn-sm" style="margin-left:auto;">Limpar</button>
+      </div>
+      <div class="filters-bar">
+        <input type="text" id="searchInput" placeholder="Buscar artista, faixa, gênero, nota..."/>
+        <select id="playlistFilter"><option value="__ALL__">📁 Todas as Playlists</option></select>
+        <select id="compatFilter">
+          <option value="ALL">🎯 Todas as Tonalidades</option>
+          <option value="COMPAT_ALL">🟢+ Compatíveis</option>
+          <option value="COMPAT_GREEN">🟢 Zona Verde</option>
+          <option value="EXACT_KEY">🔵 Tom Exato (<span id="optExactKey">1m</span>)</option>
+        </select>
+        <select id="sortSelect">
+          <option value="COMPAT">Compatibilidade</option>
+          <option value="BPM_ASC">BPM ↑</option>
+          <option value="BPM_DESC">BPM ↓</option>
+          <option value="KEY_ASC">Open Key</option>
+          <option value="ENERGY_DESC">Energia ↓</option>
+          <option value="ARTIST_ASC">Artista A→Z</option>
+        </select>
+        <button id="btnLoadPlaylistToSet" class="btn-sm btn-emerald" title="Carregar playlist filtrada no set">📂→🎚️</button>
+      </div>
+      <div class="table-container">
+        <table class="track-table">
+          <thead>
+            <tr>
+              <th style="width:28px;"><input type="checkbox" class="ck" id="checkAllTracks"></th>
+              <th style="width:42%;">Faixa / Cues</th>
+              <th style="width:18%;">Tom / Cor NML</th>
+              <th style="width:15%;">BPM / Δ%</th>
+              <th style="width:21%;text-align:right;">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="libraryTableBody"><tr><td colspan="5" class="empty-state">Inicializando IndexedDB…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="pager-bar" id="libraryPager" style="display:none;">
+        <span id="pagerInfo">Mostrando 1–150</span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn-sm" id="btnPagePrev">◀ Anterior</button>
+          <button class="btn-sm" id="btnPageNext">Próxima ▶</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLUNA 3: SETLIST & DIAGNÓSTICO -->
+  <section class="panel col-setlist">
+    <div class="panel-header">
+      <span class="panel-title">🎚️ Setlist & Diagnóstico</span>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        <button id="btnHarmSet" class="btn-sm btn-emerald">✨ Harmonizar</button>
+        <button id="btnCureOpen" class="btn-sm btn-amber" title="Reduzir playlist/set com teto por artista e por tom">✂️ Curar</button>
+        <button id="btnVersions" class="btn-sm">📌 Versões</button>
+        <button id="btnCreatorKit" class="btn-sm btn-purple">🎬 Creator Kit</button>
+        <button id="btnClearSet" class="btn-sm">Limpar</button>
+        <button id="btnExportNML" class="btn-sm btn-emerald" title="Exporta NML com COLOR (apenas sem cor) e COMMENT enriquecido">💾 .nml</button>
+        <button id="btnExportM3U8" class="btn-sm btn-emerald">💾 .m3u8</button>
+        <button id="btnExportCSV" class="btn-sm">📄 CSV</button>
+        <button id="btnCopyReport" class="btn-sm btn-primary">📋 Roteiro</button>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--tx2);flex-wrap:wrap;gap:6px;">
+        <span id="setStatsLabel">0 faixas • 00:00</span>
+        <span id="setHarmonicScore" class="mono" style="color:var(--emr);">Fluidez: —</span>
+      </div>
+      <div class="scorecard" id="scorecardRow"></div>
+      <div class="arc-card" id="arcCard" style="display:none;">
+        <div class="arc-title"><span>Arco de energia & zonas</span><span class="mono" id="arcLegend"></span></div>
+        <canvas id="energyArc" height="90"></canvas>
+      </div>
+      <div class="setlist-scroll" id="setlistContainer"><div class="empty-state">Inicializando…</div></div>
+    </div>
+  </section>
+</main>
+
+<!-- MODAIS -->
+<div class="modal-backdrop" id="helpModal"><div class="modal-box">
+  <div class="modal-head"><h2>Guia — Harmonic Studio v2</h2><button class="btn-sm" data-close-modal="helpModal">✕</button></div>
+  <h3>Novidades da Arquitetura v2</h3>
+  <ul>
+    <li><strong>Armazenamento IndexedDB:</strong> Suporta bibliotecas reais com dezenas de milhares de faixas sem o limite de 5 MB do <code>localStorage</code>.</li>
+    <li><strong>Cores do Traktor na Exportação <code>.nml</code>:</strong> Mapeamento nativo das 7 cores do navegador do Traktor (<code>COLOR="1..7"</code>) baseado na <strong>tonalidade original do arquivo</strong>, preenchendo <strong>apenas faixas sem cor</strong> (preservando suas cores manuais).</li>
+    <li><strong>Metadados no <code>COMMENT</code>:</strong> Grava automaticamente Energia (<code>E:X</code>), tonalidade (<code>KEY:...</code>), transposição (<code>KEYADJ:...</code>), próxima faixa (<code>NEXT:...</code>) e suas notas de transição no atributo <code>COMMENT</code> do <code>.nml</code> exportado.</li>
+    <li><strong>Importação Aditiva no Traktor:</strong> Arraste o <code>.nml</code> exportado para a pasta <em>Playlists</em> do Traktor Pro 4 (nunca sobrescreva seu <code>collection.nml</code> principal).</li>
+  </ul>
+  <div class="modal-actions">
+    <button id="btnWipeData" class="btn-sm" style="color:var(--red);">🗑 Limpar IndexedDB & Dados</button>
+    <button class="btn-sm btn-primary" data-close-modal="helpModal">Entendi</button>
+  </div>
+</div></div>
+
+<div class="modal-backdrop" id="harmonizeModal"><div class="modal-box" style="max-width:780px;">
+  <div class="modal-head"><h2>✨ Harmonização Automática</h2><button class="btn-sm" data-close-modal="harmonizeModal">✕</button></div>
+  <div class="form-grid">
+    <div><label class="f">Fonte</label><select id="harmSource"><option value="setlist">Setlist atual</option><option value="selection">Seleção da biblioteca</option><option value="filtered">Filtradas (máx. 80)</option></select></div>
+    <div><label class="f">Estratégia</label><select id="harmStrategy"><option value="balanced">Equilibrada</option><option value="harmonic">Fluidez máxima</option><option value="energy">Escada de energia</option><option value="bpm">Fluxo de BPM</option></select></div>
+    <div><label class="f">Curva de energia</label><select id="harmCurve"><option value="keep">Manter</option><option value="asc">Ascendente</option><option value="arc">Arco (pico ~60%)</option><option value="desc">Descendente</option></select></div>
+    <div><label class="f">Primeira faixa</label><select id="harmStart"><option value="">Automático</option></select></div>
+    <div><label class="f">Última faixa</label><select id="harmEnd"><option value="">Automático</option></select></div>
+    <div style="display:flex;flex-direction:column;gap:8px;justify-content:flex-end;">
+      <div class="toggle-row"><span style="font-size:12px;">Sugerir Key ±2 st</span><label class="switch"><input type="checkbox" id="harmAllowTranspose" checked><span class="slider"></span></label></div>
+      <div class="toggle-row"><span style="font-size:12px;">Evitar mesmo artista</span><label class="switch"><input type="checkbox" id="harmAvoidArtist" checked><span class="slider"></span></label></div>
+    </div>
+  </div>
+  <div class="modal-actions" style="justify-content:flex-start;"><button id="btnHarmGenerate" class="btn-primary">⚙️ Gerar proposta</button></div>
+  <div id="harmPreview"></div>
+  <div class="modal-actions"><button class="btn-sm" data-close-modal="harmonizeModal">Cancelar</button><button id="btnHarmApply" class="btn-emerald" disabled>✅ Aplicar ao setlist</button></div>
+</div></div>
+
+<div class="modal-backdrop" id="cureModal"><div class="modal-box" style="max-width:780px;">
+  <div class="modal-head"><h2>✂️ Curadoria anti-repetição</h2><button class="btn-sm" data-close-modal="cureModal">✕</button></div>
+  <p class="hint">Reduz a fonte mantendo fluidez harmônica, com teto de faixas por artista e por tonalidade.</p>
+  <div class="form-grid">
+    <div><label class="f">Fonte</label><select id="cureSource"><option value="setlist">Setlist atual</option><option value="playlist">Playlist da biblioteca</option><option value="selection">Seleção (checkboxes)</option><option value="filtered">Filtradas</option></select></div>
+    <div><label class="f">Playlist (se fonte = playlist)</label><select id="curePlaylist"></select></div>
+    <div><label class="f">Meta de faixas</label><input type="number" id="cureMaxTracks" min="4" max="200" value="12"></div>
+    <div><label class="f">Meta por duração (min; 0 = ignora)</label><input type="number" id="cureMaxMin" min="0" max="600" value="0"></div>
+    <div><label class="f">Máx. por artista</label><select id="cureArtistCap"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
+    <div><label class="f">Máx. por tonalidade</label><select id="cureKeyCap"><option>1</option><option>2</option><option selected>3</option><option>4</option></select></div>
+    <div><label class="f">Ordem final</label><select id="cureOrder"><option value="greedy">Sequência da seleção (já harmônica)</option><option value="harmonize">Reordenar c/ harmonizador</option><option value="original">Manter ordem original</option></select></div>
+    <div><label class="f">Travar primeira faixa</label><select id="cureLockFirst"><option value="">Não travar</option></select></div>
+  </div>
+  <div class="modal-actions" style="justify-content:flex-start;"><button id="btnCureRun" class="btn-primary">⚙️ Gerar curadoria</button></div>
+  <div id="curePreview"></div>
+  <div class="modal-actions">
+    <button class="btn-sm" data-close-modal="cureModal">Cancelar</button>
+    <button id="btnCureSavePlaylist" class="btn-sm" disabled>💾 Salvar como playlist</button>
+    <button id="btnCureApply" class="btn-emerald" disabled>✅ Aplicar ao set</button>
+  </div>
+</div></div>
+
+<div class="modal-backdrop" id="imageModal"><div class="modal-box" style="max-width:920px;">
+  <div class="modal-head"><h2>🖼️ Analisar Print de Playlist</h2><button class="btn-sm" data-close-modal="imageModal">✕</button></div>
+  <div class="tabs"><button id="tabImage" class="on">Imagem</button><button id="tabText">Texto / CSV</button></div>
+  <div id="imageTabPane">
+    <div class="dropzone" id="imgDrop"><div style="font-size:11.5px;"><strong>Cole (Ctrl+V), arraste ou selecione o print</strong><div class="hint">Mostre Title, Artist, BPM, Key no Traktor antes de capturar.</div></div>
+      <label for="imgFileInput" class="btn btn-sm btn-purple" style="cursor:pointer;">📁 Escolher</label><input type="file" id="imgFileInput" accept="image/*" style="display:none;"></div>
+    <div class="img-toolbar"><button id="btnZoomOut" class="btn-sm">−</button><span class="mono" id="zoomLabel" style="font-size:11px;">100%</span><button id="btnZoomIn" class="btn-sm">＋</button><button id="btnZoomReset" class="btn-sm">100%</button>
+      <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--tx2);"><input type="checkbox" class="ck" id="imgInvert"> Inverter cores</label>
+      <span style="flex:1;"></span><button id="btnRunOCR" class="btn-sm btn-primary" disabled>🔍 OCR (online)</button></div>
+    <div class="ocr-progress" id="ocrProgress"><i id="ocrProgressBar"></i></div>
+    <div class="hint" id="ocrStatus">OCR online opcional (Tesseract CDN). Sem internet: aba Texto/CSV ou transcrição manual.</div>
+    <div class="img-preview-box" id="imgPreviewBox" style="display:none;"><canvas id="imgCanvas"></canvas></div></div>
+  <div id="textTabPane" style="display:none;">
+    <p>Cole a lista (TSV/CSV com cabeçalho ou texto livre com tom e BPM). Tons: <code>8m</code>, <code>3A</code>, <code>Bbm</code>…</p>
+    <textarea id="imgTextInput" rows="7" style="width:100%;font-family:var(--mono);font-size:11.5px;"></textarea>
+    <div class="modal-actions" style="justify-content:flex-start;"><button id="btnParseText" class="btn-sm btn-primary">⚙️ Interpretar</button></div></div>
+  <h3>Linhas extraídas</h3>
+  <div class="rows-table-wrap"><table class="rows-table"><thead><tr><th style="width:26px;">#</th><th>Título</th><th style="width:22%;">Artista</th><th style="width:74px;">BPM</th><th style="width:74px;">Tom</th><th style="width:56px;">E</th><th style="width:34px;"></th></tr></thead>
+    <tbody id="imgRowsBody"><tr><td colspan="7" class="empty-state" style="padding:14px;">Nenhuma linha ainda.</td></tr></tbody></table></div>
+  <div class="img-toolbar"><button id="btnAddRow" class="btn-sm">＋ Linha</button><button id="btnClearRows" class="btn-sm">Limpar</button><span style="flex:1;"></span><button id="btnAnalyzeRows" class="btn-primary">🧠 Analisar & sugerir</button></div>
+  <div id="imgReport"></div>
+  <div class="modal-actions"><button id="btnImgAddLibrary" class="btn-sm" disabled>＋ À biblioteca</button><button id="btnImgCopyReport" class="btn-sm" disabled>📋 Relatório</button><button id="btnImgApplyOriginal" class="btn-sm" disabled>Ordem original</button><button id="btnImgApplyHarmonized" class="btn-emerald" disabled>✨ Ordem harmonizada</button></div>
+</div></div>
+
+<div class="modal-backdrop" id="creatorModal"><div class="modal-box" style="max-width:820px;">
+  <div class="modal-head"><h2>🎬 Creator Kit</h2><button class="btn-sm" data-close-modal="creatorModal">✕</button></div>
+  <div class="form-grid">
+    <div><label class="f">Nome de DJ / projeto</label><input type="text" id="kitDjName"></div>
+    <div><label class="f">Título do set</label><input type="text" id="kitSetTitle"></div>
+  </div>
+  <h3>YouTube — descrição com timestamps</h3><div class="kit-preview" id="kitYouTube"></div>
+  <div class="modal-actions" style="justify-content:flex-start;"><button class="btn-sm btn-primary" id="btnCopyYT">📋 Copiar descrição</button></div>
+  <h3>Instagram — caption + hashtags</h3><div class="kit-preview" id="kitInstagram"></div>
+  <div class="modal-actions" style="justify-content:flex-start;"><button class="btn-sm btn-primary" id="btnCopyIG">📋 Copiar caption</button><button class="btn-sm btn-purple" id="btnDownloadCard">🖼️ Baixar card PNG</button></div>
+</div></div>
+
+<div class="modal-backdrop" id="versionsModal"><div class="modal-box" style="max-width:640px;">
+  <div class="modal-head"><h2>📌 Versões do set</h2><button class="btn-sm" data-close-modal="versionsModal">✕</button></div>
+  <div class="img-toolbar"><input type="text" id="versionName" placeholder="Nome da versão" style="flex:1;"><button id="btnSaveVersion" class="btn-sm btn-emerald">📌 Salvar atual</button></div>
+  <div id="versionsList" class="proposal-list" style="max-height:340px;"></div>
+</div></div>
+
+<div class="modal-backdrop" id="editModal"><div class="modal-box" style="max-width:500px;">
+  <div class="modal-head"><h2>✎ Editar faixa</h2><button class="btn-sm" data-close-modal="editModal">✕</button></div>
+  <div class="form-grid">
+    <div class="wide"><label class="f">Título</label><input type="text" id="edTitle"></div>
+    <div class="wide"><label class="f">Artista</label><input type="text" id="edArtist"></div>
+    <div><label class="f">BPM</label><input type="number" id="edBpm" step="0.1" min="0" max="300"></div>
+    <div><label class="f">Tom (8m / 3A / Bbm…)</label><input type="text" id="edKey"></div>
+    <div><label class="f">Energia (E1–E5)</label><select id="edEnergy"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+    <div><label class="f">Duração (m:ss)</label><input type="text" id="edDur"></div>
+    <div class="wide"><label class="f">Cor NML do Traktor (1–7)</label>
+      <select id="edColor">
+        <option value="0">Sem cor (auto-preencher na exportação NML)</option>
+        <option value="1">1 — Vermelho (12d/12m)</option>
+        <option value="2">2 — Laranja (10d–11m)</option>
+        <option value="3">3 — Amarelo (9d/9m)</option>
+        <option value="4">4 — Verde (5d–8m)</option>
+        <option value="5">5 — Azul (3d–4m)</option>
+        <option value="6">6 — Violeta (2d/2m)</option>
+        <option value="7">7 — Magenta (1d/1m)</option>
+      </select>
+    </div>
+  </div>
+  <div class="modal-actions"><button class="btn-sm" data-close-modal="editModal">Cancelar</button><button id="btnSaveEdit" class="btn-primary">Salvar</button></div>
+</div></div>
+
+<div class="toast" id="toast"><span id="toastMsg"></span><button class="toast-action" id="toastAction" style="display:none;">Desfazer</button></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================================================================
+   CAMADA 0: UTILITÁRIOS PUROS
+   ============================================================================ */
+var Utils = {
+  clamp: function(v, a, b){ return Math.min(b, Math.max(a, v)); },
+  escapeHtml: function(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); },
+  xmlEsc: function(s){ return Utils.escapeHtml(s); },
+  csvEsc: function(v){ v = String(v == null ? "" : v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; },
+  normPath: function(s){ return String(s || "").toLowerCase().replace(/^file:\/\//,"").replace(/\\/g,"/").trim(); },
+  normTitle: function(s){ return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,""); },
+  parseDur: function(v){ if(typeof v === "number") return v; var m = String(v || "").match(/^(\d+):(\d{1,2})$/); if(m) return +m[1]*60 + +m[2]; var n = parseFloat(v); return isNaN(n) ? 0 : Math.round(n); },
+  fmtDur: function(s){ s = Math.round(s || 0); return s ? Math.floor(s/60) + ":" + String(s%60).padStart(2,"0") : "—"; },
+  fmtTs: function(s){ s = Math.round(s); var h = Math.floor(s/3600), m = Math.floor(s%3600/60), ss = s%60; return (h ? h + ":" + String(m).padStart(2,"0") : String(m)) + ":" + String(ss).padStart(2,"0"); },
+  newUid: function(){ return "set_" + Date.now() + "_" + Math.random().toString(36).slice(2,7); },
+  debounce: function(fn, wait){ var t; return function(){ var args = arguments, ctx = this; clearTimeout(t); t = setTimeout(function(){ fn.apply(ctx, args); }, wait); }; },
+  copyTextSafe: function(text, okMsg){
+    function fb(){ var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.left = "-9999px"; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); UI.toast(okMsg); }catch(e){ UI.toast("Erro ao copiar."); } document.body.removeChild(ta); }
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(function(){ UI.toast(okMsg); }, fb); } else fb();
+  },
+  downloadBlob: async function(name, content, mime){
+    var blob = (content instanceof Blob) ? content : new Blob([content], {type: mime});
+    if(window.showSaveFilePicker){
+      try{
+        var ext = "." + name.split(".").pop();
+        var acc = {}; acc[mime.split(";")[0]] = [ext];
+        var handle = await window.showSaveFilePicker({suggestedName: name, types: [{description: ext.toUpperCase(), accept: acc}]});
+        var w = await handle.createWritable(); await w.write(blob); await w.close();
+        UI.toast("💾 Salvo: " + name); return;
+      }catch(err){ if(err && err.name === "AbortError") return; }
+    }
+    var url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
+  }
+};
+
+/* ============================================================================
+   CAMADA 1: MOTOR HARMÔNICO & ACÚSTICO (HarmonicEngine)
+   ============================================================================ */
+var HarmonicEngine = (function(){
+  // Cores da Roda Open Key (1 a 12)
+  var POSITION_COLORS = {
+    1:"#a855f7", 2:"#7c3aed", 3:"#3b82f6", 4:"#06b6d4",
+    5:"#14b8a6", 6:"#10b981", 7:"#65a30d", 8:"#84cc16",
+    9:"#eab308", 10:"#f97316", 11:"#ea580c", 12:"#ef4444"
+  };
+
+  // Mapeamento oficial dos 7 códigos COLOR do Traktor Pro 4 (collection.nml)
+  var TRAKTOR_COLORS = {
+    1: { name: "Vermelho", hex: "#ef4444", tint: "rgba(239,68,68,0.09)" },
+    2: { name: "Laranja",  hex: "#f97316", tint: "rgba(249,115,22,0.09)" },
+    3: { name: "Amarelo",  hex: "#eab308", tint: "rgba(234,179,8,0.09)" },
+    4: { name: "Verde",    hex: "#22c55e", tint: "rgba(34,197,94,0.09)" },
+    5: { name: "Azul",     hex: "#0ea5e9", tint: "rgba(14,165,233,0.09)" },
+    6: { name: "Violeta",  hex: "#8b5cf6", tint: "rgba(139,92,246,0.09)" },
+    7: { name: "Magenta",  hex: "#d946ef", tint: "rgba(217,70,239,0.09)" }
+  };
+
+  // Posição Open Key (1..12) -> Código COLOR do Traktor (1..7)
+  var POS_TO_TRAKTOR_COLOR = {
+    1: 7, // Magenta
+    2: 6, // Violeta
+    3: 5, // Azul
+    4: 5, // Azul
+    5: 4, // Verde
+    6: 4, // Verde
+    7: 4, // Verde
+    8: 4, // Verde
+    9: 3, // Amarelo
+    10: 2, // Laranja
+    11: 2, // Laranja
+    12: 1  // Vermelho
+  };
+
+  var OPEN_KEY_DATA = {
+    "1d":{pos:1,mode:"d",namePt:"Dó maior",short:"C",camelot:"8B",rootMidi:60},"1m":{pos:1,mode:"m",namePt:"Lá menor",short:"Am",camelot:"8A",rootMidi:57},
+    "2d":{pos:2,mode:"d",namePt:"Sol maior",short:"G",camelot:"9B",rootMidi:67},"2m":{pos:2,mode:"m",namePt:"Mi menor",short:"Em",camelot:"9A",rootMidi:64},
+    "3d":{pos:3,mode:"d",namePt:"Ré maior",short:"D",camelot:"10B",rootMidi:62},"3m":{pos:3,mode:"m",namePt:"Si menor",short:"Bm",camelot:"10A",rootMidi:59},
+    "4d":{pos:4,mode:"d",namePt:"Lá maior",short:"A",camelot:"11B",rootMidi:69},"4m":{pos:4,mode:"m",namePt:"Fá♯ menor",short:"F♯m",camelot:"11A",rootMidi:66},
+    "5d":{pos:5,mode:"d",namePt:"Mi maior",short:"E",camelot:"12B",rootMidi:64},"5m":{pos:5,mode:"m",namePt:"Dó♯ menor",short:"C♯m",camelot:"12A",rootMidi:61},
+    "6d":{pos:6,mode:"d",namePt:"Si maior",short:"B",camelot:"1B",rootMidi:71},"6m":{pos:6,mode:"m",namePt:"Sol♯ menor",short:"G♯m",camelot:"1A",rootMidi:68},
+    "7d":{pos:7,mode:"d",namePt:"Fá♯/Sol♭ maior",short:"F♯/G♭",camelot:"2B",rootMidi:66},"7m":{pos:7,mode:"m",namePt:"Ré♯/Mi menor",short:"D♯m/E♭m",camelot:"2A",rootMidi:63},
+    "8d":{pos:8,mode:"d",namePt:"Ré♭ maior",short:"D♭",camelot:"3B",rootMidi:61},"8m":{pos:8,mode:"m",namePt:"Si♭ menor",short:"B♭m",camelot:"3A",rootMidi:58},
+    "9d":{pos:9,mode:"d",namePt:"Lá♭ maior",short:"A♭",camelot:"4B",rootMidi:68},"9m":{pos:9,mode:"m",namePt:"Fá menor",short:"Fm",camelot:"4A",rootMidi:65},
+    "10d":{pos:10,mode:"d",namePt:"Mi♭ maior",short:"E♭",camelot:"5B",rootMidi:63},"10m":{pos:10,mode:"m",namePt:"Dó menor",short:"Cm",camelot:"5A",rootMidi:60},
+    "11d":{pos:11,mode:"d",namePt:"Si♭ maior",short:"B♭",camelot:"6B",rootMidi:70},"11m":{pos:11,mode:"m",namePt:"Sol menor",short:"Gm",camelot:"6A",rootMidi:67},
+    "12d":{pos:12,mode:"d",namePt:"Fá maior",short:"F",camelot:"7B",rootMidi:65},"12m":{pos:12,mode:"m",namePt:"Ré menor",short:"Dm",camelot:"7A",rootMidi:62}
+  };
+
+  var TRAKTOR_KEY_ID_TO_OPEN_KEY = {
+    0:"1d",1:"8d",2:"3d",3:"10d",4:"5d",5:"12d",6:"7d",7:"2d",8:"9d",9:"4d",10:"11d",11:"6d",
+    12:"10m",13:"5m",14:"12m",15:"7m",16:"2m",17:"9m",18:"4m",19:"11m",20:"6m",21:"1m",22:"8m",23:"3m"
+  };
+  var OPEN_KEY_TO_TRAKTOR_ID = {};
+  Object.keys(TRAKTOR_KEY_ID_TO_OPEN_KEY).forEach(function(id){ OPEN_KEY_TO_TRAKTOR_ID[TRAKTOR_KEY_ID_TO_OPEN_KEY[id]] = +id; });
+
+  function getTraktorColorCodeForOpenKey(openKey){
+    var info = OPEN_KEY_DATA[openKey];
+    if(!info) return 0;
+    return POS_TO_TRAKTOR_COLOR[info.pos] || 0;
+  }
+
+  // Resolve a cor final de uma faixa: respeita cor existente; preenche apenas faixas sem cor pela tonalidade original
+  function resolveTrackTraktorColor(track){
+    if(track && track.color >= 1 && track.color <= 7){
+      return { code: track.color, source: "manual", info: TRAKTOR_COLORS[track.color] };
+    }
+    var derived = track && track.openKey ? getTraktorColorCodeForOpenKey(track.openKey) : 0;
+    if(derived >= 1 && derived <= 7){
+      return { code: derived, source: "scale", info: TRAKTOR_COLORS[derived] };
+    }
+    return { code: 0, source: "none", info: null };
+  }
+
+  function normalizeKeyString(raw){
+    if(raw == null) return null;
+    var str = String(raw).trim(); if(!str) return null;
+    var ok = str.match(/^(1[0-2]|[1-9])([dm])$/i); if(ok) return ok[1] + ok[2].toLowerCase();
+    var cam = str.match(/^(1[0-2]|[1-9])([AB])$/i);
+    if(cam){ var tgt = cam[1] + cam[2].toUpperCase(); for(var k in OPEN_KEY_DATA){ if(OPEN_KEY_DATA[k].camelot === tgt) return k; } }
+    var c = str.replace(/major|maj/gi,"").replace(/minor|min/gi,"m").replace(/♯/g,"#").replace(/♭/g,"b").replace(/\s+/g,"");
+    var M = {"C":"1d","C#":"8d","Db":"8d","D":"3d","D#":"10d","Eb":"10d","E":"5d","F":"12d","F#":"7d","Gb":"7d","G":"2d","G#":"9d","Ab":"9d","A":"4d","A#":"11d","Bb":"11d","B":"6d","Cm":"10m","C#m":"5m","Dm":"12m","D#m":"7m","Ebm":"7m","Em":"2m","Fm":"9m","F#m":"4m","Gm":"11m","G#m":"6m","Abm":"6m","Am":"1m","A#m":"8m","Bbm":"8m","Bm":"3m"};
+    return M[c] || null;
+  }
+
+  function wrapPos(p){ return (((p - 1) % 12) + 12) % 12 + 1; }
+  function shiftOpenKeyBySemitones(k, st){ var i = OPEN_KEY_DATA[k]; if(!i || !st) return k; return wrapPos(i.pos + st * 7) + i.mode; }
+  function scalePcs(k){ var i = OPEN_KEY_DATA[k]; if(!i) return []; var r = i.rootMidi % 12; var iv = (i.mode === "d") ? [0,2,4,5,7,9,11] : [0,2,3,5,7,8,10]; return iv.map(function(x){ return (r + x) % 12; }); }
+  function sharedNotesCount(a, b){ var A = {}; scalePcs(a).forEach(function(p){ A[p] = 1; }); return scalePcs(b).filter(function(p){ return A[p]; }).length; }
+
+  function getCompatibilityMap(base){
+    var i = OPEN_KEY_DATA[base]; if(!i) return {green:[],yellow:[],details:{}};
+    var p = i.pos, m = i.mode, opp = (m === "m") ? "d" : "m";
+    var exact = p+m, next = wrapPos(p+1)+m, prev = wrapPos(p-1)+m, rel = p+opp, boost = wrapPos(p+2)+m, down = wrapPos(p-2)+m, par = (m==="m") ? wrapPos(p+3)+"d" : wrapPos(p-3)+"m", dP = wrapPos(p+1)+opp, dM = wrapPos(p-1)+opp;
+    var green = [exact, next, prev, rel];
+    var yellow = [boost, down, par, dP, dM].filter(function(k){ return green.indexOf(k) < 0; });
+    var details = {};
+    details[exact] = {zone:"green",label:"Mesma Tonalidade",tag:"Consonância Direta",score:100};
+    details[next]  = {zone:"green",label:"Vizinha +1 Quinta",tag:"Blend Suave (+1)",score:92};
+    details[prev]  = {zone:"green",label:"Vizinha −1 Quarta",tag:"Blend Suave (−1)",score:92};
+    details[rel]   = {zone:"green",label:(m==="m")?"Relativa Maior":"Relativa Menor",tag:"Mesmas 7 Notas",score:90};
+    details[boost] = {zone:"yellow",label:"Energy Boost (+1 Tom)",tag:"Elevação (+2)",score:70};
+    details[down]  = {zone:"yellow",label:"Descida de Tom (−2)",tag:"Alívio (−1 Tom)",score:66};
+    details[par]   = {zone:"yellow",label:"Paralela",tag:"Mesma Tônica",score:55};
+    details[dP]    = {zone:"yellow",label:"Diagonal +1",tag:"Contraste Modal",score:62};
+    details[dM]    = {zone:"yellow",label:"Diagonal −1",tag:"Contraste Modal",score:62};
+    return {exact:exact,nextFifth:next,prevFourth:prev,relative:rel,energyBoost:boost,plusOneSemitone:shiftOpenKeyBySemitones(base,1),green:green,yellow:yellow,details:details};
+  }
+
+  function evaluatePairRelation(a, b){
+    if(!a || !b || !OPEN_KEY_DATA[a] || !OPEN_KEY_DATA[b]) return {zone:"red",label:"Tonalidade Desconhecida",tag:"Verificar",score:0};
+    var m = getCompatibilityMap(a); if(m.details[b]) return m.details[b];
+    var s = sharedNotesCount(a, b); return {zone:"red",label:"Salto Distante",tag:s+"/7 notas",score:Math.round(s/7*40)};
+  }
+
+  function suggestTransposition(a, b){
+    if(!a || !b) return null;
+    if(evaluatePairRelation(a, b).zone === "green") return null;
+    var yf = null, seq = [1,-1,2,-2,3,-3,4,-4,5,-5,6,-6];
+    for(var i = 0; i < seq.length; i++){
+      var st = seq[i], sh = shiftOpenKeyBySemitones(b, st), r = evaluatePairRelation(a, sh);
+      if(r.zone === "green") return {st:st,newKey:sh,zone:"green",label:r.label};
+      if(!yf && r.zone === "yellow" && Math.abs(st) <= 2) yf = {st:st,newKey:sh,zone:"yellow",label:r.label};
+    }
+    return yf;
+  }
+
+  function calculateAcousticState(track, targetBpm, keyLockOn, extraSt){
+    var ob = track.bpm || targetBpm;
+    var d = ob ? ((targetBpm - ob) / ob) * 100 : 0;
+    var es = ob ? 12 * Math.log2(targetBpm / ob) : 0;
+    var rs = Math.round(es), man = extraSt || 0, tot = (keyLockOn ? 0 : rs) + man;
+    var ek = track.openKey; if(ek && tot) ek = shiftOpenKeyBySemitones(ek, tot);
+    var w = null;
+    if(keyLockOn){ if(Math.abs(d) > 4) w = "Δ" + (d > 0 ? "+" : "") + d.toFixed(1) + "% (>4%): risco de artefatos no élastique."; }
+    else if(Math.abs(es) >= 0.35 && rs === 0) w = "Pitch " + (es > 0 ? "+" : "") + es.toFixed(2) + " st sem Key Lock.";
+    return {deltaPct:d, effectiveKey:ek, keyShifted:ek !== track.openKey, acousticWarning:w};
+  }
+
+  function energyOf(t){ if(!t) return 3; if(t.energy) return t.energy; var m = String(t.comment || "").match(/E[:\s]?([1-5])/i); return m ? +m[1] : (t.stars || 3); }
+  function hasVocal(t){ return /vocal|voice|mantra|feat\.|ft\./i.test((t.title || "") + " " + (t.comment || "")); }
+
+  function generateTransitionDiagnostics(a, b, targetBpm, keyLockOn){
+    var ta = DataStore.getTrack(a.trackId), tb = DataStore.getTrack(b.trackId);
+    if(!ta || !tb) return null;
+    var aa = calculateAcousticState(ta, targetBpm, keyLockOn, a.transpose || 0);
+    var ab = calculateAcousticState(tb, targetBpm, keyLockOn, b.transpose || 0);
+    var ka = aa.effectiveKey, kb = ab.effectiveKey;
+    var rel = evaluatePairRelation(ka, kb);
+    var bd = (tb.bpm && ta.bpm) ? Math.abs(tb.bpm - ta.bpm) : 0;
+    var fix = suggestTransposition(ka, kb);
+    var tips = [];
+    if(rel.zone === "green") tips.push((ka === kb) ? "Mesma tonalidade: cuidado com soma de fase nos subgraves (+6 dB). Corte o Low de B e inverta em virada de 16/32 compassos." : rel.label + " (" + ka + "→" + kb + "): blend longo favorecido. Alinhe frases de 16 compassos; evite dois vocais/riffs.");
+    else if(rel.zone === "yellow") tips.push(rel.label + " (" + ka + "→" + kb + "): blend curto (8 compassos) ou entrada pós-breakdown.");
+    else tips.push("Salto distante (" + (ka || "?") + "→" + (kb || "?") + "): corte limpo, troca em break ou só bateria de A.");
+    if(fix) tips.push("🎚️ Correção: Key de B " + (fix.st > 0 ? "+" : "") + fix.st + " st → " + fix.newKey + " (" + fix.label + ").");
+    if(ta.isStem || tb.isStem) tips.push("Stems: mute o Bass de uma faixa para manter os kicks sem choque.");
+    var oc = (ta.cues || []).find(function(c){ return /out|saída|fade/i.test(c.name) || c.typeLabel === "Fade-Out"; });
+    var ic = (tb.cues || []).find(function(c){ return /in|intro|perc/i.test(c.name) || c.bar <= 17; });
+    if(oc || ic){ var p = []; if(oc) p.push('Saída A: "' + oc.name + '" (Comp. ' + oc.bar + ")"); if(ic) p.push('Entrada B: "' + ic.name + '" (Comp. ' + ic.bar + ")"); tips.push("Cues → " + p.join(" | ") + "."); }
+    if(bd > 5) tips.push("Salto de " + bd.toFixed(1) + " BPM: transição em breakdown ou rampa de tempo.");
+    if(hasVocal(ta) && hasVocal(tb)) tips.push("⚠️ Vocais nas duas faixas: planeje stems/cortes.");
+    return {keyA:ka, keyB:kb, rel:rel, bpmDiff:bd, fix:fix, adviceText:tips.join(" ")};
+  }
+
+  function sequenceMetrics(items, targetBpm, keyLockOn){
+    var g = 0, y = 0, r = 0, w = 0, mj = 0, n = Math.max(0, items.length - 1);
+    for(var i = 0; i < n; i++){
+      var d = generateTransitionDiagnostics(items[i], items[i+1], targetBpm, keyLockOn);
+      if(!d) continue;
+      if(d.rel.zone === "green"){ g++; w += 1; } else if(d.rel.zone === "yellow"){ y++; w += 0.6; } else { r++; w += 0.1; }
+      mj = Math.max(mj, d.bpmDiff);
+    }
+    return {green:g, yellow:y, red:r, transitions:n, fluency:n ? Math.round(w/n*100) : 0, maxJump:mj};
+  }
+
+  function curveTarget(curve, idx, n, es){
+    if(curve === "keep" || n < 2) return null;
+    var mn = Math.min.apply(null, es), mx = Math.max.apply(null, es), t = idx / (n - 1);
+    if(curve === "asc") return mn + (mx - mn) * t;
+    if(curve === "desc") return mx - (mx - mn) * t;
+    if(curve === "arc"){ var pk = 0.6; return t <= pk ? mn + (mx - mn) * (t / pk) : mx - (mx - mn) * 0.5 * ((t - pk) / (1 - pk)); }
+    return null;
+  }
+
+  function harmonize(items, opts, targetBpm, keyLockOn){
+    var n = items.length; if(n < 2) return {items:items.slice(), suggestions:{}};
+    var es = items.map(function(it){ return energyOf(DataStore.getTrack(it.trackId)); });
+    var eBy = {}; items.forEach(function(it, i){ eBy[it.uid] = es[i]; });
+    var W = {balanced:{h:.55,b:.25,e:.2}, harmonic:{h:.7,b:.2,e:.1}, energy:{h:.4,b:.2,e:.4}, bpm:{h:.45,b:.4,e:.15}}[opts.strategy] || {h:.55,b:.25,e:.2};
+    var sug = {}, kc = {};
+    items.forEach(function(it){ kc[it.uid] = calculateAcousticState(DataStore.getTrack(it.trackId), targetBpm, keyLockOn, it.transpose || 0).effectiveKey; });
+    function pair(a, b, pos){
+      var ta = DataStore.getTrack(a.trackId), tb = DataStore.getTrack(b.trackId);
+      var ka = kc[a.uid], kb = kc[b.uid], rel = evaluatePairRelation(ka, kb), hs = rel.score, pen = 0;
+      if(opts.allowTranspose && rel.zone !== "green" && ka && kb){
+        var fx = suggestTransposition(ka, kb);
+        if(fx && Math.abs(fx.st) <= 2){ var ns = (fx.zone === "green") ? evaluatePairRelation(ka, fx.newKey).score : 55; if(ns > hs){ hs = ns - Math.abs(fx.st)*5; sug[b.uid] = fx.st; } }
+      }
+      var ba = ta.bpm || targetBpm, bb = tb.bpm || targetBpm, pct = Math.abs((bb - ba) / ba * 100), bs = Math.max(0, 100 - pct*12);
+      var tg = curveTarget(opts.curve, pos, n, es), eb = eBy[b.uid];
+      var esc2 = (tg === null) ? Math.max(0, 100 - Math.abs(eb - eBy[a.uid] - 0.5)*25) : Math.max(0, 100 - Math.abs(eb - tg)*30);
+      if(opts.avoidArtist && ta.artist && ta.artist === tb.artist) pen += 22;
+      return W.h * hs + W.b * bs + W.e * esc2 - pen;
+    }
+    var end = opts.endUid ? items.find(function(it){ return it.uid === opts.endUid; }) : null;
+    var pool = items.filter(function(it){ return it !== end; });
+    var starts = opts.startUid ? pool.filter(function(it){ return it.uid === opts.startUid; }) : pool;
+    var beams = starts.map(function(s){ var u = {}; u[s.uid] = 1; return {seq:[s], used:u, score:0}; });
+    while(beams.length && beams[0].seq.length < pool.length){
+      var next = [];
+      beams.forEach(function(b){
+        var last = b.seq[b.seq.length - 1];
+        var cs = pool.filter(function(it){ return !b.used[it.uid]; }).map(function(it){ return {it:it, s:pair(last, it, b.seq.length)}; }).sort(function(x,y){ return y.s - x.s; }).slice(0,4);
+        cs.forEach(function(c){ var u = Object.assign({}, b.used); u[c.it.uid] = 1; next.push({seq:b.seq.concat([c.it]), used:u, score:b.score + c.s}); });
+      });
+      next.sort(function(a,b){ return b.score - a.score; });
+      beams = next.slice(0,8);
+    }
+    if(!beams.length) return {items:items.slice(), suggestions:{}};
+    var best = beams[0].seq.slice(); if(end) best.push(end);
+    var fs = {}; best.forEach(function(it){ if(sug[it.uid]) fs[it.uid] = sug[it.uid]; });
+    return {items:best, suggestions:fs};
+  }
+
+  return {
+    POSITION_COLORS: POSITION_COLORS,
+    TRAKTOR_COLORS: TRAKTOR_COLORS,
+    OPEN_KEY_DATA: OPEN_KEY_DATA,
+    TRAKTOR_KEY_ID_TO_OPEN_KEY: TRAKTOR_KEY_ID_TO_OPEN_KEY,
+    OPEN_KEY_TO_TRAKTOR_ID: OPEN_KEY_TO_TRAKTOR_ID,
+    getTraktorColorCodeForOpenKey: getTraktorColorCodeForOpenKey,
+    resolveTrackTraktorColor: resolveTrackTraktorColor,
+    normalizeKeyString: normalizeKeyString,
+    shiftOpenKeyBySemitones: shiftOpenKeyBySemitones,
+    getCompatibilityMap: getCompatibilityMap,
+    evaluatePairRelation: evaluatePairRelation,
+    suggestTransposition: suggestTransposition,
+    calculateAcousticState: calculateAcousticState,
+    energyOf: energyOf,
+    hasVocal: hasVocal,
+    generateTransitionDiagnostics: generateTransitionDiagnostics,
+    sequenceMetrics: sequenceMetrics,
+    harmonize: harmonize
+  };
+})();
+
+/* ============================================================================
+   CAMADA 2: ARMAZENAMENTO (IndexedDB + Map Index) & PARSERS/EXPORTADORES (DataStore)
+   ============================================================================ */
+var DataStore = (function(){
+  var PREFS_KEY = "traktorHarmonicStudio.prefs.v2";
+  var LEGACY_LS_KEY = "traktorHarmonicStudio.v5";
+  var DB_NAME = "TraktorHarmonicStudioDB";
+  var DB_VERSION = 1;
+  var STORE_NAME = "workspace";
+  var dbInstance = null;
+
+  var CUE_TYPE_LABELS = {0:"Cue",1:"Fade-In",2:"Fade-Out",3:"Load",4:"Grid",5:"Loop"};
+  var CUE_LABEL_TO_ID = {}; Object.keys(CUE_TYPE_LABELS).forEach(function(id){ CUE_LABEL_TO_ID[CUE_TYPE_LABELS[id]] = +id; });
+
+  var state = {
+    selectedKey: "1m",
+    targetBpm: 138,
+    keyLock: true,
+    traktorTint: true,
+    sound: true,
+    showJourney: false,
+    djName: "",
+    setTitle: "Harmonic Journey 01",
+    tracks: [],
+    trackMap: new Map(), // Índice O(1) por track.id
+    playlists: [],
+    setlist: [],
+    selection: {},
+    versions: [],
+    filters: { search:"", playlist:"__ALL__", compat:"ALL", sort:"COMPAT", page:0, pageSize:150 },
+    sourceName: ""
+  };
+  var pendingTracksMap = new Map();
+
+  function rebuildIndex(){
+    state.trackMap.clear();
+    for(var i = 0; i < state.tracks.length; i++){
+      state.trackMap.set(state.tracks[i].id, state.tracks[i]);
+    }
+  }
+
+  function getTrack(id){
+    return state.trackMap.get(id) || pendingTracksMap.get(id) || null;
+  }
+
+  function setPendingTracks(list){
+    pendingTracksMap.clear();
+    (list || []).forEach(function(t){ pendingTracksMap.set(t.id, t); });
+  }
+
+  function openDB(){
+    return new Promise(function(resolve, reject){
+      if(!window.indexedDB){ reject(new Error("IndexedDB não suportado")); return; }
+      if(dbInstance){ resolve(dbInstance); return; }
+      var req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = function(e){
+        var db = e.target.result;
+        if(!db.objectStoreNames.contains(STORE_NAME)){
+          db.createObjectStore(STORE_NAME);
+        }
+      };
+      req.onsuccess = function(e){ dbInstance = e.target.result; resolve(dbInstance); };
+      req.onerror = function(e){ reject(e.target.error || new Error("Erro ao abrir IndexedDB")); };
+    });
+  }
+
+  var saveTimer = null;
+  function scheduleSave(){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function(){ persistAll(); }, 350);
+  }
+
+  async function persistAll(){
+    // 1. Preferências leves no localStorage
+    var prefs = {
+      selectedKey: state.selectedKey, targetBpm: state.targetBpm, keyLock: state.keyLock,
+      traktorTint: state.traktorTint, sound: state.sound, showJourney: state.showJourney,
+      djName: state.djName, setTitle: state.setTitle, sourceName: state.sourceName
+    };
+    try{ localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); }catch(e){}
+
+    // 2. Biblioteca completa, playlists, setlist e versões no IndexedDB
+    var payload = {
+      tracks: state.tracks,
+      playlists: state.playlists.map(function(x){ return { name: x.name, trackIds: Array.from(x.trackIds) }; }),
+      setlist: state.setlist,
+      selection: Object.keys(state.selection),
+      versions: state.versions,
+      sourceName: state.sourceName,
+      savedAt: Date.now()
+    };
+    try{
+      var db = await openDB();
+      await new Promise(function(resolve, reject){
+        var tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put(payload, "mainState");
+        tx.oncomplete = resolve;
+        tx.onerror = function(){ reject(tx.error); };
+      });
+      var badge = document.getElementById("dbStatusBadge");
+      if(badge) badge.textContent = "🗄️ IDB (" + state.tracks.length + ")";
+    }catch(err){
+      var badge2 = document.getElementById("dbStatusBadge");
+      if(badge2) badge2.textContent = "⚠️ IDB Err";
+    }
+  }
+
+  async function loadAll(){
+    // Carrega preferências
+    try{
+      var rawPrefs = localStorage.getItem(PREFS_KEY);
+      if(rawPrefs){
+        var p = JSON.parse(rawPrefs);
+        if(HarmonicEngine.OPEN_KEY_DATA[p.selectedKey]) state.selectedKey = p.selectedKey;
+        if(p.targetBpm) state.targetBpm = p.targetBpm;
+        state.keyLock = p.keyLock !== false;
+        state.traktorTint = p.traktorTint !== false;
+        state.sound = p.sound !== false;
+        state.showJourney = !!p.showJourney;
+        state.djName = p.djName || "";
+        state.setTitle = p.setTitle || "Harmonic Journey 01";
+        state.sourceName = p.sourceName || "";
+      }
+    }catch(e){}
+
+    // Tenta carregar do IndexedDB
+    try{
+      var db = await openDB();
+      var data = await new Promise(function(resolve, reject){
+        var tx = db.transaction(STORE_NAME, "readonly");
+        var req = tx.objectStore(STORE_NAME).get("mainState");
+        req.onsuccess = function(){ resolve(req.result); };
+        req.onerror = function(){ reject(req.error); };
+      });
+      if(data && Array.isArray(data.tracks) && data.tracks.length > 0){
+        applyLoadedState(data);
+        return true;
+      }
+    }catch(err){
+      if(window.console) console.warn("IndexedDB load fallback:", err);
+    }
+
+    // Migração automática do localStorage v5 legado, se existir
+    try{
+      var legacy = localStorage.getItem(LEGACY_LS_KEY);
+      if(legacy){
+        var s = JSON.parse(legacy);
+        if(s && Array.isArray(s.tracks) && s.tracks.length > 0){
+          if(HarmonicEngine.OPEN_KEY_DATA[s.selectedKey]) state.selectedKey = s.selectedKey;
+          state.targetBpm = s.targetBpm || 138;
+          state.keyLock = s.keyLock !== false;
+          state.sound = s.sound !== false;
+          state.showJourney = !!s.showJourney;
+          state.djName = s.djName || "";
+          state.setTitle = s.setTitle || "Harmonic Journey 01";
+          applyLoadedState(s);
+          await persistAll();
+          localStorage.removeItem(LEGACY_LS_KEY);
+          UI.toast("🗄️ Biblioteca migrada automaticamente para IndexedDB.");
+          return true;
+        }
+      }
+    }catch(e){}
+    return false;
+  }
+
+  function applyLoadedState(s){
+    state.tracks = Array.isArray(s.tracks) ? s.tracks : [];
+    rebuildIndex();
+    state.playlists = (s.playlists || []).map(function(x){ return { name: x.name, trackIds: new Set(x.trackIds || []) }; });
+    state.setlist = (s.setlist || []).filter(function(it){ return state.trackMap.has(it.trackId); });
+    state.selection = {};
+    (s.selection || []).forEach(function(id){ if(state.trackMap.has(id)) state.selection[id] = 1; });
+    state.versions = s.versions || [];
+    if(s.sourceName) state.sourceName = s.sourceName;
+  }
+
+  async function wipeAll(){
+    try{ localStorage.removeItem(PREFS_KEY); localStorage.removeItem(LEGACY_LS_KEY); }catch(e){}
+    try{
+      var db = await openDB();
+      await new Promise(function(resolve){
+        var tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).delete("mainState");
+        tx.oncomplete = resolve; tx.onerror = resolve;
+      });
+    }catch(e){}
+    state.tracks = []; state.trackMap.clear(); state.playlists = []; state.setlist = []; state.selection = {}; state.versions = []; state.sourceName = "";
+  }
+
+  function buildTraktorFilePath(loc){
+    if(!loc) return "";
+    var v = loc.getAttribute("VOLUME") || "", d = (loc.getAttribute("DIR") || "").replace(/\/:/g,"/"), f = loc.getAttribute("FILE") || "";
+    if(/^[A-Za-z]:$/.test(v)) return (v + d + f).replace(/\//g,"\\");
+    return d + f;
+  }
+
+  function buildTraktorLocationKey(loc){
+    if(!loc) return "";
+    return (loc.getAttribute("VOLUME") || "") + (loc.getAttribute("DIR") || "") + (loc.getAttribute("FILE") || "");
+  }
+
+  function mergeTracks(newTracks){
+    var isDemo = state.sourceName.indexOf("Biblioteca Demo") === 0;
+    if(isDemo){ state.tracks = []; state.trackMap.clear(); state.selection = {}; }
+    function keyOf(t){ return t.locKey || Utils.normPath(t.fullPath) || (Utils.normTitle(t.title) + "|" + Utils.normTitle(t.artist)); }
+    var map = {};
+    state.tracks.forEach(function(t){ map[keyOf(t)] = t; });
+    var ids = [], added = 0;
+    newTracks.forEach(function(t){
+      var k = keyOf(t), ex = map[k];
+      if(ex){
+        ids.push(ex.id);
+        if(!ex.openKey && t.openKey) ex.openKey = t.openKey;
+        if(!ex.bpm && t.bpm) ex.bpm = t.bpm;
+        if((!ex.color || ex.color === 0) && t.color) ex.color = t.color;
+        if(!ex.comment && t.comment) ex.comment = t.comment;
+      } else {
+        map[k] = t; state.tracks.push(t); ids.push(t.id); added++;
+      }
+    });
+    rebuildIndex();
+    return {added: added, ids: ids};
+  }
+
+  function ingestImported(newTracks, playlistName, sourceLabel){
+    var r = mergeTracks(newTracks);
+    if(playlistName && r.ids.length){
+      state.playlists.push({name: playlistName, trackIds: new Set(r.ids)});
+      state.filters.playlist = String(state.playlists.length - 1);
+      state.filters.page = 0;
+    }
+    state.sourceName = sourceLabel;
+    document.getElementById("librarySourceLabel").textContent = sourceLabel;
+    UI.updatePlaylistDropdown(); UI.renderLibraryTable(); UI.renderSetlist(); scheduleSave();
+    UI.toast("✅ " + r.ids.length + " faixas (" + r.added + " novas)" + (playlistName ? ' · playlist "' + playlistName + '"' : "") + ".", {
+      actionLabel: "Carregar no set",
+      onAction: function(){
+        UI.pushUndo();
+        state.setlist = r.ids.map(function(id){ return {uid:Utils.newUid(), trackId:id, customNote:"", transpose:0, tested:false}; });
+        UI.renderSetlist(); scheduleSave(); UI.toast("🎚️ Playlist no set.");
+      },
+      duration: 8000
+    });
+  }
+
+  function parseCollectionNML(xmlText, fileName){
+    var doc = new DOMParser().parseFromString(xmlText, "application/xml");
+    if(doc.querySelector("parsererror")) throw new Error("XML/NML inválido.");
+    var entryNodes = doc.querySelectorAll("COLLECTION > ENTRY");
+    var parsed = [], locMap = {};
+    entryNodes.forEach(function(entry, index){
+      var title = entry.getAttribute("TITLE") || "Sem Título";
+      var artist = entry.getAttribute("ARTIST") || "—";
+      var loc = entry.querySelector("LOCATION");
+      var fullPath = buildTraktorFilePath(loc), locKey = buildTraktorLocationKey(loc);
+      var isStem = /\.stem\.(m4a|mp4)$/i.test(fullPath);
+      var tempo = entry.querySelector("TEMPO");
+      var bpm = tempo ? parseFloat(tempo.getAttribute("BPM")) || 0 : 0;
+      var info = entry.querySelector("INFO");
+      var comment = info ? (info.getAttribute("COMMENT") || "") : "";
+      var genre = info ? (info.getAttribute("GENRE") || "") : "";
+      var label = info ? (info.getAttribute("LABEL") || "") : "";
+      var playtime = info ? (parseInt(info.getAttribute("PLAYTIME"), 10) || 0) : 0;
+      var stars = Math.round((info ? (parseInt(info.getAttribute("RATING"), 10) || 0) : 0) / 51);
+      var rawColor = info ? (parseInt(info.getAttribute("COLOR"), 10) || 0) : 0;
+      var color = (rawColor >= 1 && rawColor <= 7) ? rawColor : 0;
+      var infoKey = info ? (info.getAttribute("KEY") || "") : "";
+      var kn = entry.querySelector("MUSICAL_KEY");
+      var openKey = null;
+      if(kn && kn.hasAttribute("VALUE")){
+        var v = parseInt(kn.getAttribute("VALUE"), 10);
+        if(!isNaN(v) && HarmonicEngine.TRAKTOR_KEY_ID_TO_OPEN_KEY[v]) openKey = HarmonicEngine.TRAKTOR_KEY_ID_TO_OPEN_KEY[v];
+      }
+      if(!openKey && infoKey) openKey = HarmonicEngine.normalizeKeyString(infoKey);
+      if(!openKey && comment){
+        var m = comment.match(/(?:KEY[:\s]*)?(1[0-2]|[1-9])[dmAB]\b/i);
+        if(m) openKey = HarmonicEngine.normalizeKeyString(m[0].replace(/KEY[:\s]*/i,""));
+      }
+      var cues = [];
+      entry.querySelectorAll("CUE_V2").forEach(function(c){
+        var startMs = parseFloat(c.getAttribute("START")) || 0;
+        var cType = parseInt(c.getAttribute("TYPE"), 10) || 0;
+        var hc = parseInt(c.getAttribute("HOTCUE"), 10);
+        var beat = bpm > 0 ? Math.round(startMs / 1000 * (bpm / 60)) : 0;
+        cues.push({name:c.getAttribute("NAME")||"Cue", startMs:startMs, typeLabel:CUE_TYPE_LABELS[cType]||"Cue", hotcue:hc>=0?hc+1:null, beat:beat, bar:Math.floor(beat/4)+1});
+      });
+      cues.sort(function(a,b){ return a.startMs - b.startMs; });
+      var em = comment.match(/E[:\s]?([1-5])/i);
+      var t = {
+        id: "trk_" + index + "_" + Date.now() + "_" + Math.random().toString(36).slice(2,5),
+        title: title, artist: artist, bpm: Number(bpm.toFixed(2)), openKey: openKey,
+        color: color, genre: genre, label: label, comment: comment, playtime: playtime,
+        stars: stars, energy: em ? +em[1] : (stars || 3), isStem: isStem,
+        fullPath: fullPath, locKey: locKey, cues: cues
+      };
+      parsed.push(t);
+      if(locKey) locMap[locKey] = t.id;
+    });
+
+    var pls = [];
+    doc.querySelectorAll("PLAYLISTS NODE[TYPE='PLAYLIST']").forEach(function(node){
+      var name = node.getAttribute("NAME");
+      if(!name || name === "_LOOPS" || name === "_RECORDINGS") return;
+      var ids = new Set();
+      node.querySelectorAll("PLAYLIST > ENTRY > PRIMARYKEY").forEach(function(pk){
+        var k = pk.getAttribute("KEY") || "";
+        if(locMap[k]) ids.add(locMap[k]);
+        else { var ex = state.tracks.find(function(t){ return t.locKey === k; }); if(ex) ids.add(ex.id); }
+      });
+      if(ids.size) pls.push({name: name, trackIds: ids});
+    });
+
+    if(!parsed.length && !pls.length) throw new Error("Nenhuma faixa ou playlist resolvida no NML.");
+    var isDemo = state.sourceName.indexOf("Biblioteca Demo") === 0;
+    if(isDemo){ state.tracks = []; state.trackMap.clear(); }
+    var r = mergeTracks(parsed);
+    pls.forEach(function(p){ state.playlists.push(p); });
+    if(pls.length){ state.filters.playlist = String(state.playlists.length - 1); state.filters.page = 0; }
+    state.sourceName = "NML: " + fileName;
+    document.getElementById("librarySourceLabel").textContent = state.sourceName;
+    var bpms = state.tracks.map(function(t){ return t.bpm; }).filter(function(b){ return b > 60 && b < 220; }).sort(function(a,b){ return a - b; });
+    if(bpms.length && (isDemo || !state.targetBpm)){
+      state.targetBpm = Math.round(bpms[Math.floor(bpms.length / 2)]);
+      document.getElementById("targetBpmInput").value = state.targetBpm;
+    }
+    UI.updatePlaylistDropdown(); UI.renderLibraryTable(); UI.renderSetlist(); scheduleSave();
+    UI.toast("✅ NML: " + parsed.length + " faixas (" + r.added + " novas), " + pls.length + " playlists" + (isDemo ? " — demo substituída" : " — mesclado") + ".");
+  }
+
+  function parseM3U(text, fileName){
+    var lines = text.split(/\r?\n/), rows = [], pend = null;
+    lines.forEach(function(l){
+      l = l.trim(); if(!l) return;
+      if(/^#EXTINF:/i.test(l)){ var m = l.match(/^#EXTINF:\s*(-?\d+)\s*,\s*(.*)$/i); pend = {dur: m ? +m[1] : 0, display: m ? m[2] : ""}; return; }
+      if(l.charAt(0) === "#") return;
+      var path = l, artist = "—", title = path.split(/[\\/]/).pop().replace(/\.[a-z0-9]+$/i,"");
+      if(pend && pend.display){ var parts = pend.display.split(" - "); if(parts.length >= 2){ artist = parts[0].trim(); title = parts.slice(1).join(" - ").trim(); } else title = pend.display.trim(); }
+      rows.push({title:title, artist:artist, bpm:0, openKey:null, color:0, fullPath:path, playtime:(pend && pend.dur > 0) ? pend.dur : 0, comment:"", genre:"", cues:[], source:"m3u"});
+      pend = null;
+    });
+    if(!rows.length) throw new Error("M3U sem entradas.");
+    var byPath = {}, byName = {}, byTitle = {};
+    state.tracks.forEach(function(t){
+      if(t.fullPath) byPath[Utils.normPath(t.fullPath)] = t;
+      var fn = t.fullPath ? t.fullPath.split(/[\\/]/).pop().toLowerCase() : "";
+      if(fn) byName[fn] = t;
+      byTitle[Utils.normTitle(t.title) + "|" + Utils.normTitle(t.artist)] = t;
+    });
+    var tracks = rows.map(function(r, i){
+      var ex = byPath[Utils.normPath(r.fullPath)] || byName[r.fullPath.split(/[\\/]/).pop().toLowerCase()] || byTitle[Utils.normTitle(r.title) + "|" + Utils.normTitle(r.artist)];
+      if(ex) return ex;
+      return Object.assign({id:"m3u_" + Date.now() + "_" + i, stars:0, energy:3, isStem:/\.stem\./i.test(r.fullPath), locKey:"", label:""}, r);
+    });
+    ingestImported(tracks, fileName.replace(/\.(m3u8?|txt)$/i,""), "M3U: " + fileName);
+  }
+
+  function parseCSVTracks(text, fileName){
+    var lines = text.replace(/^\uFEFF/,"").split(/\r?\n/).filter(function(l){ return l.trim(); });
+    if(!lines.length) throw new Error("CSV vazio.");
+    var first = lines[0];
+    var sep = first.indexOf("\t") >= 0 ? "\t" : (first.split(";").length >= first.split(",").length ? ";" : ",");
+    var header = first.split(sep).map(function(h){ return h.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); });
+    var hasHeader = /title|titulo|faixa/.test(first.toLowerCase()) && /bpm|key|tom|artist/.test(first.toLowerCase());
+    var idx = {};
+    if(hasHeader) header.forEach(function(h, i){
+      if(/title|titulo|faixa|name/.test(h)) idx.title = i;
+      else if(/artist|artista/.test(h)) idx.artist = i;
+      else if(/bpm|tempo/.test(h)) idx.bpm = i;
+      else if(/key|tom|tonalidade/.test(h)) idx.key = i;
+      else if(/energia|energy/.test(h)) idx.energy = i;
+      else if(/duracao|duration|playtime/.test(h)) idx.dur = i;
+      else if(/path|caminho|arquivo|location/.test(h)) idx.path = i;
+      else if(/comment|comentario/.test(h)) idx.comment = i;
+      else if(/genre|genero/.test(h)) idx.genre = i;
+    });
+    var tracks = [], body = hasHeader ? lines.slice(1) : lines;
+    body.forEach(function(l, i){
+      var title, artist, bpm, keyRaw, energy, dur, path, comment, genre;
+      if(hasHeader){
+        var c = l.split(sep).map(function(x){ return x.trim().replace(/^"|"$/g,""); });
+        title = c[idx.title] || ""; artist = c[idx.artist] || "—";
+        bpm = parseFloat(String(c[idx.bpm] || "").replace(",",".")) || 0;
+        keyRaw = c[idx.key] || "";
+        energy = parseInt(String(c[idx.energy] || "").replace(/\D/g,"")) || 3;
+        dur = Utils.parseDur(c[idx.dur]); path = c[idx.path] || "";
+        comment = c[idx.comment] || ""; genre = c[idx.genre] || "";
+      } else {
+        var r = UI.extractRowFromLine(l); if(!r) return;
+        title = r.title; artist = r.artist; bpm = parseFloat(r.bpm) || 0; keyRaw = r.keyRaw; energy = r.energy;
+        dur = 0; path = ""; comment = ""; genre = "";
+      }
+      if(!title) return;
+      tracks.push({
+        id: "csv_" + Date.now() + "_" + i, title: title, artist: artist, bpm: Number(bpm.toFixed(2)),
+        openKey: HarmonicEngine.normalizeKeyString(keyRaw), color: 0, genre: genre || "", label: "",
+        comment: comment || "", playtime: dur || 0, stars: 0, energy: Utils.clamp(energy, 1, 5),
+        isStem: /\.stem\./i.test(path || ""), fullPath: path || "", locKey: "", cues: [], source: "csv"
+      });
+    });
+    if(!tracks.length) throw new Error("CSV sem faixas válidas.");
+    ingestImported(tracks, fileName.replace(/\.(csv|txt)$/i,""), "CSV: " + fileName);
+  }
+
+  function parseBackupJSON(text, fileName){
+    var data = JSON.parse(text);
+    if(!data || !Array.isArray(data.tracks)) throw new Error("JSON de backup inválido.");
+    if(data.selectedKey && HarmonicEngine.OPEN_KEY_DATA[data.selectedKey]) state.selectedKey = data.selectedKey;
+    if(data.targetBpm) state.targetBpm = data.targetBpm;
+    if(data.djName != null) state.djName = data.djName;
+    if(data.setTitle) state.setTitle = data.setTitle;
+    applyLoadedState(data);
+    state.sourceName = "Backup JSON: " + fileName;
+    document.getElementById("librarySourceLabel").textContent = state.sourceName;
+    UI.updatePlaylistDropdown(); UI.renderLibraryTable(); UI.renderSetlist(); scheduleSave();
+    UI.toast("🗄️ Backup restaurado: " + state.tracks.length + " faixas no IndexedDB.");
+  }
+
+  function exportBackupJSON(){
+    var payload = {
+      app: "TraktorHarmonicStudio",
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      selectedKey: state.selectedKey,
+      targetBpm: state.targetBpm,
+      djName: state.djName,
+      setTitle: state.setTitle,
+      tracks: state.tracks,
+      playlists: state.playlists.map(function(x){ return { name: x.name, trackIds: Array.from(x.trackIds) }; }),
+      setlist: state.setlist,
+      versions: state.versions
+    };
+    Utils.downloadBlob("KEYFLOW_Backup_" + new Date().toISOString().slice(0,10) + ".json", JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
+  }
+
+  // Constrói o atributo COMMENT enriquecido com Energia, Tonalidade, Transposição, Próxima Faixa e Nota de Transição
+  function buildEnrichedComment(track, setItem, nextTrack){
+    var base = String(track.comment || "").trim();
+    // Remove blocos anteriores gerados pelo estúdio para evitar duplicação
+    base = base.replace(/\s*\|\s*(?:KEY|E|KEYADJ|NEXT|TRANS):[^|]*/gi, "")
+               .replace(/^(?:KEY|E|KEYADJ|NEXT|TRANS):[^|]*\|\s*/i, "")
+               .replace(/^(?:KEY|E|KEYADJ|NEXT|TRANS):.*$/i, "")
+               .trim();
+    var parts = [];
+    if(base) parts.push(base);
+    var origKey = track.openKey || "?";
+    parts.push("KEY:" + origKey);
+    parts.push("E:" + HarmonicEngine.energyOf(track));
+    if(setItem && setItem.transpose){
+      parts.push("KEYADJ:" + (setItem.transpose > 0 ? "+" : "") + setItem.transpose + "st");
+    }
+    if(nextTrack){
+      parts.push("NEXT:" + nextTrack.title);
+    } else {
+      parts.push("CLOSER");
+    }
+    if(setItem && setItem.customNote && setItem.customNote.trim()){
+      parts.push("TRANS:" + setItem.customNote.trim());
+    }
+    return parts.join(" | ");
+  }
+
+  function nmlLocFromTrack(t){
+    if(t.locKey && t.locKey.indexOf("/:") >= 0){
+      var i = t.locKey.indexOf("/:");
+      var volume = t.locKey.slice(0, i);
+      var parts = t.locKey.slice(i).split("/:").filter(Boolean);
+      var file = parts.pop() || "";
+      var dir = "/:" + parts.join("/:") + (parts.length ? "/:" : "");
+      return {key: t.locKey, volume: volume, dir: dir, file: file};
+    }
+    var m = String(t.fullPath || "").match(/^([A-Za-z]:)[\\/](.*[\\/])([^\\/]+)$/);
+    if(m){
+      var dirs = m[2].split(/[\\/]/).filter(Boolean);
+      var d2 = "/:" + dirs.join("/:") + "/:";
+      return {key: m[1] + d2 + m[3], volume: m[1], dir: d2, file: m[3]};
+    }
+    return null;
+  }
+
+  function exportSetlistNML(){
+    if(!state.setlist.length){ UI.toast("⚠️ Setlist vazio."); return; }
+    var entries = {}, keys = [], skipped = 0, coloredCount = 0;
+
+    state.setlist.forEach(function(item, idx){
+      var t = getTrack(item.trackId); if(!t) return;
+      var loc = nmlLocFromTrack(t); if(!loc){ skipped++; return; }
+      var nextItem = state.setlist[idx + 1];
+      var nextTrack = nextItem ? getTrack(nextItem.trackId) : null;
+
+      // Regra aprovada: tonalidade original do arquivo; preenche COLOR apenas se a faixa ainda não tiver cor
+      var resolvedColor = HarmonicEngine.resolveTrackTraktorColor(t);
+      if(resolvedColor.source === "scale" && resolvedColor.code > 0) coloredCount++;
+
+      // Regra aprovada: grava energia e notas de transição no atributo COMMENT
+      var enrichedComment = buildEnrichedComment(t, item, nextTrack);
+
+      keys.push(loc.key);
+      if(!entries[loc.key]){
+        entries[loc.key] = {
+          t: t,
+          loc: loc,
+          colorCode: resolvedColor.code,
+          comment: enrichedComment
+        };
+      }
+    });
+
+    if(!keys.length){ UI.toast("❌ Nenhuma faixa com caminho real. Importe seu collection.nml primeiro."); return; }
+
+    var uuid = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(16) + Math.random().toString(16).slice(2)).replace(/-/g,"");
+    var plName = (state.setTitle || "KEYFLOW Set") + " " + new Date().toISOString().slice(0,10);
+    var xml = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n<NML VERSION="19">\n<HEAD COMPANY="www.native-instruments.com" PROGRAM="Traktor"/>\n<COLLECTION ENTRIES="' + Object.keys(entries).length + '">\n';
+
+    Object.keys(entries).forEach(function(k){
+      var e = entries[k], t = e.t, loc = e.loc;
+      xml += '<ENTRY TITLE="' + Utils.xmlEsc(t.title) + '" ARTIST="' + Utils.xmlEsc(t.artist) + '">\n';
+      xml += '<LOCATION DIR="' + Utils.xmlEsc(loc.dir) + '" FILE="' + Utils.xmlEsc(loc.file) + '" VOLUME="' + Utils.xmlEsc(loc.volume) + '"/>\n';
+      if(t.bpm) xml += '<TEMPO BPM="' + t.bpm + '" BPM_QUALITY="100"/>\n';
+      var kid = HarmonicEngine.OPEN_KEY_TO_TRAKTOR_ID[t.openKey];
+      if(kid !== undefined) xml += '<MUSICAL_KEY VALUE="' + kid + '"/>\n';
+
+      var colorAttr = (e.colorCode >= 1 && e.colorCode <= 7) ? ' COLOR="' + e.colorCode + '"' : '';
+      xml += '<INFO PLAYTIME="' + (t.playtime || 0) + '"' + colorAttr + ' GENRE="' + Utils.xmlEsc(t.genre || "") + '" COMMENT="' + Utils.xmlEsc(e.comment) + '"/>\n';
+
+      (t.cues || []).forEach(function(c, ci){
+        var start = c.startMs || (c.beat ? c.beat * 60000 / (t.bpm || 120) : 0);
+        var tid = (CUE_LABEL_TO_ID[c.typeLabel] != null) ? CUE_LABEL_TO_ID[c.typeLabel] : 0;
+        xml += '<CUE_V2 NAME="' + Utils.xmlEsc(c.name) + '" DISP_ORDER="' + ci + '" TYPE="' + tid + '" HOTCUE="' + ((c.hotcue || 1) - 1) + '" START="' + start.toFixed(3) + '" LEN="0.000000"/>\n';
+      });
+      xml += '</ENTRY>\n';
+    });
+
+    xml += '</COLLECTION>\n<PLAYLISTS>\n<NODE TYPE="FOLDER" NAME="$ROOT">\n<SUBNODES COUNT="1">\n<NODE TYPE="PLAYLIST" NAME="' + Utils.xmlEsc(plName) + '">\n<PLAYLIST ENTRIES="' + keys.length + '" TYPE="LIST" UUID="' + uuid + '">\n';
+    keys.forEach(function(k){ xml += '<ENTRY><PRIMARYKEY TYPE="TRACK" KEY="' + Utils.xmlEsc(k) + '"/></ENTRY>\n'; });
+    xml += '</PLAYLIST>\n</NODE>\n</SUBNODES>\n</NODE>\n</PLAYLISTS>\n</NML>\n';
+
+    Utils.downloadBlob("KEYFLOW_Playlist_" + new Date().toISOString().slice(0,10) + ".nml", xml, "application/xml;charset=utf-8");
+    var extra = " (" + coloredCount + " cor(es) atribuída(s) pela escala + COMMENT atualizado)";
+    UI.toast(skipped ? ("💾 .nml exportado" + extra + " — " + skipped + " demo/IMG fora.") : ("💾 .nml exportado" + extra + "! Arraste para Playlists no Traktor."));
+  }
+
+  function exportSetlistM3U8(){
+    if(!state.setlist.length){ UI.toast("⚠️ Setlist vazio."); return; }
+    var lines = ["#EXTM3U", "#PLAYLIST:" + (state.setTitle || "Traktor Harmonic Set")], missing = 0;
+    state.setlist.forEach(function(item){
+      var t = getTrack(item.trackId); if(!t) return;
+      if(!t.fullPath) missing++;
+      lines.push("#EXTINF:" + (t.playtime || -1) + "," + t.artist + " - " + t.title);
+      lines.push(t.fullPath || (t.artist + " - " + t.title + ".wav"));
+    });
+    Utils.downloadBlob("KEYFLOW_Set_" + new Date().toISOString().slice(0,10) + ".m3u8", lines.join("\r\n"), "audio/x-mpegurl;charset=utf-8");
+    UI.toast(missing ? ("💾 .m3u8 — " + missing + " faixa(s) sem caminho real.") : "💾 .m3u8 exportado com caminhos reais.");
+  }
+
+  function exportSetlistCSV(){
+    if(!state.setlist.length){ UI.toast("⚠️ Setlist vazio."); return; }
+    var rows = [["title","artist","bpm","key","traktor_color","energy","duration","path","comment","ordem","key_efetiva","transposicao_st","delta_pct","transicao","zona","fix_sugerido","nota_dj","testada"]];
+    state.setlist.forEach(function(item, idx){
+      var t = getTrack(item.trackId);
+      var ac = HarmonicEngine.calculateAcousticState(t, state.targetBpm, state.keyLock, item.transpose || 0);
+      var d = (idx < state.setlist.length - 1) ? HarmonicEngine.generateTransitionDiagnostics(item, state.setlist[idx+1], state.targetBpm, state.keyLock) : null;
+      var rc = HarmonicEngine.resolveTrackTraktorColor(t);
+      rows.push([t.title, t.artist, t.bpm, t.openKey || "", rc.code ? (rc.code + " (" + rc.info.name + ")") : "", HarmonicEngine.energyOf(t), Utils.fmtDur(t.playtime), t.fullPath || "", t.comment || "", idx + 1, ac.effectiveKey || "", item.transpose || 0, ac.deltaPct.toFixed(1), d ? d.rel.label : "", d ? d.rel.zone : "", (d && d.fix) ? ((d.fix.st > 0 ? "+" : "") + d.fix.st + "st → " + d.fix.newKey) : "", item.customNote || "", item.tested ? "sim" : "não"]);
+    });
+    Utils.downloadBlob("KEYFLOW_Set_" + new Date().toISOString().slice(0,10) + ".csv", "\uFEFF" + rows.map(function(r){ return r.map(Utils.csvEsc).join(";"); }).join("\n"), "text/csv;charset=utf-8");
+    UI.toast("📄 CSV exportado (reimportável + análise).");
+  }
+
+  return {
+    state: state,
+    getTrack: getTrack,
+    setPendingTracks: setPendingTracks,
+    rebuildIndex: rebuildIndex,
+    loadAll: loadAll,
+    scheduleSave: scheduleSave,
+    wipeAll: wipeAll,
+    mergeTracks: mergeTracks,
+    parseCollectionNML: parseCollectionNML,
+    parseM3U: parseM3U,
+    parseCSVTracks: parseCSVTracks,
+    parseBackupJSON: parseBackupJSON,
+    exportBackupJSON: exportBackupJSON,
+    exportSetlistNML: exportSetlistNML,
+    exportSetlistM3U8: exportSetlistM3U8,
+    exportSetlistCSV: exportSetlistCSV,
+    buildEnrichedComment: buildEnrichedComment
+  };
+})();
+
+/* ============================================================================
+   CAMADA 3: SINTETIZADOR WEB AUDIO API (AudioSynth)
+   ============================================================================ */
+var AudioSynth = (function(){
+  var audioCtx = null;
+  function ensureCtx(){
+    var C = window.AudioContext || window.webkitAudioContext;
+    if(!C) return null;
+    if(!audioCtx) audioCtx = new C();
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+  function scheduleChord(k, when, dur, pan){
+    var i = HarmonicEngine.OPEN_KEY_DATA[k]; if(!i || !audioCtx) return;
+    var now = audioCtx.currentTime + when;
+    var iv = (i.mode === "d") ? [-12,0,4,7] : [-12,0,3,7];
+    var out = audioCtx.destination;
+    if(audioCtx.createStereoPanner){
+      var pn = audioCtx.createStereoPanner(); pn.pan.value = pan || 0; pn.connect(audioCtx.destination); out = pn;
+    }
+    iv.forEach(function(st, idx){
+      var f = 440 * Math.pow(2, (i.rootMidi + st - 69) / 12);
+      var o = audioCtx.createOscillator(), fl = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+      o.type = idx === 0 ? "triangle" : "sawtooth";
+      o.frequency.setValueAtTime(f, now);
+      fl.type = "lowpass"; fl.frequency.setValueAtTime(idx === 0 ? 420 : 1450, now); fl.frequency.exponentialRampToValueAtTime(650, now + dur * 0.85);
+      var pk = idx === 0 ? 0.13 : 0.06;
+      g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(pk, now + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      o.connect(fl); fl.connect(g); g.connect(out); o.start(now); o.stop(now + dur + 0.1);
+    });
+  }
+  function markPlaying(b, ms){ if(!b) return; b.classList.add("playing"); clearTimeout(b._pt); b._pt = setTimeout(function(){ b.classList.remove("playing"); }, ms); }
+  function playTriad(k, btn){
+    if(!DataStore.state.sound){ UI.toast("🔇 Som desativado."); return; }
+    if(!HarmonicEngine.OPEN_KEY_DATA[k]) return;
+    try{ if(!ensureCtx()) throw 0; scheduleChord(k, 0.02, 1.5, 0); markPlaying(btn, 1500); UI.toast("🔊 Tríade de " + k + " — " + HarmonicEngine.OPEN_KEY_DATA[k].namePt); }
+    catch(e){ UI.toast("Áudio indisponível."); }
+  }
+  function playPair(a, b, btn){
+    if(!DataStore.state.sound){ UI.toast("🔇 Som desativado."); return; }
+    if(!a || !b) return;
+    try{ if(!ensureCtx()) throw 0; scheduleChord(a, 0.02, 3.4, -0.45); scheduleChord(b, 1.15, 2.5, 0.45); markPlaying(btn, 3800); UI.toast("🔊 A(" + a + ") esq · B(" + b + ") dir após ~1s"); }
+    catch(e){ UI.toast("Áudio indisponível."); }
+  }
+  return { playTriad: playTriad, playPair: playPair };
+})();
+
+/* ============================================================================
+   CAMADA 4: INTERFACE, SVG, CANVAS & MODAIS (UI)
+   ============================================================================ */
+var UI = (function(){
+  var state = DataStore.state;
+  var toastTimer = null, toastFn = null, undoSnapshot = null, editingId = null, dragIdx = null;
+  var harmState = { proposal: null };
+  var cureState = { keptItems: null, cuts: null, label: "" };
+  var imgState = { image: null, zoom: 1, invert: false, rows: [], pendingTracks: [], analysis: null, ocrBusy: false };
+  var ocrWorker = null;
+
+  function toast(msg, opts){
+    var t = document.getElementById("toast");
+    document.getElementById("toastMsg").textContent = msg;
+    var b = document.getElementById("toastAction");
+    if(opts && opts.actionLabel){ b.style.display = "inline-flex"; b.textContent = opts.actionLabel; toastFn = opts.onAction; }
+    else { b.style.display = "none"; toastFn = null; }
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, (opts && opts.duration) || 3600);
+  }
+
+  function pushUndo(added){ undoSnapshot = { setlist: JSON.parse(JSON.stringify(state.setlist)), addedTrackIds: added || [] }; }
+  function performUndo(){
+    if(!undoSnapshot) return;
+    state.setlist = undoSnapshot.setlist;
+    if(undoSnapshot.addedTrackIds.length){
+      var rm = {}; undoSnapshot.addedTrackIds.forEach(function(id){ rm[id] = 1; });
+      state.tracks = state.tracks.filter(function(t){ return !rm[t.id]; });
+      DataStore.rebuildIndex();
+    }
+    undoSnapshot = null; renderSetlist(); renderLibraryTable(); DataStore.scheduleSave(); toast("↩️ Desfeito.");
+  }
+
+  function selHas(id){ return !!state.selection[id]; }
+
+  /* ---------- RODA SVG ---------- */
+  function polar(cx, cy, r, a){ var rad = (a - 90) * Math.PI / 180; return {x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad)}; }
+  function wedge(cx, cy, rI, rO, a0, a1){
+    var p1 = polar(cx,cy,rO,a0), p2 = polar(cx,cy,rO,a1), p3 = polar(cx,cy,rI,a1), p4 = polar(cx,cy,rI,a0);
+    return "M "+p1.x.toFixed(2)+" "+p1.y.toFixed(2)+" A "+rO+" "+rO+" 0 0 1 "+p2.x.toFixed(2)+" "+p2.y.toFixed(2)+" L "+p3.x.toFixed(2)+" "+p3.y.toFixed(2)+" A "+rI+" "+rI+" 0 0 0 "+p4.x.toFixed(2)+" "+p4.y.toFixed(2)+" Z";
+  }
+
+  function renderWheel(){
+    var svg = document.getElementById("openKeySvg"); if(!svg) return;
+    var cx = 160, cy = 160, rC = 44, rM = 98, rO = 150;
+    var compat = HarmonicEngine.getCompatibilityMap(state.selectedKey);
+    var html = "";
+    for(var pos = 1; pos <= 12; pos++){
+      var a0 = (pos - 1) * 30 - 15, a1 = a0 + 30, mid = a0 + 15, col = HarmonicEngine.POSITION_COLORS[pos];
+      ["d","m"].forEach(function(mode){
+        var k = pos + mode, rI = (mode === "d") ? rM : rC, rOut = (mode === "d") ? rO : rM;
+        var lp = polar(cx, cy, (rI + rOut)/2, mid);
+        var sel = (k === state.selectedKey), g = compat.green.indexOf(k) >= 0, y = compat.yellow.indexOf(k) >= 0;
+        var op = 0.28, st = "#121316", sw = 1.6;
+        if(sel){ op = 1; st = "#fff"; sw = 3.2; } else if(g){ op = 0.94; st = "#10b981"; sw = 2.2; } else if(y){ op = 0.78; st = "#f59e0b"; sw = 1.8; }
+        html += '<g class="wheel-sector" data-key="'+k+'" style="opacity:'+op+';"><path d="'+wedge(cx,cy,rI,rOut,a0,a1)+'" fill="'+col+'" stroke="'+st+'" stroke-width="'+sw+'"/><text x="'+lp.x.toFixed(1)+'" y="'+lp.y.toFixed(1)+'" class="wheel-label" font-size="'+(mode==="d"?13.5:12)+'">'+k+'</text></g>';
+      });
+    }
+    var si = HarmonicEngine.OPEN_KEY_DATA[state.selectedKey];
+    html += '<circle cx="'+cx+'" cy="'+cy+'" r="'+(rC-2)+'" fill="#14161a" stroke="#2b2e36" stroke-width="2"/><text x="'+cx+'" y="'+(cy-6)+'" text-anchor="middle" fill="#f1f5f9" font-family="monospace" font-weight="800" font-size="14">'+state.selectedKey+'</text><text x="'+cx+'" y="'+(cy+10)+'" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="10">'+(si?si.short:"")+'</text>';
+    if(state.showJourney && state.setlist.length > 1){
+      var pts = [];
+      state.setlist.forEach(function(it){
+        var t = DataStore.getTrack(it.trackId); if(!t) return;
+        var ac = HarmonicEngine.calculateAcousticState(t, state.targetBpm, state.keyLock, it.transpose || 0);
+        var k = ac.effectiveKey; if(!k || !HarmonicEngine.OPEN_KEY_DATA[k]) return;
+        var inf = HarmonicEngine.OPEN_KEY_DATA[k];
+        var r = (inf.mode === "d") ? (rM + rO)/2 : (rC + rM)/2;
+        pts.push(polar(cx, cy, r, (inf.pos - 1) * 30));
+      });
+      if(pts.length > 1){
+        html += '<polyline points="'+pts.map(function(p){ return p.x.toFixed(1)+","+p.y.toFixed(1); }).join(" ")+'" fill="none" stroke="#00b4d8" stroke-width="2" stroke-dasharray="4 3" opacity=".85"/>';
+        pts.forEach(function(p, i){
+          html += '<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="8" fill="#14161a" stroke="#00b4d8" stroke-width="1.5"/><text x="'+p.x.toFixed(1)+'" y="'+(p.y+3).toFixed(1)+'" text-anchor="middle" fill="#00b4d8" font-size="8" font-family="monospace" font-weight="800">'+(i+1)+'</text>';
+        });
+      }
+    }
+    svg.innerHTML = html;
+    svg.querySelectorAll(".wheel-sector").forEach(function(el){
+      el.addEventListener("click", function(){ selectOpenKey(el.getAttribute("data-key")); });
+    });
+    updateKeyReferencePanel();
+  }
+
+  function selectOpenKey(k){
+    if(!HarmonicEngine.OPEN_KEY_DATA[k]) return;
+    state.selectedKey = k; state.filters.page = 0;
+    renderWheel(); renderLibraryTable(); DataStore.scheduleSave();
+  }
+
+  function updateKeyReferencePanel(){
+    var k = state.selectedKey, i = HarmonicEngine.OPEN_KEY_DATA[k], c = HarmonicEngine.getCompatibilityMap(k);
+    if(!i) return;
+    document.getElementById("lblChordKey").textContent = k;
+    document.getElementById("optExactKey").textContent = k;
+    var p = document.getElementById("refKeyPill"); p.textContent = k; p.style.backgroundColor = HarmonicEngine.POSITION_COLORS[i.pos];
+    document.getElementById("refMusicalName").textContent = i.namePt + " (" + i.short + ")";
+    document.getElementById("refCamelotAlias").textContent = "Camelot: " + i.camelot + " • " + (i.mode === "d" ? "Maior" : "Menor");
+    document.getElementById("refNeighbors").textContent = c.prevFourth + " (" + HarmonicEngine.OPEN_KEY_DATA[c.prevFourth].short + ") • " + c.nextFifth + " (" + HarmonicEngine.OPEN_KEY_DATA[c.nextFifth].short + ")";
+    document.getElementById("refRelative").textContent = c.relative + " (" + HarmonicEngine.OPEN_KEY_DATA[c.relative].namePt + ")";
+    document.getElementById("refBoost").textContent = c.energyBoost + " (" + HarmonicEngine.OPEN_KEY_DATA[c.energyBoost].namePt + ")";
+    document.getElementById("refSemitone").textContent = c.plusOneSemitone + " (" + HarmonicEngine.OPEN_KEY_DATA[c.plusOneSemitone].namePt + ")";
+  }
+
+  /* ---------- BIBLIOTECA PAGINADA & TINTING TRAKTOR ---------- */
+  function updatePlaylistDropdown(){
+    var sel = document.getElementById("playlistFilter");
+    var html = '<option value="__ALL__">📁 Todas (' + state.tracks.length + ')</option>';
+    state.playlists.forEach(function(pl, i){ html += '<option value="' + i + '">📂 ' + Utils.escapeHtml(pl.name) + ' (' + pl.trackIds.size + ')</option>'; });
+    sel.innerHTML = html;
+    sel.value = state.filters.playlist;
+    if(sel.selectedIndex < 0){ sel.value = "__ALL__"; state.filters.playlist = "__ALL__"; }
+  }
+
+  function getFilteredEnriched(){
+    var q = state.filters.search.toLowerCase().trim(), pl = state.filters.playlist, cf = state.filters.compat;
+    var plObj = (pl !== "__ALL__") ? state.playlists[+pl] : null;
+    var out = [];
+    for(var i = 0; i < state.tracks.length; i++){
+      var t = state.tracks[i];
+      if(plObj && !plObj.trackIds.has(t.id)) continue;
+      if(q){
+        var hay = (t.title + " " + t.artist + " " + t.genre + " " + t.label + " " + t.comment + " " + (t.openKey || "")).toLowerCase();
+        if(hay.indexOf(q) < 0) continue;
+      }
+      var ac = HarmonicEngine.calculateAcousticState(t, state.targetBpm, state.keyLock, 0);
+      if(cf === "EXACT_KEY" && ac.effectiveKey !== state.selectedKey) continue;
+      var rel = ac.effectiveKey ? HarmonicEngine.evaluatePairRelation(state.selectedKey, ac.effectiveKey) : {zone:"red",label:"Sem Key",tag:"—",score:0};
+      if(cf === "COMPAT_ALL" && rel.zone === "red") continue;
+      if(cf === "COMPAT_GREEN" && rel.zone !== "green") continue;
+      out.push({track: t, acoustic: ac, rel: rel});
+    }
+    var zw = {green:1, yellow:2, red:3};
+    out.sort(function(a, b){
+      switch(state.filters.sort){
+        case "COMPAT": return zw[a.rel.zone] !== zw[b.rel.zone] ? zw[a.rel.zone] - zw[b.rel.zone] : Math.abs(a.acoustic.deltaPct) - Math.abs(b.acoustic.deltaPct);
+        case "BPM_ASC": return a.track.bpm - b.track.bpm;
+        case "BPM_DESC": return b.track.bpm - a.track.bpm;
+        case "KEY_ASC": return (a.acoustic.effectiveKey ? HarmonicEngine.OPEN_KEY_DATA[a.acoustic.effectiveKey].pos : 99) - (b.acoustic.effectiveKey ? HarmonicEngine.OPEN_KEY_DATA[b.acoustic.effectiveKey].pos : 99);
+        case "ENERGY_DESC": return HarmonicEngine.energyOf(b.track) - HarmonicEngine.energyOf(a.track);
+        case "ARTIST_ASC": return a.track.artist.localeCompare(b.track.artist);
+        default: return 0;
+      }
+    });
+    return out;
+  }
+
+  function renderLibraryTable(){
+    var tbody = document.getElementById("libraryTableBody");
+    var f = getFilteredEnriched();
+    document.getElementById("trackCountBadge").textContent = f.length + " / " + state.tracks.length + " faixas";
+
+    var pager = document.getElementById("libraryPager");
+    if(!f.length){
+      tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Nenhuma faixa para os filtros atuais.</td></tr>';
+      pager.style.display = "none";
+      updateSelectionBar(); return;
+    }
+
+    var pageSize = state.filters.pageSize;
+    var maxPage = Math.max(0, Math.ceil(f.length / pageSize) - 1);
+    if(state.filters.page > maxPage) state.filters.page = maxPage;
+    var start = state.filters.page * pageSize;
+    var end = Math.min(f.length, start + pageSize);
+    var slice = f.slice(start, end);
+
+    if(f.length > pageSize){
+      pager.style.display = "flex";
+      document.getElementById("pagerInfo").textContent = "Mostrando " + (start + 1) + "–" + end + " de " + f.length;
+      document.getElementById("btnPagePrev").disabled = state.filters.page <= 0;
+      document.getElementById("btnPageNext").disabled = state.filters.page >= maxPage;
+    } else {
+      pager.style.display = "none";
+    }
+
+    var html = "";
+    for(var fi = 0; fi < slice.length; fi++){
+      var t = slice[fi].track, ac = slice[fi].acoustic, rel = slice[fi].rel;
+      var ek = ac.effectiveKey, ki = ek ? HarmonicEngine.OPEN_KEY_DATA[ek] : null;
+      var cc = ki ? HarmonicEngine.POSITION_COLORS[ki.pos] : "#475569";
+
+      // Cor Traktor NML (1..7)
+      var tc = HarmonicEngine.resolveTrackTraktorColor(t);
+      var rowStyle = (state.traktorTint && tc.info) ? ' style="background:' + tc.info.tint + ';"' : '';
+      var dotHtml = tc.info ? '<span class="traktor-dot" style="background:' + tc.info.hex + ';" title="Cor Traktor ' + tc.code + ' (' + tc.info.name + ' · ' + (tc.source === "manual" ? "original NML" : "auto pela escala") + ')"></span>' : '';
+
+      var badges = '<span class="badge">E' + HarmonicEngine.energyOf(t) + '</span>';
+      if(t.isStem) badges += '<span class="badge badge-stem">STEMS</span>';
+      if(t.source === "imagem") badges += '<span class="badge badge-img">IMG</span>';
+      if(t.source === "m3u" || t.source === "csv") badges += '<span class="badge">' + String(t.source).toUpperCase() + '</span>';
+      if(t.cues && t.cues.length) badges += '<span class="badge badge-cue">🎯 ' + t.cues.length + '</span>';
+      if(t.stars > 0) badges += '<span class="badge">' + "★".repeat(t.stars) + '</span>';
+      if(t.genre) badges += '<span class="badge">' + Utils.escapeHtml(t.genre) + '</span>';
+
+      var rc = (rel.zone === "green") ? "badge-green" : (rel.zone === "yellow") ? "badge-warn" : "badge-red";
+      var row = '<tr class="compat-' + rel.zone + '"' + rowStyle + '>';
+      row += '<td><input type="checkbox" class="ck" data-check-track="' + t.id + '"' + (selHas(t.id) ? ' checked' : '') + '></td>';
+      row += '<td><span class="track-title">' + Utils.escapeHtml(t.title) + '</span><span class="track-artist">' + Utils.escapeHtml(t.artist) + '</span><div class="badge-row">' + badges + '</div>';
+      if(ac.acousticWarning) row += '<div style="color:var(--amb);font-size:10.5px;margin-top:4px;">⚠️ ' + Utils.escapeHtml(ac.acousticWarning) + '</div>';
+      row += '</td><td>';
+      if(ek){
+        row += '<span class="key-chip" style="background:' + cc + ';" data-select-key="' + ek + '">' + ek + '</span>' + dotHtml;
+        row += '<div class="mono" style="font-size:10.5px;color:var(--tx2);margin-top:2px;">' + ki.short + ' • ' + ki.camelot + '</div>';
+        if(ac.keyShifted) row += '<div class="mono" style="font-size:10px;color:var(--amb);">Orig: ' + t.openKey + '</div>';
+      } else {
+        row += '<span class="badge">Sem Key</span>' + dotHtml;
+      }
+      row += '<div style="margin-top:3px;"><span class="badge ' + rc + '">' + rel.tag + '</span></div></td>';
+      row += '<td class="mono"><div style="font-weight:700;font-size:12.5px;">' + (t.bpm ? t.bpm.toFixed(1) : "—") + '</div>';
+      if(t.bpm) row += '<div style="font-size:10.5px;color:' + (Math.abs(ac.deltaPct) > 4 ? "var(--amb)" : "var(--tx2)") + ';">' + (ac.deltaPct > 0 ? "+" : "") + ac.deltaPct.toFixed(1) + '%</div>';
+      row += '</td><td style="text-align:right;white-space:nowrap;">';
+      if(ek) row += '<button class="btn-sm btn-icon" data-audition-key="' + ek + '">🔊</button>';
+      row += '<button class="btn-sm btn-icon" data-edit-track="' + t.id + '" title="Editar">✎</button>';
+      row += '<button class="btn-sm btn-primary" data-add-track="' + t.id + '">+ Set</button>';
+      row += '</td></tr>';
+      html += row;
+    }
+    tbody.innerHTML = html;
+
+    var vis = slice.map(function(x){ return x.track.id; });
+    var sv = vis.filter(function(id){ return selHas(id); });
+    var ca = document.getElementById("checkAllTracks");
+    ca.checked = vis.length > 0 && sv.length === vis.length;
+    ca.indeterminate = sv.length > 0 && sv.length < vis.length;
+    updateSelectionBar();
+  }
+
+  function updateSelectionBar(){
+    var n = Object.keys(state.selection).length;
+    document.getElementById("selectionBar").style.display = n ? "flex" : "none";
+    document.getElementById("selCount").textContent = n;
+  }
+
+  /* ---------- SETLIST & SCORECARD ---------- */
+  function addTrackToSetlist(id, silent){
+    var t = DataStore.getTrack(id); if(!t) return;
+    state.setlist.push({uid:Utils.newUid(), trackId:id, customNote:"", transpose:0, tested:false});
+    var ac = HarmonicEngine.calculateAcousticState(t, state.targetBpm, state.keyLock, 0);
+    if(ac.effectiveKey){ state.selectedKey = ac.effectiveKey; renderWheel(); }
+    renderSetlist(); renderLibraryTable(); DataStore.scheduleSave();
+    if(!silent) toast('➕ "' + t.title + '" no set.');
+  }
+
+  function computeScorecard(){
+    var items = state.setlist; if(items.length < 2) return null;
+    var m = HarmonicEngine.sequenceMetrics(items, state.targetBpm, state.keyLock);
+    var stretch = 0, dE = 0, clash = 0, keys = {};
+    items.forEach(function(it, i){
+      var t = DataStore.getTrack(it.trackId);
+      var ac = HarmonicEngine.calculateAcousticState(t, state.targetBpm, state.keyLock, it.transpose || 0);
+      if(ac.effectiveKey) keys[ac.effectiveKey] = 1;
+      stretch += Math.abs(ac.deltaPct);
+      if(i > 0){
+        var pt = DataStore.getTrack(items[i-1].trackId);
+        dE += Math.abs(HarmonicEngine.energyOf(t) - HarmonicEngine.energyOf(pt));
+        if(HarmonicEngine.hasVocal(t) && HarmonicEngine.hasVocal(pt)) clash++;
+      }
+    });
+    var n = items.length;
+    return {
+      fluency: m.fluency,
+      bpmFlow: Math.max(0, Math.round(100 - (stretch/n)*10)),
+      smooth: Math.max(0, Math.round(100 - (dE/(n-1))*25)),
+      diversity: Math.round(Object.keys(keys).length / 12 * 100),
+      clash: clash,
+      tested: items.filter(function(it){ return it.tested; }).length,
+      total: n - 1
+    };
+  }
+
+  function renderScorecard(){
+    var el = document.getElementById("scorecardRow"), sc = computeScorecard();
+    if(!sc){ el.innerHTML = ""; return; }
+    function chip(l, v, c){ return '<span class="sc-chip"><b style="color:' + (c || "var(--tx)") + '">' + v + "</b>" + l + "</span>"; }
+    el.innerHTML = chip("fluidez", sc.fluency + "%", sc.fluency >= 75 ? "var(--emr)" : sc.fluency >= 50 ? "var(--amb)" : "var(--red)") +
+                   chip("fluxo BPM", sc.bpmFlow + "%") +
+                   chip("suavidade E", sc.smooth + "%") +
+                   chip("diversidade tons", sc.diversity + "%") +
+                   chip("vocais duplos", sc.clash, sc.clash ? "var(--amb)" : "var(--emr)") +
+                   chip("testadas", sc.tested + "/" + sc.total, sc.tested === sc.total ? "var(--emr)" : "var(--tx2)");
+  }
+
+  function renderEnergyArc(){
+    var card = document.getElementById("arcCard"), cv = document.getElementById("energyArc");
+    if(state.setlist.length < 2){ card.style.display = "none"; return; }
+    card.style.display = "block";
+    var w = Math.max(220, (cv.parentElement ? cv.parentElement.clientWidth : 600) - 24), h = 90, dpr = window.devicePixelRatio || 1;
+    cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + "px"; cv.style.height = h + "px";
+    var ctx = cv.getContext("2d"); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
+    var items = state.setlist;
+    var durs = items.map(function(it){ return (DataStore.getTrack(it.trackId).playtime || 360) * 0.85; });
+    var total = durs.reduce(function(a,b){ return a+b; }, 0), cum = 0;
+    var pts = items.map(function(it, idx){
+      var t = DataStore.getTrack(it.trackId);
+      var x = total ? (cum / total) * (w - 20) + 10 : 10; cum += durs[idx];
+      var e = HarmonicEngine.energyOf(t), y = h - 12 - ((e - 1) / 4) * (h - 26);
+      var ac = HarmonicEngine.calculateAcousticState(t, state.targetBpm, state.keyLock, it.transpose || 0);
+      var col = (ac.effectiveKey && HarmonicEngine.OPEN_KEY_DATA[ac.effectiveKey]) ? HarmonicEngine.POSITION_COLORS[HarmonicEngine.OPEN_KEY_DATA[ac.effectiveKey].pos] : "#475569";
+      return {x:x, y:y, col:col};
+    });
+    ctx.strokeStyle = "#2b2e36"; ctx.lineWidth = 1;
+    for(var e = 1; e <= 5; e++){ var gy = h - 12 - ((e - 1)/4)*(h - 26); ctx.beginPath(); ctx.moveTo(10,gy); ctx.lineTo(w-10,gy); ctx.stroke(); }
+    var grad = ctx.createLinearGradient(0,0,w,0); grad.addColorStop(0,"rgba(0,180,216,.25)"); grad.addColorStop(1,"rgba(168,85,247,.25)");
+    ctx.beginPath(); ctx.moveTo(pts[0].x, h-12); pts.forEach(function(p){ ctx.lineTo(p.x,p.y); }); ctx.lineTo(pts[pts.length-1].x, h-12); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+    ctx.beginPath(); pts.forEach(function(p,i){ if(i) ctx.lineTo(p.x,p.y); else ctx.moveTo(p.x,p.y); }); ctx.strokeStyle = "#00b4d8"; ctx.lineWidth = 2; ctx.stroke();
+    for(var i = 0; i < items.length - 1; i++){
+      var d = HarmonicEngine.generateTransitionDiagnostics(items[i], items[i+1], state.targetBpm, state.keyLock); if(!d) continue;
+      var x = (pts[i].x + pts[i+1].x)/2;
+      ctx.fillStyle = d.rel.zone === "green" ? "#10b981" : d.rel.zone === "yellow" ? "#f59e0b" : "#ef4444";
+      ctx.beginPath(); ctx.moveTo(x,h-4); ctx.lineTo(x-4,h-10); ctx.lineTo(x+4,h-10); ctx.closePath(); ctx.fill();
+    }
+    pts.forEach(function(p){ ctx.beginPath(); ctx.arc(p.x,p.y,4,0,7); ctx.fillStyle = p.col; ctx.fill(); ctx.strokeStyle = "#0b0e14"; ctx.lineWidth = 1.5; ctx.stroke(); });
+    document.getElementById("arcLegend").textContent = "E1–E5 · " + items.length + " faixas";
+  }
+
+  function renderSetlist(){
+    var container = document.getElementById("setlistContainer");
+    state.setlist = state.setlist.filter(function(it){ return DataStore.getTrack(it.trackId); });
+    if(!state.setlist.length){
+      document.getElementById("setStatsLabel").textContent = "0 faixas • 00:00";
+      document.getElementById("setHarmonicScore").textContent = "Fluidez: —";
+      document.getElementById("scorecardRow").innerHTML = "";
+      document.getElementById("arcCard").style.display = "none";
+      container.innerHTML = '<div class="empty-state">Adicione faixas com <strong>+ Set</strong>, arraste para reordenar,<br>ou use <strong>✨ Harmonizar</strong> / <strong>✂️ Curar</strong> / <strong>📥 Importar</strong>.<br><br><button class="btn-sm btn-emerald" id="btnEmptyHarm">✨ Gerar percurso</button></div>';
+      var b = document.getElementById("btnEmptyHarm");
+      if(b) b.addEventListener("click", function(){ openHarmonizeModal(Object.keys(state.selection).length ? "selection" : "filtered"); });
+      if(state.showJourney) renderWheel();
+      return;
+    }
+    var total = 0, html = "";
+    state.setlist.forEach(function(item, idx){
+      var t = DataStore.getTrack(item.trackId);
+      total += (t.playtime || 360) * 0.85;
+      var ac = HarmonicEngine.calculateAcousticState(t, state.targetBpm, state.keyLock, item.transpose || 0);
+      var ek = ac.effectiveKey, ki = ek ? HarmonicEngine.OPEN_KEY_DATA[ek] : null;
+      var cc = ki ? HarmonicEngine.POSITION_COLORS[ki.pos] : "#475569";
+      var tc = HarmonicEngine.resolveTrackTraktorColor(t);
+      var cardBg = (state.traktorTint && tc.info) ? ' style="background:' + tc.info.tint + ';"' : '';
+      var tr = item.transpose || 0;
+
+      html += '<div class="set-track-card" draggable="true" data-set-idx="' + idx + '"' + cardBg + '><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;"><div style="min-width:0;"><div style="display:flex;align-items:center;flex-wrap:wrap;gap:5px;"><span class="set-index">#' + (idx + 1) + '</span>';
+      if(ek) html += '<span class="key-chip" style="background:' + cc + ';font-size:10.5px;padding:1px 6px;">' + ek + '</span>';
+      if(tc.info) html += '<span class="traktor-dot" style="background:' + tc.info.hex + ';" title="Cor NML: ' + tc.code + ' (' + tc.info.name + ')"></span>';
+      if(tr && t.openKey) html += '<span class="badge badge-warn">orig ' + t.openKey + ' ' + (tr > 0 ? "+" : "") + tr + 'st</span>';
+      html += '<span class="mono" style="font-size:11px;color:var(--tx2);">' + (t.bpm ? t.bpm.toFixed(1) + " BPM" : "") + '</span>';
+      html += '<span class="badge">E' + HarmonicEngine.energyOf(t) + '</span>';
+      if(t.isStem) html += '<span class="badge badge-stem">STEM</span>';
+      if(item.tested) html += '<span class="badge badge-green">✓ testada</span>';
+      html += '</div><div class="track-title" style="margin-top:4px;">' + Utils.escapeHtml(t.title) + '</div><div class="track-artist">' + Utils.escapeHtml(t.artist) + '</div></div>';
+      html += '<div class="set-controls"><span class="stepper"><button data-tr-minus="' + idx + '">−</button><b>' + (tr >= 0 ? "+" : "") + tr + ' st</b><button data-tr-plus="' + idx + '">+</button></span><button class="btn-sm btn-icon" data-move-up="' + idx + '"' + (idx === 0 ? " disabled" : "") + '>↑</button><button class="btn-sm btn-icon" data-move-down="' + idx + '"' + (idx === state.setlist.length - 1 ? " disabled" : "") + '>↓</button><button class="btn-sm btn-icon" data-remove-set="' + idx + '" style="color:var(--red);">✕</button></div></div></div>';
+
+      if(idx < state.setlist.length - 1){
+        var d = HarmonicEngine.generateTransitionDiagnostics(item, state.setlist[idx+1], state.targetBpm, state.keyLock);
+        if(d){
+          var bc = d.rel.zone === "green" ? "badge-green" : d.rel.zone === "yellow" ? "badge-warn" : "badge-red";
+          html += '<div class="transition-connector zone-' + d.rel.zone + '"><div class="trans-header"><span class="mono">' + (d.keyA || "?") + " → " + (d.keyB || "?") + " (" + d.rel.label + ')</span><span class="badge ' + bc + '">' + d.rel.tag + '</span></div><div class="trans-advice">' + Utils.escapeHtml(d.adviceText) + '</div><div class="trans-actions"><button class="btn-sm" data-audition-pair="' + idx + '">🔊 A+B</button>';
+          if(d.fix) html += '<button class="btn-sm btn-amber" data-apply-fix="' + idx + '">🎚️ B ' + (d.fix.st > 0 ? "+" : "") + d.fix.st + 'st → ' + d.fix.newKey + '</button>';
+          html += '<button class="btn-sm ' + (item.tested ? "btn-emerald" : "") + '" data-toggle-tested="' + idx + '">✓ ' + (item.tested ? "Testada" : "Testar") + '</button></div><input type="text" class="trans-note-input" data-note-idx="' + idx + '" value="' + Utils.escapeHtml(item.customNote || "") + '" placeholder="✏️ Nota de transição (salva no COMMENT do .nml)..."/></div>';
+        }
+      }
+    });
+    container.innerHTML = html;
+    document.getElementById("setStatsLabel").textContent = state.setlist.length + " faixas • " + Utils.fmtDur(total);
+    var m = HarmonicEngine.sequenceMetrics(state.setlist, state.targetBpm, state.keyLock);
+    var se = document.getElementById("setHarmonicScore");
+    if(m.transitions){
+      se.textContent = "Fluidez: " + m.fluency + "% (🟢" + m.green + " 🟡" + m.yellow + " 🔴" + m.red + ")";
+      se.style.color = m.fluency >= 75 ? "var(--emr)" : m.fluency >= 50 ? "var(--amb)" : "var(--red)";
+    } else se.textContent = "Fluidez: —";
+    renderScorecard(); renderEnergyArc();
+    if(state.showJourney) renderWheel();
+  }
+
+  /* ---------- HARMONIZER MODAL ---------- */
+  function buildSourceItems(src){
+    if(src === "setlist") return state.setlist.map(function(it){ return Object.assign({}, it); });
+    if(src === "selection") return state.tracks.filter(function(t){ return selHas(t.id); }).map(function(t){ return {uid:"src_"+t.id, trackId:t.id, customNote:"", transpose:0, tested:false}; });
+    var f = getFilteredEnriched().map(function(x){ return x.track; });
+    if(f.length > 80) toast("⚠️ " + f.length + " filtradas — usando as 80 primeiras.");
+    return f.slice(0,80).map(function(t){ return {uid:"src_"+t.id, trackId:t.id, customNote:"", transpose:0, tested:false}; });
+  }
+
+  function openHarmonizeModal(src){
+    document.getElementById("harmSource").value = src || (state.setlist.length ? "setlist" : (Object.keys(state.selection).length ? "selection" : "filtered"));
+    refreshHarmStartEnd();
+    document.getElementById("harmPreview").innerHTML = "";
+    document.getElementById("btnHarmApply").disabled = true;
+    harmState.proposal = null;
+    document.getElementById("harmonizeModal").classList.add("open");
+  }
+
+  function refreshHarmStartEnd(){
+    var items = buildSourceItems(document.getElementById("harmSource").value), o = "";
+    items.forEach(function(it){ var t = DataStore.getTrack(it.trackId); o += '<option value="' + it.uid + '">' + Utils.escapeHtml(t.title) + " — " + Utils.escapeHtml(t.artist) + " (" + (t.openKey || "?") + ")</option>"; });
+    document.getElementById("harmStart").innerHTML = '<option value="">Automático</option>' + o;
+    document.getElementById("harmEnd").innerHTML = '<option value="">Automático</option>' + o;
+  }
+
+  function generateHarmonization(){
+    var items = buildSourceItems(document.getElementById("harmSource").value);
+    if(items.length < 2){ toast("⚠️ Preciso de ≥2 faixas na fonte."); return; }
+    var opts = {
+      strategy: document.getElementById("harmStrategy").value,
+      curve: document.getElementById("harmCurve").value,
+      startUid: document.getElementById("harmStart").value || null,
+      endUid: document.getElementById("harmEnd").value || null,
+      allowTranspose: document.getElementById("harmAllowTranspose").checked,
+      avoidArtist: document.getElementById("harmAvoidArtist").checked
+    };
+    if(opts.startUid && opts.startUid === opts.endUid){ toast("⚠️ Início e fim iguais."); return; }
+    var before = items.map(function(it){ return Object.assign({}, it); });
+    var res = HarmonicEngine.harmonize(items, opts, state.targetBpm, state.keyLock);
+    var proposed = res.items.map(function(it){ return Object.assign({}, it, {transpose:(it.transpose || 0) + (res.suggestions[it.uid] || 0)}); });
+    harmState.proposal = {beforeItems:before, proposedItems:proposed, suggestions:res.suggestions, prevKeys:[]};
+    renderHarmPreview();
+    document.getElementById("btnHarmApply").disabled = false;
+    toast("⚙️ Proposta gerada.");
+  }
+
+  function renderHarmPreview(){
+    var box = document.getElementById("harmPreview"), p = harmState.proposal;
+    if(!p){ box.innerHTML = ""; return; }
+    var before = HarmonicEngine.sequenceMetrics(p.beforeItems, state.targetBpm, state.keyLock);
+    var after = HarmonicEngine.sequenceMetrics(p.proposedItems, state.targetBpm, state.keyLock);
+    var gain = after.fluency - before.fluency, rows = "";
+    p.proposedItems.forEach(function(it, i){
+      var t = DataStore.getTrack(it.trackId);
+      var ac = HarmonicEngine.calculateAcousticState(t, state.targetBpm, state.keyLock, it.transpose || 0);
+      var k = ac.effectiveKey, col = (k && HarmonicEngine.OPEN_KEY_DATA[k]) ? HarmonicEngine.POSITION_COLORS[HarmonicEngine.OPEN_KEY_DATA[k].pos] : "#475569";
+      var zc = "";
+      if(i > 0){
+        var rel = HarmonicEngine.evaluatePairRelation(p.prevKeys[i-1], k);
+        zc = '<span class="badge ' + (rel.zone === "green" ? "badge-green" : rel.zone === "yellow" ? "badge-warn" : "badge-red") + '">' + (rel.zone === "green" ? "🟢" : rel.zone === "yellow" ? "🟡" : "") + "</span>";
+      }
+      p.prevKeys[i] = k;
+      var sg = p.suggestions[it.uid];
+      rows += '<div class="proposal-row"><span class="p-idx">' + (i + 1) + "</span>" + zc + '<span class="key-chip" style="background:' + col + ';font-size:10px;padding:1px 6px;">' + (k || "?") + '</span><span class="p-title">' + Utils.escapeHtml(t.title) + ' <span style="color:var(--tx3);">— ' + Utils.escapeHtml(t.artist) + '</span></span><span class="mono" style="font-size:10.5px;">' + (t.bpm ? t.bpm.toFixed(0) : "—") + "</span>";
+      if(sg) rows += '<span class="badge badge-warn">Key ' + (sg > 0 ? "+" : "") + sg + "st</span>";
+      rows += "</div>";
+    });
+    var ns = Object.keys(p.suggestions).length;
+    box.innerHTML = '<div class="metrics-row"><span class="metric-chip"><b>' + before.fluency + "%</b>antes (🟢" + before.green + " 🟡" + before.yellow + " 🔴" + before.red + ')</span><span class="metric-chip"><b style="color:' + (gain >= 0 ? "var(--emr)" : "var(--red)") + ';">' + after.fluency + '%</b>depois</span><span class="metric-chip"><b>' + (gain >= 0 ? "+" : "") + gain + 'pp</b>ganho</span>' + (ns ? '<span class="metric-chip"><b>' + ns + "</b>transposições ±2st</span>" : "") + '</div><div class="proposal-list">' + rows + '</div>';
+  }
+
+  function applyHarmonized(){
+    var p = harmState.proposal; if(!p) return;
+    pushUndo();
+    var before = HarmonicEngine.sequenceMetrics(p.beforeItems, state.targetBpm, state.keyLock);
+    var after = HarmonicEngine.sequenceMetrics(p.proposedItems, state.targetBpm, state.keyLock);
+    state.setlist = p.proposedItems.map(function(it){ return {uid:Utils.newUid(), trackId:it.trackId, customNote:it.customNote||"", transpose:Utils.clamp(it.transpose||0,-12,12), tested:false}; });
+    renderSetlist(); renderLibraryTable(); DataStore.scheduleSave();
+    document.getElementById("harmonizeModal").classList.remove("open");
+    toast("✨ Fluidez " + before.fluency + "% → " + after.fluency + "%.", {actionLabel:"Desfazer", onAction:performUndo, duration:7000});
+  }
+
+  /* ---------- CURATION MODAL ---------- */
+  function cureSourceItems(){
+    var src = document.getElementById("cureSource").value;
+    if(src === "setlist") return state.setlist.map(function(it){ return DataStore.getTrack(it.trackId); }).filter(Boolean);
+    if(src === "playlist"){ var p = state.playlists[+document.getElementById("curePlaylist").value]; if(!p) return []; return state.tracks.filter(function(t){ return p.trackIds.has(t.id); }); }
+    if(src === "selection") return state.tracks.filter(function(t){ return selHas(t.id); });
+    return getFilteredEnriched().map(function(x){ return x.track; });
+  }
+
+  function populateCureSelects(){
+    var ps = document.getElementById("curePlaylist"), html = "";
+    state.playlists.forEach(function(p, i){ html += '<option value="' + i + '">' + Utils.escapeHtml(p.name) + ' (' + p.trackIds.size + ')</option>'; });
+    ps.innerHTML = html || '<option value="">(sem playlists)</option>';
+    var items = cureSourceItems(), lf = document.getElementById("cureLockFirst"), h = '<option value="">Não travar</option>';
+    items.slice(0,40).forEach(function(t){ h += '<option value="' + t.id + '">' + Utils.escapeHtml(t.title) + ' — ' + Utils.escapeHtml(t.artist) + '</option>'; });
+    lf.innerHTML = h;
+    var mt = document.getElementById("cureMaxTracks"); if(!mt.dataset.touched) mt.value = Math.max(6, Math.round(items.length * 0.6));
+  }
+
+  function runCuration(){
+    var items = cureSourceItems(); if(items.length < 4){ toast("⚠️ A fonte precisa de ≥4 faixas."); return; }
+    var capA = +document.getElementById("cureArtistCap").value;
+    var capK = +document.getElementById("cureKeyCap").value;
+    var maxMin = +document.getElementById("cureMaxMin").value || 0;
+    var N = +document.getElementById("cureMaxTracks").value || items.length;
+    if(maxMin > 0){ var avg = items.reduce(function(s,t){ return s + ((t.playtime || 360) * 0.85); }, 0) / items.length; N = Math.min(N, Math.max(4, Math.floor(maxMin * 60 / avg))); }
+    if(N > items.length) N = items.length;
+    var lockId = document.getElementById("cureLockFirst").value, start = null;
+    items.forEach(function(t){ if(t.id === lockId) start = t; });
+    if(!start) start = items[0];
+    var countA = {}, countK = {};
+    function bump(t){ countA[t.artist] = (countA[t.artist] || 0) + 1; if(t.openKey) countK[t.openKey] = (countK[t.openKey] || 0) + 1; }
+    var kept = [start]; bump(start);
+    while(kept.length < N){
+      var last = kept[kept.length - 1], best = null, bestS = -1e9;
+      for(var i = 0; i < items.length; i++){
+        var c = items[i]; if(kept.indexOf(c) >= 0) continue;
+        if((countA[c.artist] || 0) >= capA) continue;
+        if(c.openKey && (countK[c.openKey] || 0) >= capK) continue;
+        var rel = HarmonicEngine.evaluatePairRelation(last.openKey, c.openKey);
+        var ba = last.bpm || state.targetBpm, bb = c.bpm || state.targetBpm;
+        var bp = Math.max(0, 100 - Math.abs((bb - ba) / ba * 100) * 12);
+        var pen = 6 * (countA[c.artist] || 0) + 4 * (c.openKey ? (countK[c.openKey] || 0) : 0);
+        var s = rel.score * 0.6 + bp * 0.4 - pen;
+        if(s > bestS){ bestS = s; best = c; }
+      }
+      if(!best) break;
+      kept.push(best); bump(best);
+    }
+    var orderMode = document.getElementById("cureOrder").value, finalKept = kept.slice();
+    if(orderMode === "original") finalKept.sort(function(a,b){ return items.indexOf(a) - items.indexOf(b); });
+    var keptItems = finalKept.map(function(t){ return {uid:"cure_"+t.id, trackId:t.id, customNote:"", transpose:0, tested:false}; });
+    if(orderMode === "harmonize"){
+      var hr = HarmonicEngine.harmonize(keptItems, {strategy:"balanced",curve:"keep",startUid:null,endUid:null,allowTranspose:true,avoidArtist:true}, state.targetBpm, state.keyLock);
+      keptItems = hr.items.map(function(it){ return Object.assign({}, it, {transpose:(it.transpose || 0) + (hr.suggestions[it.uid] || 0)}); });
+    }
+    var cuts = items.filter(function(t){ return finalKept.indexOf(t) < 0; }).map(function(t){
+      var reason = "fora da meta de tamanho";
+      if((countA[t.artist] || 0) >= capA) reason = "artista no teto (" + countA[t.artist] + ")";
+      else if(t.openKey && (countK[t.openKey] || 0) >= capK) reason = "tom no teto (" + countK[t.openKey] + ")";
+      return {t:t, reason:reason};
+    });
+    var beforeItems = items.map(function(t){ return {uid:"b_"+t.id, trackId:t.id, transpose:0}; });
+    var lbl = "fonte";
+    if(document.getElementById("cureSource").value === "playlist"){ var so = document.getElementById("curePlaylist").selectedOptions[0]; if(so) lbl = so.textContent; }
+    cureState = {keptItems:keptItems, cuts:cuts, label:lbl};
+    renderCurePreview(beforeItems);
+    document.getElementById("btnCureApply").disabled = false;
+    document.getElementById("btnCureSavePlaylist").disabled = false;
+    toast("✂️ Curadoria: " + keptItems.length + " mantidas, " + cuts.length + " cortadas.");
+  }
+
+  function renderCurePreview(beforeItems){
+    var box = document.getElementById("curePreview");
+    var after = HarmonicEngine.sequenceMetrics(cureState.keptItems, state.targetBpm, state.keyLock);
+    var before = HarmonicEngine.sequenceMetrics(beforeItems, state.targetBpm, state.keyLock);
+    function stats(list){ var arts = {}, ks = {}, dur = 0; list.forEach(function(it){ var t = DataStore.getTrack(it.trackId); if(!t) return; arts[t.artist] = 1; if(t.openKey) ks[t.openKey] = 1; dur += (t.playtime || 360) * 0.85; }); return {n:list.length, artists:Object.keys(arts).length, keys:Object.keys(ks).length, min:Math.round(dur/60)}; }
+    var sb = stats(beforeItems), sa = stats(cureState.keptItems);
+    var html = '<div class="metrics-row"><span class="metric-chip"><b>' + sb.n + '→' + sa.n + '</b>faixas</span><span class="metric-chip"><b>' + sb.min + '→' + sa.min + '</b>min</span><span class="metric-chip"><b>' + sa.artists + '</b>artistas distintos</span><span class="metric-chip"><b>' + sa.keys + '</b>tons distintos</span><span class="metric-chip"><b>' + before.fluency + '%→' + after.fluency + '%</b>fluidez</span></div>';
+    html += '<h3>Mantidas (' + sa.n + ')</h3><div class="proposal-list" style="max-height:180px;">';
+    cureState.keptItems.forEach(function(it, i){ var t = DataStore.getTrack(it.trackId); if(!t) return; var k = t.openKey, col = (k && HarmonicEngine.OPEN_KEY_DATA[k]) ? HarmonicEngine.POSITION_COLORS[HarmonicEngine.OPEN_KEY_DATA[k].pos] : "#475569"; html += '<div class="proposal-row"><span class="p-idx">' + (i+1) + '</span><span class="key-chip" style="background:' + col + ';font-size:10px;padding:1px 6px;">' + (k || "?") + '</span><span class="p-title">' + Utils.escapeHtml(t.title) + ' — ' + Utils.escapeHtml(t.artist) + '</span></div>'; });
+    html += '</div><h3>Cortadas (' + cureState.cuts.length + ')</h3><div class="proposal-list" style="max-height:160px;">';
+    cureState.cuts.forEach(function(c){ html += '<div class="proposal-row"><span class="p-idx">✂️</span><span class="p-title">' + Utils.escapeHtml(c.t.title) + ' — ' + Utils.escapeHtml(c.t.artist) + '</span><span class="badge badge-warn">' + Utils.escapeHtml(c.reason) + '</span></div>'; });
+    html += '</div>';
+    box.innerHTML = html;
+  }
+
+  function applyCure(toSet){
+    if(!cureState.keptItems || !cureState.keptItems.length) return;
+    pushUndo();
+    if(toSet){
+      state.setlist = cureState.keptItems.map(function(it){ return {uid:Utils.newUid(), trackId:it.trackId, customNote:"", transpose:Utils.clamp(it.transpose||0,-12,12), tested:false}; });
+      renderSetlist(); DataStore.scheduleSave();
+      document.getElementById("cureModal").classList.remove("open");
+      toast("✅ Set curado aplicado (" + state.setlist.length + " faixas).", {actionLabel:"Desfazer", onAction:performUndo, duration:7000});
+    } else {
+      var name = (cureState.label || "Playlist") + " (curada)";
+      state.playlists.push({name:name, trackIds:new Set(cureState.keptItems.map(function(it){ return it.trackId; }))});
+      updatePlaylistDropdown(); DataStore.scheduleSave();
+      toast('💾 Playlist "' + name + '" salva com ' + cureState.keptItems.length + ' faixas.');
+    }
+  }
+
+  /* ---------- IMAGE / OCR ---------- */
+  function openImageModal(){ document.getElementById("imageModal").classList.add("open"); }
+  function loadImageFile(file){
+    if(!file || !/^image\//.test(file.type)){ toast("⚠️ Não é imagem."); return; }
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function(){
+      imgState.image = img; imgState.zoom = 1;
+      var c = document.createElement("canvas"); c.width = 40; c.height = 40;
+      var x = c.getContext("2d"); x.drawImage(img,0,0,40,40);
+      var d = x.getImageData(0,0,40,40).data, s = 0;
+      for(var i = 0; i < d.length; i += 4) s += (d[i]+d[i+1]+d[i+2])/3;
+      imgState.invert = (s/(d.length/4)) < 110;
+      document.getElementById("imgInvert").checked = imgState.invert;
+      document.getElementById("imgPreviewBox").style.display = "block";
+      document.getElementById("btnRunOCR").disabled = false;
+      drawImagePreview(); openImageModal(); switchImageTab("image"); URL.revokeObjectURL(url); toast("🖼️ Print carregado.");
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); toast("❌ Falha ao ler imagem."); };
+    img.src = url;
+  }
+  function drawImagePreview(){
+    var img = imgState.image; if(!img) return;
+    var cv = document.getElementById("imgCanvas"), x = cv.getContext("2d");
+    cv.width = Math.max(1, Math.round(img.width * imgState.zoom)); cv.height = Math.max(1, Math.round(img.height * imgState.zoom));
+    x.drawImage(img,0,0,cv.width,cv.height);
+    if(imgState.invert){
+      var d = x.getImageData(0,0,cv.width,cv.height);
+      for(var i = 0; i < d.data.length; i += 4){ d.data[i] = 255-d.data[i]; d.data[i+1] = 255-d.data[i+1]; d.data[i+2] = 255-d.data[i+2]; }
+      x.putImageData(d,0,0);
+    }
+    document.getElementById("zoomLabel").textContent = Math.round(imgState.zoom * 100) + "%";
+  }
+  function buildOCRCanvas(){
+    var img = imgState.image, sc = Math.max(1, Math.min(3, 1800 / img.width));
+    var cv = document.createElement("canvas"); cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+    var x = cv.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(img,0,0,cv.width,cv.height);
+    var d = x.getImageData(0,0,cv.width,cv.height);
+    for(var i = 0; i < d.data.length; i += 4){
+      var g = d.data[i]*0.299 + d.data[i+1]*0.587 + d.data[i+2]*0.114;
+      g = Utils.clamp((g - 128)*1.35 + 128, 0, 255);
+      if(imgState.invert) g = 255 - g;
+      d.data[i] = d.data[i+1] = d.data[i+2] = g;
+    }
+    x.putImageData(d,0,0); return cv;
+  }
+  function setOcrStatus(msg, p){
+    document.getElementById("ocrStatus").textContent = msg;
+    var b = document.getElementById("ocrProgress");
+    if(p == null) b.style.display = "none"; else { b.style.display = "block"; document.getElementById("ocrProgressBar").style.width = Math.round(p*100) + "%"; }
+  }
+  function ensureTesseract(){
+    if(window.Tesseract) return Promise.resolve();
+    return new Promise(function(res, rej){
+      var s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+      var done = false, to = setTimeout(function(){ if(!done){ done = true; rej(new Error("timeout")); } }, 25000);
+      s.onload = function(){ if(!done){ done = true; clearTimeout(to); res(); } };
+      s.onerror = function(){ if(!done){ done = true; clearTimeout(to); rej(new Error("offline")); } };
+      document.head.appendChild(s);
+    });
+  }
+  async function runOCR(){
+    if(!imgState.image || imgState.ocrBusy) return;
+    imgState.ocrBusy = true; var btn = document.getElementById("btnRunOCR"); btn.disabled = true;
+    try{
+      setOcrStatus("Carregando OCR (Tesseract CDN)…", 0.02); await ensureTesseract();
+      if(!ocrWorker){
+        ocrWorker = await Tesseract.createWorker("eng", 1, {logger:function(m){ if(m.status === "recognizing text") setOcrStatus("Reconhecendo… " + Math.round(m.progress*100) + "%", m.progress); }});
+        await ocrWorker.setParameters({tessedit_pageseg_mode:"6"});
+      }
+      setOcrStatus("Pré-processando…", 0.05);
+      var res = await ocrWorker.recognize(buildOCRCanvas());
+      var rows = parsePlaylistText(res.data.text || "");
+      if(!rows.length) setOcrStatus("OCR sem linhas úteis. Amplie, ajuste inversão ou use Texto/CSV.", null);
+      else { imgState.rows = rows; renderImageRows(); setOcrStatus("OCR: " + rows.length + " linhas. Revise e analise.", null); toast("🔍 " + rows.length + " linhas extraídas."); }
+    }catch(e){ setOcrStatus("OCR indisponível (offline/CDN). Use Texto/CSV ou transcrição manual.", null); toast("⚠️ OCR online indisponível."); }
+    finally{ imgState.ocrBusy = false; btn.disabled = !imgState.image; }
+  }
+  function extractRowFromLine(line){
+    var work = String(line || "").trim(); if(!work) return null;
+    var key = null, keyRaw = "";
+    var m = work.match(/\b([1lI]?[0-9])\s*(rn|rr|m|d)\b/i);
+    if(m){ var num = parseInt(m[1].replace(/[lI]/g,"1"), 10), mode = /d/i.test(m[2]) ? "d" : "m"; if(num >= 1 && num <= 12){ key = num + mode; keyRaw = m[0]; work = work.replace(m[0]," "); } }
+    if(!key){ var cm = work.match(/\b(1[0-2]|[1-9])\s*([AB])\b/); if(cm){ key = HarmonicEngine.normalizeKeyString(cm[1]+cm[2]); keyRaw = cm[0]; work = work.replace(cm[0]," "); } }
+    if(!key){
+      var toks = work.split(/\s+/);
+      for(var i = 0; i < toks.length; i++){
+        var cl = toks[i].replace(/[|,;()[\]]/g,"");
+        if(/^[A-G][#b♯♭]?(m|min|maj)?$/i.test(cl)){ var nk = HarmonicEngine.normalizeKeyString(cl); if(nk){ key = nk; keyRaw = toks[i]; work = work.replace(toks[i]," "); break; } }
+      }
+    }
+    var bpm = null, bc = [], re = /\b(\d{2,3}(?:[.,]\d{1,2})?)\b/g, mm;
+    while((mm = re.exec(work)) !== null){ var v = parseFloat(mm[1].replace(",",".")); if(v >= 60 && v <= 220) bc.push({raw:mm[0], val:v}); }
+    if(bc.length){ var dec = null; for(var j = 0; j < bc.length; j++){ if(/[.,]/.test(bc[j].raw)){ dec = bc[j]; break; } } if(!dec) dec = bc[0]; bpm = dec.val; work = work.replace(dec.raw," "); }
+    var energy = 3, em = work.match(/\bE[:\s]?([1-5])\b/i); if(em){ energy = +em[1]; work = work.replace(em[0]," "); }
+    work = work.replace(/^\s*\d{1,3}[\s.\-)]+/,"").replace(/[|]+/g," ").replace(/\s{2,}/g," ").trim();
+    if(!key && !bpm && work.length < 3) return null;
+    var title = work, artist = "", dash = work.split(/\s[-–—]\s/);
+    if(dash.length >= 2){ title = dash[0].trim(); artist = dash.slice(1).join(" - ").trim(); }
+    return {title:title || "(sem título)", artist:artist, bpm:bpm || "", keyRaw:key || keyRaw, energy:energy};
+  }
+  function parsePlaylistText(text){
+    var lines = String(text || "").split(/\r?\n/).map(function(l){ return l.trim(); }).filter(Boolean);
+    if(!lines.length) return [];
+    var rows = [], first = lines[0].toLowerCase();
+    var hasHeader = /title|título|titulo/.test(first) && /bpm|key|tom/.test(first);
+    var sep = first.indexOf("\t") >= 0 ? "\t" : (first.split(";").length >= first.split(",").length ? ";" : ",");
+    if(hasHeader){
+      var header = lines[0].split(sep).map(function(h){ return h.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); });
+      var idx = {}; header.forEach(function(h, i){ if(/title|titulo|faixa|name/.test(h)) idx.title = i; else if(/artist|artista/.test(h)) idx.artist = i; else if(/bpm|tempo/.test(h)) idx.bpm = i; else if(/key|tom|tonalidade/.test(h)) idx.key = i; else if(/energia|energy/.test(h)) idx.energy = i; });
+      lines.slice(1).forEach(function(l){ var c = l.split(sep).map(function(x){ return x.trim().replace(/^"|"$/g,""); }); var title = c[idx.title] || ""; if(!title) return; rows.push({title:title, artist:c[idx.artist]||"", bpm:parseFloat(String(c[idx.bpm]||"").replace(",","."))||"", keyRaw:c[idx.key]||"", energy:parseInt(String(c[idx.energy]||"").replace(/\D/g,""))||3}); });
+    } else lines.forEach(function(l){
+      if(/[\t;]/.test(l) && l.split(/[\t;]/).length >= 3){
+        var cells = l.split(/[\t;]/).map(function(c){ return c.trim(); }), kc = null, bv = null, tc = [];
+        cells.forEach(function(c){ if(!kc && HarmonicEngine.normalizeKeyString(c)) kc = HarmonicEngine.normalizeKeyString(c); else { var v = parseFloat(c.replace(",",".")); if(bv === null && v >= 60 && v <= 220) bv = v; else if(c.length > 1) tc.push(c); } });
+        if(kc || bv !== null){ rows.push({title:tc[0]||"(sem título)", artist:tc[1]||"", bpm:bv||"", keyRaw:kc||"", energy:3}); return; }
+      }
+      var r = extractRowFromLine(l); if(r) rows.push(r);
+    });
+    return rows;
+  }
+  function renderImageRows(){
+    var tb = document.getElementById("imgRowsBody");
+    if(!imgState.rows.length){ tb.innerHTML = '<tr><td colspan="7" class="empty-state" style="padding:14px;">Nenhuma linha ainda.</td></tr>'; return; }
+    var html = "";
+    imgState.rows.forEach(function(r, i){
+      var nk = HarmonicEngine.normalizeKeyString(r.keyRaw);
+      var col = nk ? HarmonicEngine.POSITION_COLORS[HarmonicEngine.OPEN_KEY_DATA[nk].pos] : "#475569";
+      html += '<tr><td class="mono" style="color:var(--tx3);">' + (i+1) + '</td><td><input type="text" data-row-field="title" data-row-idx="' + i + '" value="' + Utils.escapeHtml(r.title) + '"></td><td><input type="text" data-row-field="artist" data-row-idx="' + i + '" value="' + Utils.escapeHtml(r.artist) + '"></td><td><input type="text" data-row-field="bpm" data-row-idx="' + i + '" value="' + Utils.escapeHtml(String(r.bpm)) + '" class="mono"></td><td><input type="text" data-row-field="keyRaw" data-row-idx="' + i + '" value="' + Utils.escapeHtml(r.keyRaw) + '" class="mono ' + ((r.keyRaw && !nk) ? "invalid" : "") + '" style="' + (nk ? "border-left:4px solid " + col + ";" : "") + '"></td><td><select data-row-field="energy" data-row-idx="' + i + '">' + [1,2,3,4,5].map(function(e){ return "<option " + (r.energy === e ? "selected" : "") + ">" + e + "</option>"; }).join("") + '</select></td><td><button class="btn-sm btn-icon" data-row-del="' + i + '" style="color:var(--red);">✕</button></td></tr>';
+    });
+    tb.innerHTML = html;
+  }
+  function analyzeImageRows(){
+    var rows = imgState.rows.filter(function(r){ return (r.title && r.title !== "(sem título)") || HarmonicEngine.normalizeKeyString(r.keyRaw); });
+    if(rows.length < 2){ toast("⚠️ Preciso de ≥2 linhas."); return; }
+    var pending = [], items = [], addedIds = [];
+    rows.forEach(function(r, i){
+      var nk = HarmonicEngine.normalizeKeyString(r.keyRaw);
+      var bpm = parseFloat(String(r.bpm).replace(",",".")) || 0;
+      var nt = Utils.normTitle(r.title), na = Utils.normTitle(r.artist);
+      var match = state.tracks.find(function(t){ return Utils.normTitle(t.title) === nt && (!na || Utils.normTitle(t.artist) === na || Utils.normTitle(t.artist).indexOf(na) >= 0 || na.indexOf(Utils.normTitle(t.artist)) >= 0); }) || state.tracks.find(function(t){ return nt && Utils.normTitle(t.title) === nt; });
+      var id;
+      if(match) id = match.id;
+      else {
+        id = "img_" + Date.now() + "_" + i;
+        pending.push({id:id, title:r.title||"(sem título)", artist:r.artist||"—", bpm:bpm?Number(bpm.toFixed(2)):0, openKey:nk, color:0, genre:"", label:"", comment:"", playtime:0, stars:0, energy:r.energy||3, isStem:false, fullPath:"", locKey:"", cues:[], source:"imagem"});
+        addedIds.push(id);
+      }
+      items.push({uid:"imgitem_" + i + "_" + id, trackId:id, customNote:"", transpose:0, tested:false});
+    });
+    imgState.pendingTracks = pending;
+    DataStore.setPendingTracks(pending);
+    var metrics = HarmonicEngine.sequenceMetrics(items, state.targetBpm, state.keyLock), fixes = [];
+    for(var i = 0; i < items.length - 1; i++){
+      var d = HarmonicEngine.generateTransitionDiagnostics(items[i], items[i+1], state.targetBpm, state.keyLock);
+      if(d && d.fix) fixes.push({idx:i+1, st:d.fix.st, newKey:d.fix.newKey, zone:d.fix.zone, title:DataStore.getTrack(items[i+1].trackId).title});
+    }
+    var harm = HarmonicEngine.harmonize(items, {strategy:"balanced",curve:"keep",startUid:null,endUid:null,allowTranspose:true,avoidArtist:true}, state.targetBpm, state.keyLock);
+    var proposed = harm.items.map(function(it){ return Object.assign({}, it, {transpose:(it.transpose || 0) + (harm.suggestions[it.uid] || 0)}); });
+    var after = HarmonicEngine.sequenceMetrics(proposed, state.targetBpm, state.keyLock);
+    imgState.analysis = {items:items, metrics:metrics, fixes:fixes, proposedItems:proposed, afterMetrics:after, suggestions:harm.suggestions, addedIds:addedIds, rowsCount:rows.length};
+    renderImageReport();
+    ["btnImgAddLibrary","btnImgCopyReport","btnImgApplyOriginal","btnImgApplyHarmonized"].forEach(function(id){ document.getElementById(id).disabled = false; });
+    toast("🧠 Análise concluída.");
+  }
+  function renderImageReport(){
+    var a = imgState.analysis, box = document.getElementById("imgReport");
+    if(!a){ box.innerHTML = ""; return; }
+    var matched = a.items.filter(function(it){ return state.trackMap.has(it.trackId); }).length, th = "";
+    for(var i = 0; i < a.items.length - 1; i++){
+      var d = HarmonicEngine.generateTransitionDiagnostics(a.items[i], a.items[i+1], state.targetBpm, state.keyLock); if(!d) continue;
+      var tA = DataStore.getTrack(a.items[i].trackId), tB = DataStore.getTrack(a.items[i+1].trackId);
+      var cls = d.rel.zone === "green" ? "badge-green" : d.rel.zone === "yellow" ? "badge-warn" : "badge-red";
+      th += '<div class="r-trans"><span class="mono" style="color:var(--tx3);">' + (i+1) + "→" + (i+2) + '</span> <span class="badge ' + cls + '">' + (d.rel.zone === "green" ? "🟢" : d.rel.zone === "yellow" ? "🟡" : "") + " " + d.rel.label + '</span> <span style="color:var(--tx2);">' + Utils.escapeHtml(tA.title) + " → " + Utils.escapeHtml(tB.title) + " (" + (d.keyA || "?") + "→" + (d.keyB || "?") + ')</span>';
+      if(d.fix) th += ' <span class="badge badge-warn">fix B ' + (d.fix.st > 0 ? "+" : "") + d.fix.st + "st→" + d.fix.newKey + "</span>";
+      th += "</div>";
+    }
+    var ph = "";
+    a.proposedItems.forEach(function(it, i){
+      var t = DataStore.getTrack(it.trackId), ac = HarmonicEngine.calculateAcousticState(t, state.targetBpm, state.keyLock, it.transpose || 0);
+      var k = ac.effectiveKey, col = (k && HarmonicEngine.OPEN_KEY_DATA[k]) ? HarmonicEngine.POSITION_COLORS[HarmonicEngine.OPEN_KEY_DATA[k].pos] : "#475569";
+      ph += '<div class="proposal-row"><span class="p-idx">' + (i+1) + '</span><span class="key-chip" style="background:' + col + ';font-size:10px;padding:1px 6px;">' + (k || "?") + '</span><span class="p-title">' + Utils.escapeHtml(t.title) + ' <span style="color:var(--tx3);">— ' + Utils.escapeHtml(t.artist) + "</span></span>";
+      if(it.transpose) ph += '<span class="badge badge-warn">Key ' + (it.transpose > 0 ? "+" : "") + it.transpose + "st</span>";
+      ph += "</div>";
+    });
+    var gain = a.afterMetrics.fluency - a.metrics.fluency;
+    box.innerHTML = '<div class="report-box"><div class="metrics-row"><span class="metric-chip"><b>' + a.rowsCount + '</b>linhas</span><span class="metric-chip"><b>' + matched + '</b>casadas</span><span class="metric-chip"><b>' + a.metrics.fluency + '%</b>original</span><span class="metric-chip"><b style="color:var(--emr);">' + a.afterMetrics.fluency + '%</b>harmonizada (' + (gain >= 0 ? "+" : "") + gain + 'pp)</span></div><h3>Ordem original</h3>' + (th || "<p class='hint'>Sem transições.</p>") + '<h3>✨ Proposta harmonizada</h3><div class="proposal-list" style="max-height:200px;">' + ph + '</div></div>';
+  }
+  function ensurePendingTracks(){
+    var added = [];
+    imgState.pendingTracks.forEach(function(t){
+      if(!state.trackMap.has(t.id)){ state.tracks.push(t); added.push(t.id); }
+    });
+    if(added.length) DataStore.rebuildIndex();
+    return added;
+  }
+  function applyImageOrder(harm){
+    var a = imgState.analysis; if(!a) return;
+    var items = harm ? a.proposedItems : a.items, added = ensurePendingTracks();
+    pushUndo(added);
+    state.setlist = items.map(function(it){ return {uid:Utils.newUid(), trackId:it.trackId, customNote:it.customNote||"", transpose:Utils.clamp(it.transpose||0,-12,12), tested:false}; });
+    updatePlaylistDropdown(); renderLibraryTable(); renderSetlist(); DataStore.scheduleSave();
+    document.getElementById("imageModal").classList.remove("open");
+    var m = HarmonicEngine.sequenceMetrics(state.setlist, state.targetBpm, state.keyLock);
+    toast((harm ? "✨ Harmonizada" : "Ordem original") + " aplicada — fluidez " + m.fluency + "%.", {actionLabel:"Desfazer", onAction:performUndo, duration:7000});
+  }
+  function addImageRowsToLibrary(){
+    var added = ensurePendingTracks();
+    updatePlaylistDropdown(); renderLibraryTable(); DataStore.scheduleSave();
+    toast(added.length ? ("＋ " + added.length + " faixa(s) IMG na biblioteca.") : "Todas já existiam.");
+  }
+  function buildImageReportText(){
+    var a = imgState.analysis; if(!a) return "";
+    var L = ["ANÁLISE DE PRINT — TRAKTOR HARMONIC STUDIO", "BPM alvo " + state.targetBpm + " | Key Lock " + (state.keyLock ? "ON" : "OFF"), "Fluidez original " + a.metrics.fluency + "% → harmonizada " + a.afterMetrics.fluency + "%", "", "— ORIGINAL —"];
+    a.items.forEach(function(it, i){ var t = DataStore.getTrack(it.trackId), ac = HarmonicEngine.calculateAcousticState(t, state.targetBpm, state.keyLock, 0); L.push((i+1) + ". " + t.artist + " - " + t.title + " | " + (ac.effectiveKey || "?") + " | " + (t.bpm || "?") + " BPM"); });
+    L.push("", "— HARMONIZADA —");
+    a.proposedItems.forEach(function(it, i){ var t = DataStore.getTrack(it.trackId), ac = HarmonicEngine.calculateAcousticState(t, state.targetBpm, state.keyLock, it.transpose || 0); L.push((i+1) + ". " + t.artist + " - " + t.title + " | " + (ac.effectiveKey || "?") + (it.transpose ? " (Key " + (it.transpose > 0 ? "+" : "") + it.transpose + "st)" : "")); });
+    return L.join("\n");
+  }
+  function switchImageTab(tab){
+    document.getElementById("tabImage").classList.toggle("on", tab === "image");
+    document.getElementById("tabText").classList.toggle("on", tab === "text");
+    document.getElementById("imageTabPane").style.display = tab === "image" ? "block" : "none";
+    document.getElementById("textTabPane").style.display = tab === "text" ? "block" : "none";
+  }
+
+  /* ---------- CREATOR KIT & ROTEIRO ---------- */
+  function copyTraktorTagsAndReport(){
+    if(!state.setlist.length){ toast("⚠️ Setlist vazio."); return; }
+    var sc = computeScorecard();
+    var L = ["TRAKTOR PRO 4 — ROTEIRO HARMÔNICO", "BPM alvo " + state.targetBpm + " | Key Lock " + (state.keyLock ? "ON" : "OFF"), sc ? ("Fluidez " + sc.fluency + "% · BPM flow " + sc.bpmFlow + "% · testadas " + sc.tested + "/" + sc.total) : "", ""];
+    state.setlist.forEach(function(item, idx){
+      var t = DataStore.getTrack(item.trackId);
+      var ac = HarmonicEngine.calculateAcousticState(t, state.targetBpm, state.keyLock, item.transpose || 0);
+      var ni = state.setlist[idx+1], nt = ni ? DataStore.getTrack(ni.trackId) : null;
+      var rc = HarmonicEngine.resolveTrackTraktorColor(t);
+      var tag = DataStore.buildEnrichedComment(t, item, nt);
+      L.push((idx+1) + ". " + t.artist + " - " + t.title);
+      L.push("   Tom: " + (ac.effectiveKey || "?") + " | Cor NML: " + (rc.code ? rc.code + " (" + rc.info.name + ")" : "—") + " | BPM " + t.bpm + " (Δ" + (ac.deltaPct >= 0 ? "+" : "") + ac.deltaPct.toFixed(1) + "%)" + (item.tested ? " | ✓ testada" : ""));
+      L.push("   Comments: [ " + tag + " ]");
+      if(ni){ var d = HarmonicEngine.generateTransitionDiagnostics(item, ni, state.targetBpm, state.keyLock); if(d) L.push("   ↳ " + d.keyA + "→" + d.keyB + " | " + d.rel.label + ": " + d.adviceText); }
+      L.push("");
+    });
+    Utils.copyTextSafe(L.join("\n"), "📋 Roteiro + tags copiados.");
+  }
+
+  function kitData(){
+    var items = state.setlist, cum = 0;
+    var tracks = items.map(function(it){ var t = DataStore.getTrack(it.trackId), start = cum; cum += (t.playtime || 360) * 0.85; return {t:t, start:start}; });
+    var sc = computeScorecard(), bpms = items.map(function(it){ return DataStore.getTrack(it.trackId).bpm; }).filter(Boolean);
+    return {tracks:tracks, sc:sc, bpmMin:bpms.length ? Math.min.apply(null, bpms) : 0, bpmMax:bpms.length ? Math.max.apply(null, bpms) : 0, total:cum};
+  }
+  function buildHashtags(){
+    var g = state.setlist.map(function(it){ return (DataStore.getTrack(it.trackId).genre || "").toLowerCase(); }).join(" ");
+    var tags = ["#psytrance","#psytrancefamily","#harmonicmixing","#djset","#traktorpro4"];
+    if(/dark/.test(g)) tags.push("#darkpsy"); if(/zenon/.test(g)) tags.push("#zenonesque"); if(/full/.test(g)) tags.push("#fullon");
+    if(/progressive/.test(g)) tags.push("#progressivetrance"); if(/minimal/.test(g)) tags.push("#minimaltechno");
+    if(state.djName) tags.push("#" + state.djName.toLowerCase().replace(/[^a-z0-9]/g,""));
+    var out = []; tags.forEach(function(t){ if(out.indexOf(t) < 0) out.push(t); });
+    return out.slice(0,12);
+  }
+  function renderCreatorKit(){
+    if(!state.setlist.length){ document.getElementById("kitYouTube").textContent = "Adicione faixas ao set primeiro."; document.getElementById("kitInstagram").textContent = ""; return; }
+    var d = kitData(), dj = state.djName || "YAMAOKA", title = state.setTitle || "Harmonic Set";
+    var yt = dj + " — " + title + " | Harmonic Set\n\nTracklist:\n";
+    d.tracks.forEach(function(x){ yt += Utils.fmtTs(x.start) + "  " + x.t.artist + " - " + x.t.title + "\n"; });
+    yt += "\nMixed harmonicamente (Open Key) · " + d.bpmMin + "–" + d.bpmMax + " BPM" + (d.sc ? " · Fluidez " + d.sc.fluency + "%" : "") + " · " + Utils.fmtDur(d.total) + "\n\n" + buildHashtags().join(" ");
+    var ig = "🌀 " + title + " — " + dj + "\nUma jornada em tons compatíveis: " + d.tracks.length + " faixas, " + d.bpmMin + "–" + d.bpmMax + " BPM" + (d.sc ? ", fluidez harmônica " + d.sc.fluency + "%" : "") + ".\n\n▶️ Set completo no link da bio\n💬 Qual transição te pegou? Comenta o timestamp\n\n" + buildHashtags().join(" ");
+    document.getElementById("kitYouTube").textContent = yt;
+    document.getElementById("kitInstagram").textContent = ig;
+  }
+  function fitText(ctx, text, maxW){ if(ctx.measureText(text).width <= maxW) return text; while(text.length > 3 && ctx.measureText(text+"…").width > maxW) text = text.slice(0,-1); return text + "…"; }
+  function downloadCard(){
+    if(!state.setlist.length){ toast("⚠️ Setlist vazio."); return; }
+    var d = kitData(), W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    var x = cv.getContext("2d"), bg = x.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#121316"); bg.addColorStop(1,"#1a1c20"); x.fillStyle = bg; x.fillRect(0,0,W,H);
+    var bar = x.createLinearGradient(0,0,W,0); bar.addColorStop(0,"#00b4d8"); bar.addColorStop(1,"#a855f7"); x.fillStyle = bar; x.fillRect(0,0,W,10);
+    x.fillStyle = "#64748b"; x.font = "600 26px Arial"; x.fillText("TRAKTOR PRO 4 · HARMONIC SET", 60, 80);
+    x.fillStyle = "#f1f5f9"; x.font = "800 64px Arial"; x.fillText(fitText(x, state.djName || "YAMAOKA", W-120), 60, 160);
+    x.fillStyle = "#00b4d8"; x.font = "700 36px Arial"; x.fillText(fitText(x, state.setTitle || "Harmonic Set", W-120), 60, 215);
+    x.fillStyle = "#94a3b8"; x.font = "500 26px Arial"; x.fillText(d.tracks.length + " faixas · " + d.bpmMin + "–" + d.bpmMax + " BPM" + (d.sc ? " · Fluidez " + d.sc.fluency + "%" : "") + " · " + Utils.fmtDur(d.total), 60, 262);
+    x.strokeStyle = "#2b2e36"; x.beginPath(); x.moveTo(60,290); x.lineTo(W-60,290); x.stroke();
+    var n = d.tracks.length, rowH = Math.min(52, (H-400)/Math.max(n,1)), fs = Math.max(18, Math.min(26, rowH*0.5)), y = 330;
+    d.tracks.forEach(function(tr, i){
+      var t = tr.t, ac = HarmonicEngine.calculateAcousticState(t, state.targetBpm, state.keyLock, 0), k = ac.effectiveKey;
+      var col = (k && HarmonicEngine.OPEN_KEY_DATA[k]) ? HarmonicEngine.POSITION_COLORS[HarmonicEngine.OPEN_KEY_DATA[k].pos] : "#475569";
+      x.fillStyle = "#64748b"; x.font = "600 " + fs + "px Consolas, monospace"; x.fillText(String(i+1).padStart(2,"0"), 60, y);
+      x.fillStyle = col; x.fillRect(110, y-fs+4, 64, fs+8); x.fillStyle = "#0b0e14"; x.font = "800 " + (fs-2) + "px Consolas, monospace"; x.fillText(k || "?", 118, y);
+      x.fillStyle = "#f1f5f9"; x.font = "600 " + fs + "px Arial"; x.fillText(fitText(x, t.artist + " — " + t.title, W-260), 195, y);
+      x.fillStyle = "#64748b"; x.font = "500 " + (fs-4) + "px Consolas, monospace"; x.fillText(Utils.fmtTs(tr.start), W-150, y); y += rowH;
+    });
+    x.fillStyle = "#64748b"; x.font = "500 22px Arial"; x.fillText(buildHashtags().slice(0,6).join("  "), 60, H-60);
+    x.fillStyle = "#00b4d8"; x.font = "700 22px Arial"; x.fillText("KEYFLOW · mixed in key", 60, H-28);
+    cv.toBlob(function(b){ if(b) Utils.downloadBlob("KEYFLOW_Card_" + new Date().toISOString().slice(0,10) + ".png", b, "image/png"); else toast("Falha ao gerar PNG."); }, "image/png");
+  }
+
+  /* ---------- VERSIONS & EDIT ---------- */
+  function renderVersions(){
+    var box = document.getElementById("versionsList");
+    if(!state.versions.length){ box.innerHTML = '<div class="empty-state" style="padding:18px;">Nenhuma versão salva ainda.</div>'; return; }
+    var html = "";
+    state.versions.forEach(function(v){
+      html += '<div class="version-row"><span class="p-idx">📌</span><span class="p-title"><b>' + Utils.escapeHtml(v.name) + '</b> <span style="color:var(--tx3);">' + Utils.escapeHtml(v.date) + " · " + v.items.length + ' faixas</span></span><span class="badge ' + (v.fluency >= 75 ? "badge-green" : v.fluency >= 50 ? "badge-warn" : "badge-red") + '">' + v.fluency + '%</span><button class="btn-sm btn-emerald" data-restore-version="' + v.id + '">Restaurar</button><button class="btn-sm btn-icon" data-del-version="' + v.id + '" style="color:var(--red);">✕</button></div>';
+    });
+    box.innerHTML = html;
+  }
+  function saveVersion(){
+    if(!state.setlist.length){ toast("⚠️ Setlist vazio."); return; }
+    var name = document.getElementById("versionName").value.trim() || ("v" + (state.versions.length + 1));
+    var m = HarmonicEngine.sequenceMetrics(state.setlist, state.targetBpm, state.keyLock);
+    state.versions.unshift({id:"v_"+Date.now(), name:name, date:new Date().toLocaleString("pt-BR"), items:JSON.parse(JSON.stringify(state.setlist)), fluency:m.fluency});
+    state.versions = state.versions.slice(0, 12);
+    document.getElementById("versionName").value = "";
+    renderVersions(); DataStore.scheduleSave(); toast('📌 Versão "' + name + '" salva.');
+  }
+
+  function openEdit(id){
+    var t = DataStore.getTrack(id); if(!t) return;
+    editingId = id;
+    document.getElementById("edTitle").value = t.title;
+    document.getElementById("edArtist").value = t.artist;
+    document.getElementById("edBpm").value = t.bpm || "";
+    document.getElementById("edKey").value = t.openKey || "";
+    document.getElementById("edEnergy").value = HarmonicEngine.energyOf(t);
+    document.getElementById("edDur").value = t.playtime ? Utils.fmtDur(t.playtime) : "";
+    document.getElementById("edColor").value = String(t.color || 0);
+    document.getElementById("editModal").classList.add("open");
+  }
+  function saveEdit(){
+    var t = DataStore.getTrack(editingId); if(!t) return;
+    var keyRaw = document.getElementById("edKey").value.trim();
+    var nk = keyRaw ? HarmonicEngine.normalizeKeyString(keyRaw) : null;
+    if(keyRaw && !nk){ toast("⚠️ Tom inválido (use 8m, 3A, Bbm…)."); return; }
+    t.title = document.getElementById("edTitle").value.trim() || t.title;
+    t.artist = document.getElementById("edArtist").value.trim() || t.artist;
+    t.bpm = parseFloat(document.getElementById("edBpm").value) || 0;
+    t.openKey = nk;
+    t.energy = +document.getElementById("edEnergy").value;
+    t.playtime = Utils.parseDur(document.getElementById("edDur").value);
+    t.color = parseInt(document.getElementById("edColor").value, 10) || 0;
+    document.getElementById("editModal").classList.remove("open");
+    renderLibraryTable(); renderSetlist(); DataStore.scheduleSave(); toast("✎ Faixa atualizada.");
+  }
+
+  /* ---------- DEMO ---------- */
+  function loadDemoLibrary(silent){
+    function D(id,title,artist,bpm,openKey,color,genre,label,comment,playtime,stars,isStem,fullPath,cues){
+      return {id:id,title:title,artist:artist,bpm:bpm,openKey:openKey,color:color,genre:genre,label:label,comment:comment,playtime:playtime,stars:stars,energy:+(comment.match(/E[:\s]?([1-5])/i)||[,3])[1],isStem:isStem,fullPath:fullPath,locKey:"",cues:cues||[]};
+    }
+    function C(name,hc,beat,tl){ return {name:name,startMs:0,typeLabel:tl||"Cue",hotcue:hc,beat:beat,bar:Math.floor(beat/4)+1}; }
+    state.tracks = [
+      D("demo_1","Subconscious Architecture","Sensient",136,"1m",0,"Zenonesque","Zenon Records","KEY:1m | E:3 | intro percussiva",462,5,true,"C:\\Music\\Zenon\\Sensient - Subconscious Architecture.stem.m4a",[C("Intro Perc",1,1),C("Bassline",2,65),C("Outro",3,385,"Fade-Out")]),
+      D("demo_2","Hypnotic Gravity","Kliment",137,"1m",7,"Dark Prog","Zenon Records","KEY:1m | E:4 | baixo rolling",438,5,false,"C:\\Music\\Zenon\\Kliment - Hypnotic Gravity.wav",[C("Intro",1,1)]),
+      D("demo_3","Mycelium Network","Hypogeo",138,"12m",0,"Dark Prog","Zenon Records","KEY:12m | E:4 | vizinha −1",485,5,true,"C:\\Music\\Zenon\\Hypogeo - Mycelium Network.stem.m4a",[C("Drop 1",2,129)]),
+      D("demo_4","Solaris Dawn","Captain Hook",138,"1d",0,"Progressive Psy","Iboga Records","KEY:1d | E:4 | relativa maior",510,4,false,"C:\\Music\\PsyProg\\Captain Hook - Solaris Dawn.flac",[C("Vocal Mantra",2,161)]),
+      D("demo_5","Quantum Entanglement","Ace Ventura & Astrix",138,"2m",0,"Psytrance","HOMmega","KEY:2m | E:5 | vizinha +1",495,5,false,"C:\\Music\\Psytrance\\Ace Ventura & Astrix - Quantum Entanglement.wav",[C("Main Riff",2,257)]),
+      D("demo_6","Fractal Bloom","Liquid Soul",138,"3m",5,"Progressive Psy","Iboga Records","KEY:3m | E:5 | boost +2",444,4,true,"C:\\Music\\PsyProg\\Liquid Soul - Fractal Bloom.stem.m4a",[C("Outro",4,449,"Fade-Out")]),
+      D("demo_7","Obsidian Ritual","Grouch",135,"11m",0,"Zenonesque","Zenon Records","KEY:11m | E:3 | ponte",420,4,false,"C:\\Music\\Zenon\\Grouch - Obsidian Ritual.wav",[C("Intro",1,1)]),
+      D("demo_8","Deep Horizon","Boris Brejcha",126,"8m",4,"High-Tech Minimal","Fckng Serious","KEY:8m | E:4 | baixo melódico",412,5,true,"C:\\Music\\Minimal\\Boris Brejcha - Deep Horizon.stem.m4a",[C("Lead Synth",2,97)]),
+      D("demo_9","Nocturnal Pulse","Stephan Bodzin",125,"8d",0,"Melodic Techno","Herzblut","KEY:8d | E:4 | relativa de 8m",455,5,false,"C:\\Music\\Melodic\\Stephan Bodzin - Nocturnal Pulse.flac",[C("Intro",1,1)]),
+      D("demo_10","Astral Geometry","Tristan",142,"4m",0,"Full-On Psytrance","Nano Records","KEY:4m | E:5 | pico",470,5,false,"C:\\Music\\FullOn\\Tristan - Astral Geometry.wav",[C("Acid Peak",3,289)]),
+      D("demo_11","Chromatic Shift","D-Nox & Beckers",127,"9m",0,"Progressive House","Sprout","KEY:9m | E:3 | vizinha de 8m",430,4,false,"C:\\Music\\ProgHouse\\D-Nox & Beckers - Chromatic Shift.wav",[C("Intro",1,1)]),
+      D("demo_12","Parallel Dimensions","Symbolic",138,"4d",0,"Progressive Psy","Sacred Technology","KEY:4d | E:4 | paralela de 1m",468,4,true,"C:\\Music\\PsyProg\\Symbolic - Parallel Dimensions.stem.m4a",[C("Break Pad",2,129)]),
+      D("demo_13","Ghost Frequency","Ajja",146,"6m",0,"Full-On Psytrance","Peak Records","KEY:6m | E:5 | pico dark",488,5,false,"C:\\Music\\FullOn\\Ajja - Ghost Frequency.wav",[C("Intro",1,1)]),
+      D("demo_14","Silicon Ritual","GMS",145,"5m",0,"Full-On Psytrance","Spun Records","KEY:5m | E:5 | conecta 4m/6m",476,4,false,"C:\\Music\\FullOn\\GMS - Silicon Ritual.wav",[C("Intro",1,1)]),
+      D("demo_15","Swamp Engine","Beat Bizarre",132,"10m",2,"Zenonesque","Iboga Records","KEY:10m | E:3 | warm-up",440,4,true,"C:\\Music\\Zenon\\Beat Bizarre - Swamp Engine.stem.m4a",[C("Intro Perc",1,1)]),
+      D("demo_16","Solar Return","Kalya Scintilla",120,"9d",0,"Psybient","Merkaba","KEY:9d | E:2 | fechamento",390,4,false,"C:\\Music\\Chill\\Kalya Scintilla - Solar Return.flac",[C("Intro",1,1)])
+    ];
+    DataStore.rebuildIndex();
+    state.playlists = [
+      {name:"Zenonesque & Dark Prog",trackIds:new Set(["demo_1","demo_2","demo_3","demo_7","demo_15"])},
+      {name:"Progressive & Full-On",trackIds:new Set(["demo_4","demo_5","demo_6","demo_10","demo_12","demo_13","demo_14"])},
+      {name:"Minimal & Melodic",trackIds:new Set(["demo_8","demo_9","demo_11"])},
+      {name:"Warmup & Closing",trackIds:new Set(["demo_15","demo_16"])}
+    ];
+    state.sourceName = "Biblioteca Demo (16 faixas)"; state.selection = {}; state.targetBpm = 138; state.filters.page = 0;
+    document.getElementById("targetBpmInput").value = 138;
+    updatePlaylistDropdown(); selectOpenKey("1m"); renderSetlist(); DataStore.scheduleSave();
+    document.getElementById("librarySourceLabel").textContent = "Demo (16 faixas)";
+    if(!silent) toast("⚡ Demo carregada (algumas faixas sem cor para testar auto-atribuição no .nml).");
+  }
+
+  /* ---------- DRAG & DROP SETLIST ---------- */
+  function bindSetlistDnD(){
+    var box = document.getElementById("setlistContainer");
+    box.addEventListener("dragstart", function(e){ var c = e.target.closest(".set-track-card"); if(!c) return; dragIdx = +c.dataset.setIdx; c.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; try{ e.dataTransfer.setData("text/plain", String(dragIdx)); }catch(err){} });
+    box.addEventListener("dragover", function(e){ if(dragIdx === null) return; e.preventDefault(); var c = e.target.closest(".set-track-card"); box.querySelectorAll(".set-track-card").forEach(function(x){ x.classList.remove("drop-before","drop-after"); }); if(c){ var r = c.getBoundingClientRect(); c.classList.add(e.clientY < r.top + r.height/2 ? "drop-before" : "drop-after"); } });
+    box.addEventListener("drop", function(e){ if(dragIdx === null) return; e.preventDefault(); var c = e.target.closest(".set-track-card"); var to = c ? (+c.dataset.setIdx + (e.clientY >= c.getBoundingClientRect().top + c.getBoundingClientRect().height/2 ? 1 : 0)) : state.setlist.length; if(to > dragIdx) to--; if(to !== dragIdx && to >= 0 && to < state.setlist.length){ var it = state.setlist.splice(dragIdx,1)[0]; state.setlist.splice(to,0,it); renderSetlist(); DataStore.scheduleSave(); } dragIdx = null; box.querySelectorAll(".set-track-card").forEach(function(x){ x.classList.remove("dragging","drop-before","drop-after"); }); });
+    box.addEventListener("dragend", function(){ dragIdx = null; box.querySelectorAll(".set-track-card").forEach(function(x){ x.classList.remove("dragging","drop-before","drop-after"); }); });
+  }
+
+  function handleFileUpload(file){
+    if(!file) return;
+    if(/^image\//.test(file.type)){ loadImageFile(file); return; }
+    var ext = (file.name.split(".").pop() || "").toLowerCase();
+    var reader = new FileReader();
+    reader.onload = function(e){
+      var text = String(e.target.result);
+      try{
+        if(ext === "json") DataStore.parseBackupJSON(text, file.name);
+        else if(ext === "nml" || ext === "xml" || /^\s*<\?xml|<NML/i.test(text)) DataStore.parseCollectionNML(text, file.name);
+        else if(ext === "m3u" || ext === "m3u8" || /^#EXTM3U/i.test(text)) DataStore.parseM3U(text, file.name);
+        else DataStore.parseCSVTracks(text, file.name);
+      }catch(err){ toast("❌ " + err.message); }
+    };
+    reader.readAsText(file, "UTF-8");
+  }
+
+  /* ---------- BOOT & EVENT BINDINGS ---------- */
+  async function init(){
+    var had = await DataStore.loadAll();
+    if(!had) loadDemoLibrary(true);
+    else document.getElementById("librarySourceLabel").textContent = state.sourceName || ("IndexedDB (" + state.tracks.length + ")");
+
+    document.getElementById("targetBpmInput").value = state.targetBpm;
+    document.getElementById("keyLockToggle").checked = state.keyLock;
+    document.getElementById("traktorTintToggle").checked = state.traktorTint;
+    document.getElementById("keyLockDesc").textContent = state.keyLock ? "Preserva o tom (alerta acima de ±4%)" : "Desligado: recalcula novo tom pelo pitch";
+    var sb = document.getElementById("btnSoundToggle");
+    sb.classList.toggle("sound-off", !state.sound);
+    sb.innerHTML = '<span class="sound-dot"></span> ' + (state.sound ? "Som" : "Mudo");
+    if(state.showJourney) document.getElementById("btnJourney").classList.add("btn-emerald");
+
+    renderWheel();
+    updatePlaylistDropdown();
+    renderLibraryTable();
+    renderSetlist();
+
+    // Topbar & Globals
+    document.getElementById("btnLoadDemo").addEventListener("click", function(){ loadDemoLibrary(false); });
+    document.getElementById("nmlFileInput").addEventListener("change", function(e){ if(e.target.files[0]) handleFileUpload(e.target.files[0]); e.target.value = ""; });
+    document.getElementById("btnBackupJson").addEventListener("click", DataStore.exportBackupJSON);
+    document.getElementById("btnOpenImage").addEventListener("click", openImageModal);
+    document.getElementById("btnOpenHarmonize").addEventListener("click", function(){ openHarmonizeModal(); });
+    document.getElementById("btnSoundToggle").addEventListener("click", function(){
+      state.sound = !state.sound;
+      var b = document.getElementById("btnSoundToggle"); b.classList.toggle("sound-off", !state.sound); b.innerHTML = '<span class="sound-dot"></span> ' + (state.sound ? "Som" : "Mudo");
+      DataStore.scheduleSave(); toast(state.sound ? "🔊 Som ativado." : "🔇 Som desativado.");
+    });
+    document.getElementById("btnOpenHelp").addEventListener("click", function(){ document.getElementById("helpModal").classList.add("open"); });
+    document.getElementById("btnWipeData").addEventListener("click", async function(){
+      await DataStore.wipeAll(); loadDemoLibrary(true); renderSetlist();
+      document.getElementById("helpModal").classList.remove("open");
+      toast("🗑 IndexedDB limpo — demo recarregada.");
+    });
+
+    document.querySelectorAll(".modal-backdrop").forEach(function(mb){ mb.addEventListener("click", function(e){ if(e.target === mb) mb.classList.remove("open"); }); });
+    document.querySelectorAll("[data-close-modal]").forEach(function(b){ b.addEventListener("click", function(){ document.getElementById(b.dataset.closeModal).classList.remove("open"); }); });
+    document.addEventListener("keydown", function(e){ if(e.key === "Escape") document.querySelectorAll(".modal-backdrop.open").forEach(function(m){ m.classList.remove("open"); }); });
+    document.addEventListener("paste", function(e){
+      var items = e.clipboardData && e.clipboardData.items; if(!items) return;
+      for(var i = 0; i < items.length; i++){ if(items[i].type && items[i].type.indexOf("image/") === 0){ var f = items[i].getAsFile(); if(f){ e.preventDefault(); loadImageFile(f); return; } } }
+    });
+
+    // Wheel & Acoustic
+    document.getElementById("btnPlayChord").addEventListener("click", function(e){ AudioSynth.playTriad(state.selectedKey, e.currentTarget); });
+    document.getElementById("btnJourney").addEventListener("click", function(){
+      state.showJourney = !state.showJourney; document.getElementById("btnJourney").classList.toggle("btn-emerald", state.showJourney);
+      renderWheel(); DataStore.scheduleSave(); toast(state.showJourney ? "🧭 Percurso do set na roda." : "Percurso oculto.");
+    });
+    document.getElementById("btnFilterBySelectedKey").addEventListener("click", function(){
+      document.getElementById("compatFilter").value = "COMPAT_ALL"; state.filters.compat = "COMPAT_ALL"; state.filters.page = 0;
+      renderLibraryTable(); toast("🎯 Compatíveis com " + state.selectedKey);
+    });
+    document.getElementById("targetBpmInput").addEventListener("input", function(e){
+      var v = parseFloat(e.target.value);
+      if(v >= 60 && v <= 220){ state.targetBpm = v; renderLibraryTable(); renderSetlist(); DataStore.scheduleSave(); }
+    });
+    document.getElementById("keyLockToggle").addEventListener("change", function(e){
+      state.keyLock = e.target.checked;
+      document.getElementById("keyLockDesc").textContent = state.keyLock ? "Preserva o tom (alerta acima de ±4%)" : "Desligado: recalcula novo tom pelo pitch";
+      renderLibraryTable(); renderSetlist(); DataStore.scheduleSave();
+    });
+    document.getElementById("traktorTintToggle").addEventListener("change", function(e){
+      state.traktorTint = e.target.checked;
+      renderLibraryTable(); renderSetlist(); DataStore.scheduleSave();
+    });
+    document.getElementById("btnSyncBpmFromSet").addEventListener("click", function(){
+      if(!state.setlist.length){ toast("⚠️ Setlist vazio."); return; }
+      var t = DataStore.getTrack(state.setlist[state.setlist.length - 1].trackId);
+      if(t && t.bpm){ state.targetBpm = t.bpm; document.getElementById("targetBpmInput").value = t.bpm; renderLibraryTable(); renderSetlist(); DataStore.scheduleSave(); toast("⏱️ BPM alvo = " + t.bpm); }
+    });
+
+    // Dropzone & Filters (com debounce na busca)
+    var dz = document.getElementById("nmlDropzone");
+    ["dragenter","dragover"].forEach(function(ev){ dz.addEventListener(ev, function(e){ e.preventDefault(); dz.classList.add("dragover"); }); });
+    ["dragleave","drop"].forEach(function(ev){ dz.addEventListener(ev, function(e){ e.preventDefault(); dz.classList.remove("dragover"); }); });
+    dz.addEventListener("drop", function(e){ if(e.dataTransfer && e.dataTransfer.files[0]) handleFileUpload(e.dataTransfer.files[0]); });
+
+    document.getElementById("searchInput").addEventListener("input", Utils.debounce(function(e){
+      state.filters.search = e.target.value; state.filters.page = 0; renderLibraryTable();
+    }, 180));
+    document.getElementById("playlistFilter").addEventListener("change", function(e){ state.filters.playlist = e.target.value; state.filters.page = 0; renderLibraryTable(); });
+    document.getElementById("compatFilter").addEventListener("change", function(e){ state.filters.compat = e.target.value; state.filters.page = 0; renderLibraryTable(); });
+    document.getElementById("sortSelect").addEventListener("change", function(e){ state.filters.sort = e.target.value; state.filters.page = 0; renderLibraryTable(); });
+    document.getElementById("btnPagePrev").addEventListener("click", function(){ if(state.filters.page > 0){ state.filters.page--; renderLibraryTable(); } });
+    document.getElementById("btnPageNext").addEventListener("click", function(){ state.filters.page++; renderLibraryTable(); });
+
+    document.getElementById("btnLoadPlaylistToSet").addEventListener("click", function(){
+      var f = getFilteredEnriched().map(function(x){ return x.track; });
+      if(!f.length){ toast("⚠️ Nada filtrado."); return; }
+      pushUndo();
+      state.setlist = f.map(function(t){ return {uid:Utils.newUid(), trackId:t.id, customNote:"", transpose:0, tested:false}; });
+      renderSetlist(); DataStore.scheduleSave();
+      toast("🎚️ " + f.length + " faixas no set.", {actionLabel:"Desfazer", onAction:performUndo});
+    });
+
+    // Library Table Events
+    var tbody = document.getElementById("libraryTableBody");
+    tbody.addEventListener("click", function(e){
+      var sk = e.target.closest("[data-select-key]"); if(sk){ selectOpenKey(sk.dataset.selectKey); return; }
+      var ak = e.target.closest("[data-audition-key]"); if(ak){ AudioSynth.playTriad(ak.dataset.auditionKey, ak); return; }
+      var ed = e.target.closest("[data-edit-track]"); if(ed){ openEdit(ed.dataset.editTrack); return; }
+      var at = e.target.closest("[data-add-track]"); if(at){ addTrackToSetlist(at.dataset.addTrack); return; }
+    });
+    tbody.addEventListener("change", function(e){
+      var cb = e.target.closest("[data-check-track]");
+      if(cb){ if(cb.checked) state.selection[cb.dataset.checkTrack] = 1; else delete state.selection[cb.dataset.checkTrack]; renderLibraryTable(); DataStore.scheduleSave(); }
+    });
+    document.getElementById("checkAllTracks").addEventListener("change", function(e){
+      var f = getFilteredEnriched();
+      var start = state.filters.page * state.filters.pageSize;
+      var slice = f.slice(start, start + state.filters.pageSize);
+      slice.forEach(function(x){ if(e.target.checked) state.selection[x.track.id] = 1; else delete state.selection[x.track.id]; });
+      renderLibraryTable(); DataStore.scheduleSave();
+    });
+    document.getElementById("btnHarmSelection").addEventListener("click", function(){ openHarmonizeModal("selection"); });
+    document.getElementById("btnAddSelection").addEventListener("click", function(){
+      var n = 0;
+      Object.keys(state.selection).forEach(function(id){ if(!state.setlist.some(function(it){ return it.trackId === id; })){ state.setlist.push({uid:Utils.newUid(), trackId:id, customNote:"", transpose:0, tested:false}); n++; } });
+      state.selection = {}; renderSetlist(); renderLibraryTable(); DataStore.scheduleSave();
+      toast(n ? ("➕ " + n + " no set.") : "Todas já no set.");
+    });
+    document.getElementById("btnClearSelection").addEventListener("click", function(){ state.selection = {}; renderLibraryTable(); DataStore.scheduleSave(); });
+
+    // Setlist Events
+    var sc2 = document.getElementById("setlistContainer");
+    sc2.addEventListener("click", function(e){
+      var up = e.target.closest("[data-move-up]"); if(up){ var i = +up.dataset.moveUp; if(i > 0){ var tmp = state.setlist[i-1]; state.setlist[i-1] = state.setlist[i]; state.setlist[i] = tmp; renderSetlist(); DataStore.scheduleSave(); } return; }
+      var dn = e.target.closest("[data-move-down]"); if(dn){ var j = +dn.dataset.moveDown; if(j < state.setlist.length - 1){ var t2 = state.setlist[j+1]; state.setlist[j+1] = state.setlist[j]; state.setlist[j] = t2; renderSetlist(); DataStore.scheduleSave(); } return; }
+      var rm = e.target.closest("[data-remove-set]"); if(rm){ var k = +rm.dataset.removeSet; pushUndo(); var tt = DataStore.getTrack(state.setlist[k].trackId); state.setlist.splice(k,1); renderSetlist(); DataStore.scheduleSave(); toast('🗑 "' + (tt ? tt.title : "Faixa") + '" removida.', {actionLabel:"Desfazer", onAction:performUndo}); return; }
+      var tm = e.target.closest("[data-tr-minus]"); if(tm){ var it1 = state.setlist[+tm.dataset.trMinus]; it1.transpose = Utils.clamp((it1.transpose||0)-1,-12,12); renderSetlist(); DataStore.scheduleSave(); return; }
+      var tp = e.target.closest("[data-tr-plus]"); if(tp){ var it2 = state.setlist[+tp.dataset.trPlus]; it2.transpose = Utils.clamp((it2.transpose||0)+1,-12,12); renderSetlist(); DataStore.scheduleSave(); return; }
+      var ap = e.target.closest("[data-audition-pair]"); if(ap){ var q = +ap.dataset.auditionPair; var dd = HarmonicEngine.generateTransitionDiagnostics(state.setlist[q], state.setlist[q+1], state.targetBpm, state.keyLock); if(dd) AudioSynth.playPair(dd.keyA, dd.keyB, ap); return; }
+      var fx = e.target.closest("[data-apply-fix]"); if(fx){ var w = +fx.dataset.applyFix; var d3 = HarmonicEngine.generateTransitionDiagnostics(state.setlist[w], state.setlist[w+1], state.targetBpm, state.keyLock); if(d3 && d3.fix){ pushUndo(); var it3 = state.setlist[w+1]; it3.transpose = Utils.clamp((it3.transpose||0)+d3.fix.st,-12,12); renderSetlist(); DataStore.scheduleSave(); toast("🎚️ B " + (d3.fix.st>0?"+":"") + d3.fix.st + "st → " + d3.fix.newKey + ".", {actionLabel:"Desfazer", onAction:performUndo}); } return; }
+      var tg = e.target.closest("[data-toggle-tested]"); if(tg){ var z = +tg.dataset.toggleTested; state.setlist[z].tested = !state.setlist[z].tested; renderSetlist(); DataStore.scheduleSave(); return; }
+    });
+    sc2.addEventListener("input", function(e){
+      var ni = e.target.closest("[data-note-idx]");
+      if(ni){ var idx = +ni.dataset.noteIdx; if(state.setlist[idx]){ state.setlist[idx].customNote = ni.value; DataStore.scheduleSave(); } }
+    });
+    bindSetlistDnD();
+
+    // Setlist Top Actions & Modals
+    document.getElementById("btnHarmSet").addEventListener("click", function(){ openHarmonizeModal("setlist"); });
+    document.getElementById("btnCureOpen").addEventListener("click", function(){ populateCureSelects(); document.getElementById("curePreview").innerHTML = ""; document.getElementById("btnCureApply").disabled = true; document.getElementById("btnCureSavePlaylist").disabled = true; document.getElementById("cureModal").classList.add("open"); });
+    document.getElementById("cureSource").addEventListener("change", populateCureSelects);
+    document.getElementById("curePlaylist").addEventListener("change", populateCureSelects);
+    document.getElementById("cureMaxTracks").addEventListener("input", function(e){ e.target.dataset.touched = "1"; });
+    document.getElementById("btnCureRun").addEventListener("click", runCuration);
+    document.getElementById("btnCureApply").addEventListener("click", function(){ applyCure(true); });
+    document.getElementById("btnCureSavePlaylist").addEventListener("click", function(){ applyCure(false); });
+    document.getElementById("btnClearSet").addEventListener("click", function(){ if(!state.setlist.length){ toast("Já vazio."); return; } pushUndo(); state.setlist = []; renderSetlist(); DataStore.scheduleSave(); toast("🗑️ Setlist limpo.", {actionLabel:"Desfazer", onAction:performUndo}); });
+    document.getElementById("btnExportNML").addEventListener("click", DataStore.exportSetlistNML);
+    document.getElementById("btnExportM3U8").addEventListener("click", DataStore.exportSetlistM3U8);
+    document.getElementById("btnExportCSV").addEventListener("click", DataStore.exportSetlistCSV);
+    document.getElementById("btnCopyReport").addEventListener("click", copyTraktorTagsAndReport);
+    document.getElementById("btnVersions").addEventListener("click", function(){ renderVersions(); document.getElementById("versionsModal").classList.add("open"); });
+    document.getElementById("btnSaveVersion").addEventListener("click", saveVersion);
+    document.getElementById("versionsList").addEventListener("click", function(e){
+      var r = e.target.closest("[data-restore-version]"); if(r){ var v = state.versions.find(function(x){ return x.id === r.dataset.restoreVersion; }); if(v){ pushUndo(); state.setlist = JSON.parse(JSON.stringify(v.items)); renderSetlist(); DataStore.scheduleSave(); document.getElementById("versionsModal").classList.remove("open"); toast('📌 "' + v.name + '" restaurada.', {actionLabel:"Desfazer", onAction:performUndo}); } return; }
+      var d = e.target.closest("[data-del-version]"); if(d){ state.versions = state.versions.filter(function(x){ return x.id !== d.dataset.delVersion; }); renderVersions(); DataStore.scheduleSave(); }
+    });
+    document.getElementById("btnCreatorKit").addEventListener("click", function(){ document.getElementById("kitDjName").value = state.djName; document.getElementById("kitSetTitle").value = state.setTitle; renderCreatorKit(); document.getElementById("creatorModal").classList.add("open"); });
+    document.getElementById("kitDjName").addEventListener("input", function(e){ state.djName = e.target.value; renderCreatorKit(); DataStore.scheduleSave(); });
+    document.getElementById("kitSetTitle").addEventListener("input", function(e){ state.setTitle = e.target.value; renderCreatorKit(); DataStore.scheduleSave(); });
+    document.getElementById("btnCopyYT").addEventListener("click", function(){ Utils.copyTextSafe(document.getElementById("kitYouTube").textContent, "📋 Descrição YouTube copiada."); });
+    document.getElementById("btnCopyIG").addEventListener("click", function(){ Utils.copyTextSafe(document.getElementById("kitInstagram").textContent, "📋 Caption Instagram copiada."); });
+    document.getElementById("btnDownloadCard").addEventListener("click", downloadCard);
+    document.getElementById("harmSource").addEventListener("change", function(){ refreshHarmStartEnd(); document.getElementById("harmPreview").innerHTML = ""; document.getElementById("btnHarmApply").disabled = true; harmState.proposal = null; });
+    document.getElementById("btnHarmGenerate").addEventListener("click", generateHarmonization);
+    document.getElementById("btnHarmApply").addEventListener("click", applyHarmonized);
+    document.getElementById("tabImage").addEventListener("click", function(){ switchImageTab("image"); });
+    document.getElementById("tabText").addEventListener("click", function(){ switchImageTab("text"); });
+    document.getElementById("imgFileInput").addEventListener("change", function(e){ if(e.target.files[0]) loadImageFile(e.target.files[0]); e.target.value = ""; });
+    var idz = document.getElementById("imgDrop");
+    ["dragenter","dragover"].forEach(function(ev){ idz.addEventListener(ev, function(e){ e.preventDefault(); idz.classList.add("dragover"); }); });
+    ["dragleave","drop"].forEach(function(ev){ idz.addEventListener(ev, function(e){ e.preventDefault(); idz.classList.remove("dragover"); }); });
+    idz.addEventListener("drop", function(e){ if(e.dataTransfer && e.dataTransfer.files[0]) loadImageFile(e.dataTransfer.files[0]); });
+    document.getElementById("btnZoomIn").addEventListener("click", function(){ imgState.zoom = Math.min(4, imgState.zoom * 1.25); drawImagePreview(); });
+    document.getElementById("btnZoomOut").addEventListener("click", function(){ imgState.zoom = Math.max(0.25, imgState.zoom / 1.25); drawImagePreview(); });
+    document.getElementById("btnZoomReset").addEventListener("click", function(){ imgState.zoom = 1; drawImagePreview(); });
+    document.getElementById("imgInvert").addEventListener("change", function(e){ imgState.invert = e.target.checked; drawImagePreview(); });
+    document.getElementById("btnRunOCR").addEventListener("click", runOCR);
+    document.getElementById("btnParseText").addEventListener("click", function(){ var rows = parsePlaylistText(document.getElementById("imgTextInput").value); if(!rows.length){ toast("⚠️ Nenhuma linha reconhecida."); return; } imgState.rows = rows; renderImageRows(); toast("⚙️ " + rows.length + " linhas."); });
+    document.getElementById("btnAddRow").addEventListener("click", function(){ imgState.rows.push({title:"",artist:"",bpm:"",keyRaw:"",energy:3}); renderImageRows(); });
+    document.getElementById("btnClearRows").addEventListener("click", function(){ imgState.rows = []; imgState.analysis = null; renderImageRows(); document.getElementById("imgReport").innerHTML = ""; ["btnImgAddLibrary","btnImgCopyReport","btnImgApplyOriginal","btnImgApplyHarmonized"].forEach(function(id){ document.getElementById(id).disabled = true; }); });
+    var rb = document.getElementById("imgRowsBody");
+    rb.addEventListener("input", function(e){
+      var inp = e.target.closest("[data-row-field]"); if(!inp) return;
+      var i = +inp.dataset.rowIdx, f = inp.dataset.rowField; if(!imgState.rows[i]) return;
+      imgState.rows[i][f] = (f === "energy") ? +inp.value : inp.value;
+      if(f === "keyRaw"){ var nk = HarmonicEngine.normalizeKeyString(inp.value); inp.classList.toggle("invalid", !!inp.value && !nk); inp.style.borderLeft = nk ? ("4px solid " + HarmonicEngine.POSITION_COLORS[HarmonicEngine.OPEN_KEY_DATA[nk].pos]) : ""; }
+    });
+    rb.addEventListener("change", function(e){ var sel = e.target.closest("select[data-row-field]"); if(sel) imgState.rows[+sel.dataset.rowIdx].energy = +sel.value; });
+    rb.addEventListener("click", function(e){ var del = e.target.closest("[data-row-del]"); if(del){ imgState.rows.splice(+del.dataset.rowDel, 1); renderImageRows(); } });
+    document.getElementById("btnAnalyzeRows").addEventListener("click", analyzeImageRows);
+    document.getElementById("btnImgApplyOriginal").addEventListener("click", function(){ applyImageOrder(false); });
+    document.getElementById("btnImgApplyHarmonized").addEventListener("click", function(){ applyImageOrder(true); });
+    document.getElementById("btnImgAddLibrary").addEventListener("click", addImageRowsToLibrary);
+    document.getElementById("btnImgCopyReport").addEventListener("click", function(){ Utils.copyTextSafe(buildImageReportText(), "📋 Relatório copiado."); });
+    document.getElementById("btnSaveEdit").addEventListener("click", saveEdit);
+    document.getElementById("toastAction").addEventListener("click", function(){ if(toastFn) toastFn(); document.getElementById("toast").classList.remove("show"); });
+    window.addEventListener("resize", renderEnergyArc);
+    window.__KF_BOOTED = true;
+  }
+
+  return {
+    toast: toast,
+    pushUndo: pushUndo,
+    updatePlaylistDropdown: updatePlaylistDropdown,
+    renderLibraryTable: renderLibraryTable,
+    renderSetlist: renderSetlist,
+    extractRowFromLine: extractRowFromLine,
+    init: init
+  };
+})();
+
+if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", UI.init);
+else UI.init();
+})();
+</script>
+</body>
+</html>

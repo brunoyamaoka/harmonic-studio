@@ -1,0 +1,6 @@
+{
+  "name": "Harmonic Studio",
+  "description": "Cross-platform harmonic mixing studio and set builder for Traktor Pro 4, rekordbox, and VirtualDJ with AI screenshot parsing, local audio cue playback, and cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

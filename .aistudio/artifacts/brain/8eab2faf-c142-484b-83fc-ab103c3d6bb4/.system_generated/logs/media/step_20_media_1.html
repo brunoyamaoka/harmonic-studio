@@ -1,0 +1,2421 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Traktor Pro 4 — Harmonic Studio & Set Builder</title>
+  <style>
+    /* ==========================================================================
+       DESIGN SYSTEM & VARIABLES (Traktor Pro 4 Dark Studio Palette - 100% Offline)
+       ========================================================================== */
+    :root {
+      --bg-base: #121316;
+      --bg-panel: #1a1c20;
+      --bg-panel-elevated: #22252b;
+      --bg-input: #14161a;
+      --border-color: #2b2e36;
+      --border-hover: #3f4451;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --accent-cyan: #00b4d8;
+      --accent-cyan-dim: rgba(0, 180, 216, 0.15);
+      --accent-amber: #f59e0b;
+      --accent-amber-dim: rgba(245, 158, 11, 0.15);
+      --accent-emerald: #10b981;
+      --accent-emerald-dim: rgba(16, 185, 129, 0.15);
+      --accent-red: #ef4444;
+      --accent-red-dim: rgba(239, 68, 68, 0.15);
+      --accent-purple: #a855f7;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-base);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2f333d;
+      border-radius: 99px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #474d5c;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==========================================================================
+       TOP HEADER BAR
+       ========================================================================== */
+    header.topbar {
+      background-color: var(--bg-panel);
+      border-bottom: 1px solid var(--border-color);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, var(--accent-cyan), #0077b6);
+      color: #090d16;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      text-transform: uppercase;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-subtitle {
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: block;
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       BUTTONS & INPUTS
+       ========================================================================== */
+    button, .btn {
+      background-color: var(--bg-panel-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    button:hover, .btn:hover {
+      border-color: var(--border-hover);
+      background-color: #292d35;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button.btn-primary {
+      background-color: var(--accent-cyan);
+      color: #090d16;
+      border-color: var(--accent-cyan);
+    }
+    button.btn-primary:hover {
+      background-color: #26c6e6;
+    }
+
+    button.btn-emerald {
+      background-color: var(--accent-emerald-dim);
+      color: var(--accent-emerald);
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    button.btn-emerald:hover {
+      background-color: rgba(16, 185, 129, 0.25);
+    }
+
+    button.btn-amber {
+      background-color: var(--accent-amber-dim);
+      color: var(--accent-amber);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    button.btn-amber:hover {
+      background-color: rgba(245, 158, 11, 0.25);
+    }
+
+    button.btn-sm {
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+
+    button.btn-icon {
+      padding: 5px 7px;
+    }
+
+    input[type="text"], input[type="number"], select, textarea {
+      background-color: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 12px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    /* ==========================================================================
+       MAIN 3-COLUMN WORKSPACE LAYOUT
+       ========================================================================== */
+    .workspace {
+      display: grid;
+      grid-template-columns: 350px minmax(420px, 1fr) 390px;
+      gap: 12px;
+      padding: 12px;
+      min-height: calc(100vh - 58px);
+      align-items: start;
+    }
+
+    @media (max-width: 1280px) {
+      .workspace {
+        grid-template-columns: 340px 1fr;
+      }
+      .col-setlist {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-header {
+      padding: 10px 14px;
+      background-color: rgba(255, 255, 255, 0.02);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .panel-body {
+      padding: 12px 14px;
+    }
+
+    /* ==========================================================================
+       COLUMN 1: OPEN KEY WHEEL & ACOUSTIC ENGINE
+       ========================================================================== */
+    .wheel-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    #openKeySvg {
+      width: 100%;
+      max-width: 295px;
+      height: auto;
+      display: block;
+      margin: 4px auto;
+      filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.45));
+    }
+
+    .wheel-sector {
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .wheel-sector:hover path {
+      filter: brightness(1.15);
+    }
+    .wheel-label {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      fill: #0f1115;
+      pointer-events: none;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    .wheel-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-input);
+      padding: 3px 7px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Key Reference Card */
+    .key-ref-card {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      margin-top: 12px;
+      width: 100%;
+    }
+
+    .key-ref-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .key-big-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .key-pill {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 14px;
+      padding: 3px 9px;
+      border-radius: 5px;
+      color: #0d1015;
+    }
+
+    .key-grid-info {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    .key-info-box {
+      background: var(--bg-panel);
+      padding: 6px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+    }
+    .key-info-box span.lbl {
+      display: block;
+      color: var(--text-muted);
+      font-size: 10px;
+      text-transform: uppercase;
+    }
+    .key-info-box strong {
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+      font-size: 12px;
+    }
+
+    /* Pitch & Key Lock Simulator Box */
+    .sim-box {
+      margin-top: 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+    }
+
+    .sim-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .sim-row:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 38px;
+      height: 20px;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #2f333d;
+      transition: 0.2s;
+      border-radius: 99px;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #fff;
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+    input:checked + .slider {
+      background-color: var(--accent-cyan);
+    }
+    input:checked + .slider:before {
+      transform: translateX(18px);
+    }
+
+    /* ==========================================================================
+       COLUMN 2: LIBRARY EXPLORER & COLLECTION.NML DROPZONE
+       ========================================================================== */
+    .dropzone {
+      border: 1.5px dashed var(--border-hover);
+      background-color: rgba(0, 180, 216, 0.03);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      transition: all 0.2s ease;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent-cyan);
+      background-color: var(--accent-cyan-dim);
+    }
+
+    .filters-bar {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr 0.85fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 680px) {
+      .filters-bar {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .table-container {
+      max-height: calc(100vh - 235px);
+      overflow-y: auto;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-input);
+    }
+
+    table.track-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    table.track-table th {
+      position: sticky;
+      top: 0;
+      background-color: var(--bg-panel-elevated);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-color);
+      z-index: 10;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    table.track-table th:hover {
+      color: var(--text-primary);
+    }
+
+    table.track-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(43, 46, 54, 0.65);
+      vertical-align: middle;
+    }
+
+    table.track-table tr:hover td {
+      background-color: rgba(255, 255, 255, 0.03);
+    }
+
+    table.track-table tr.compat-green td:first-child {
+      border-left: 3px solid var(--accent-emerald);
+    }
+    table.track-table tr.compat-yellow td:first-child {
+      border-left: 3px solid var(--accent-amber);
+    }
+    table.track-table tr.compat-red td:first-child {
+      border-left: 3px solid rgba(239, 68, 68, 0.45);
+    }
+
+    .track-title {
+      font-weight: 600;
+      color: var(--text-primary);
+      display: block;
+      font-size: 12.5px;
+    }
+
+    .track-artist {
+      color: var(--text-secondary);
+      font-size: 11px;
+      display: block;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .badge {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      padding: 1px 5px;
+      border-radius: 3px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-panel);
+      color: var(--text-secondary);
+    }
+
+    .badge-stem {
+      background: rgba(168, 85, 247, 0.16);
+      border-color: rgba(168, 85, 247, 0.45);
+      color: #d8b4fe;
+      font-weight: 700;
+    }
+
+    .badge-cue {
+      background: rgba(0, 180, 216, 0.14);
+      border-color: rgba(0, 180, 216, 0.35);
+      color: #67e8f9;
+    }
+
+    .badge-warn {
+      background: var(--accent-amber-dim);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+
+    .badge-green {
+      background: var(--accent-emerald-dim);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    .badge-red {
+      background: var(--accent-red-dim);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .key-chip {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 11.5px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      color: #0b0e14;
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       COLUMN 3: SETLIST TIMELINE & TRANSITION DIAGNOSTICS
+       ========================================================================== */
+    .setlist-scroll {
+      max-height: calc(100vh - 185px);
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .set-track-card {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 9px 10px;
+      position: relative;
+    }
+
+    .set-track-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .set-index {
+      background: var(--bg-panel-elevated);
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
+      margin-right: 6px;
+    }
+
+    .set-controls {
+      display: flex;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    /* Transition Connector Card between Track A and Track B */
+    .transition-connector {
+      margin: 6px 0 6px 14px;
+      padding: 8px 10px;
+      border-left: 2.5px solid var(--accent-cyan);
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      font-size: 11.5px;
+    }
+
+    .transition-connector.zone-green {
+      border-left-color: var(--accent-emerald);
+      background: rgba(16, 185, 129, 0.05);
+    }
+    .transition-connector.zone-yellow {
+      border-left-color: var(--accent-amber);
+      background: rgba(245, 158, 11, 0.06);
+    }
+    .transition-connector.zone-red {
+      border-left-color: var(--accent-red);
+      background: rgba(239, 68, 68, 0.06);
+    }
+
+    .trans-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+      font-weight: 700;
+    }
+
+    .trans-advice {
+      color: var(--text-secondary);
+      font-size: 11px;
+      line-height: 1.4;
+      margin-bottom: 6px;
+    }
+
+    .trans-note-input {
+      width: 100%;
+      font-size: 11px;
+      padding: 4px 7px;
+      background-color: rgba(0, 0, 0, 0.28);
+    }
+
+    /* ==========================================================================
+       MODAL & TOAST NOTIFICATION
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 10, 13, 0.78);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hover);
+      border-radius: var(--radius-md);
+      max-width: 680px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 18px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-box h2 {
+      font-size: 16px;
+      margin-bottom: 10px;
+      color: var(--accent-cyan);
+    }
+
+    .modal-box h3 {
+      font-size: 13px;
+      margin: 12px 0 4px;
+      color: var(--text-primary);
+    }
+
+    .modal-box p, .modal-box li {
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      margin-bottom: 6px;
+    }
+
+    .modal-box ul {
+      padding-left: 18px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--bg-panel-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--accent-cyan);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      z-index: 120;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       HEADER BAR
+       ======================================================================== -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">TRAKTOR PRO 4</span>
+      <div>
+        <div class="brand-title">Harmonic Studio & Set Builder</div>
+        <span class="brand-subtitle">Open Key Engine • Leitor Nativo <code>collection.nml</code> • Simulador Acústico Offline</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="btnLoadDemo" class="btn-amber" title="Carrega 16 faixas de demonstração (Psytrance, Dark Prog, Zenonesque, Minimal)">
+        ⚡ Carregar Biblioteca Demo
+      </button>
+      <label for="nmlFileInput" class="btn btn-primary" style="cursor:pointer;">
+        📂 Importar collection.nml
+      </label>
+      <input type="file" id="nmlFileInput" accept=".nml,.xml" style="display:none;" />
+      <button id="btnOpenHelp" title="Guia rápido e localização do arquivo collection.nml">
+        ❓ Guia & Ajuda
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       MAIN 3-COLUMN WORKSPACE
+       ======================================================================== -->
+  <main class="workspace">
+
+    <!-- ======================================================================
+         COLUMN 1: OPEN KEY INTERACTIVE WHEEL & ACOUSTIC ENGINE
+         ====================================================================== -->
+    <section class="panel">
+      <div class="panel-header">
+        <span class="panel-title">🎛️ Roda Open Key & Motor Acústico</span>
+        <button id="btnPlayChord" class="btn-sm btn-emerald" title="Toca a tríade da tonalidade selecionada usando Web Audio API">
+          🔊 Ouvir Acorde (<span id="lblChordKey">1m</span>)
+        </button>
+      </div>
+
+      <div class="panel-body">
+        <div class="wheel-wrapper">
+          <svg id="openKeySvg" viewBox="0 0 320 320" aria-label="Roda Harmônica Open Key"></svg>
+
+          <div class="wheel-legend">
+            <span class="legend-item"><span class="dot" style="background:var(--accent-cyan)"></span>Selecionada</span>
+            <span class="legend-item"><span class="dot" style="background:var(--accent-emerald)"></span>Zona Verde (Consonante)</span>
+            <span class="legend-item"><span class="dot" style="background:var(--accent-amber)"></span>Zona Amarela (Boost/Contraste)</span>
+          </div>
+        </div>
+
+        <!-- Selected Key Quick Reference -->
+        <div class="key-ref-card" id="keyRefCard">
+          <div class="key-ref-top">
+            <div class="key-big-badge">
+              <span id="refKeyPill" class="key-pill" style="background:#a855f7;">1m</span>
+              <div>
+                <div id="refMusicalName" style="font-weight:700; font-size:13px;">Lá menor (Am)</div>
+                <div id="refCamelotAlias" class="mono" style="font-size:11px; color:var(--text-secondary);">Camelot: 8A • Modo Menor</div>
+              </div>
+            </div>
+            <button id="btnFilterBySelectedKey" class="btn-sm" title="Filtrar biblioteca pelas tonalidades compatíveis com esta">
+              Filtrar Compatíveis
+            </button>
+          </div>
+
+          <div class="key-grid-info">
+            <div class="key-info-box">
+              <span class="lbl">Vizinhas (±1 Quinta)</span>
+              <strong id="refNeighbors">12m (Dm) • 2m (Em)</strong>
+            </div>
+            <div class="key-info-box">
+              <span class="lbl">Relativa (Mesmas Notas)</span>
+              <strong id="refRelative">1d (Dó maior / C)</strong>
+            </div>
+            <div class="key-info-box">
+              <span class="lbl">Energy Boost (+2 / +1 Tom)</span>
+              <strong id="refBoost">3m (Si menor / Bm)</strong>
+            </div>
+            <div class="key-info-box">
+              <span class="lbl">+1 Semitom (+7 Posições)</span>
+              <strong id="refSemitone">8m (Si♭ menor / B♭m)</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pitch & Key Lock Simulator -->
+        <div class="sim-box">
+          <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary); margin-bottom:8px; display:flex; justify-content:space-between;">
+            <span>⏱️ Simulador Pitch & Key Lock</span>
+            <span class="mono" style="color:var(--accent-cyan);">élastique 3.3.0</span>
+          </div>
+
+          <div class="sim-row">
+            <label for="targetBpmInput" style="font-size:12px; color:var(--text-secondary);">BPM Alvo do Set:</label>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <input type="number" id="targetBpmInput" value="138" min="60" max="220" step="0.5" class="mono" style="width:76px; text-align:right; font-weight:700;" />
+              <button id="btnSyncBpmFromSet" class="btn-sm" title="Sincronizar BPM alvo com a última faixa do set">Sync Set</button>
+            </div>
+          </div>
+
+          <div class="sim-row">
+            <div>
+              <div style="font-size:12px; font-weight:600;">Key Lock Ativo</div>
+              <div style="font-size:10.5px; color:var(--text-muted);" id="keyLockDesc">Preserva o tom (alerta acima de ±4%)</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="keyLockToggle" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         COLUMN 2: LIBRARY EXPLORER & COLLECTION.NML PARSER
+         ====================================================================== -->
+    <section class="panel">
+      <div class="panel-header">
+        <span class="panel-title">📚 Biblioteca & Explorador Harmônico</span>
+        <span class="mono" id="trackCountBadge" style="font-size:11px; color:var(--accent-cyan);">0 faixas</span>
+      </div>
+
+      <div class="panel-body">
+        <!-- Drag & Drop NML Area -->
+        <div class="dropzone" id="nmlDropzone">
+          <div style="font-size:11.5px;">
+            <strong style="color:var(--text-primary);">Arraste seu <code>collection.nml</code> aqui</strong>
+            <div style="color:var(--text-secondary); font-size:11px;">Processamento 100% local no navegador. Lê BPM, Key (0–23), Cue Points, Stems e Playlists.</div>
+          </div>
+          <span id="librarySourceLabel" class="badge badge-cue">Nenhuma biblioteca carregada</span>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters-bar">
+          <input type="text" id="searchInput" placeholder="Buscar artista, faixa, gênero, comentário..." />
+
+          <select id="playlistFilter">
+            <option value="__ALL__">📁 Todas as Playlists / Pastas</option>
+          </select>
+
+          <select id="compatFilter">
+            <option value="ALL">🎯 Todas as Tonalidades</option>
+            <option value="COMPAT_ALL">🟢+🟡 Compatíveis (Verde + Amarela)</option>
+            <option value="COMPAT_GREEN">🟢 Apenas Zona Verde (Consonante)</option>
+            <option value="EXACT_KEY">🔵 Apenas Tom Exato (<span id="optExactKey">1m</span>)</option>
+          </select>
+
+          <select id="sortSelect">
+            <option value="COMPAT">Ordenar: Compatibilidade</option>
+            <option value="BPM_ASC">BPM (Menor → Maior)</option>
+            <option value="BPM_DESC">BPM (Maior → Menor)</option>
+            <option value="KEY_ASC">Open Key (1 → 12)</option>
+            <option value="ENERGY_DESC">Energia / Rating ↓</option>
+            <option value="ARTIST_ASC">Artista (A → Z)</option>
+          </select>
+        </div>
+
+        <!-- Track Table -->
+        <div class="table-container">
+          <table class="track-table">
+            <thead>
+              <tr>
+                <th style="width:44%;">Faixa / Cues / Metadados</th>
+                <th style="width:18%;">Tom Efetivo</th>
+                <th style="width:18%;">BPM / Δ%</th>
+                <th style="width:20%; text-align:right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="libraryTableBody">
+              <tr>
+                <td colspan="4" class="empty-state">
+                  Importe o <strong>collection.nml</strong> do seu Traktor Pro 4 ou clique em <strong>"Carregar Biblioteca Demo"</strong> no topo para começar.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         COLUMN 3: SETLIST TIMELINE & TRANSITION DIAGNOSTICS
+         ====================================================================== -->
+    <section class="panel col-setlist">
+      <div class="panel-header">
+        <span class="panel-title">🎚️ Setlist Builder & Diagnóstico</span>
+        <div style="display:flex; gap:5px;">
+          <button id="btnClearSet" class="btn-sm" title="Limpar setlist atual">Limpar</button>
+          <button id="btnExportM3U8" class="btn-sm btn-emerald" title="Exporta playlist .m3u8 com caminhos reais do Traktor">
+            💾 .m3u8
+          </button>
+          <button id="btnCopyReport" class="btn-sm btn-primary" title="Copia roteiro completo e strings formatadas para a coluna Comments do Traktor">
+            📋 Tags & Roteiro
+          </button>
+        </div>
+      </div>
+
+      <div class="panel-body">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; font-size:11px; color:var(--text-secondary);">
+          <span id="setStatsLabel">0 faixas no set • Duração est.: 00:00</span>
+          <span id="setHarmonicScore" class="mono" style="color:var(--accent-emerald);">Fluidez: —</span>
+        </div>
+
+        <div class="setlist-scroll" id="setlistContainer">
+          <div class="empty-state">
+            Adicione faixas da coluna central clicando em <strong>"+ Set"</strong>.<br /><br />
+            Entre cada par de faixas, o motor analisará automaticamente a relação Open Key, variação de BPM, risco de soma de fase nos graves e estratégias com Cue Points ou Stems.
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================================
+       HELP MODAL
+       ======================================================================== -->
+  <div class="modal-backdrop" id="helpModal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="margin:0;">Guia Rápido — Traktor Pro 4 Harmonic Studio</h2>
+        <button id="btnCloseHelp" class="btn-sm">✕ Fechar</button>
+      </div>
+
+      <h3>1. Onde encontrar o arquivo <code>collection.nml</code> do Traktor Pro 4?</h3>
+      <ul>
+        <li><strong>Windows:</strong> <code>C:\Users\SeuUsuario\Documents\Native Instruments\Traktor 4.x.x\collection.nml</code></li>
+        <li><strong>macOS:</strong> <code>/Users/SeuUsuario/Documents/Native Instruments/Traktor 4.x.x/collection.nml</code></li>
+        <li><em>Privacidade:</em> O arquivo é lido inteiramente na memória do seu navegador via <code>DOMParser</code>. Nenhum dado sai do seu computador.</li>
+      </ul>
+
+      <h3>2. Como ler as Zonas da Roda Open Key</h3>
+      <ul>
+        <li><strong>Anel Externo (1d–12d):</strong> Tonalidades Maiores (<code>d</code> = <em>dur</em> / maior).</li>
+        <li><strong>Anel Interno (1m–12m):</strong> Tonalidades Menores (<code>m</code> = <em>moll</em> / menor).</li>
+        <li><strong>Zona Verde (Alta Consonância):</strong> Mesma tonalidade (<code>8m → 8m</code>), vizinhas no círculo de quintas (<code>7m</code> e <code>9m</code>) e relativa maior/menor (<code>8m → 8d</code>).</li>
+        <li><strong>Zona Amarela (Contraste & Energia):</strong> Salto de +2 posições / +1 tom (<code>8m → 10m</code>, <em>Energy Boost</em>), paralela maior/menor (<code>1m → 4d</code>) e dominante modal (<code>1m → 2d</code>).</li>
+        <li><strong>Transposição em Semitons:</strong> Subir <code>+1 semitom</code> equivale a avançar <code>+7 posições</code> no círculo de quintas (ex.: <code>1m</code> Lá menor → <code>8m</code> Si♭ menor).</li>
+      </ul>
+
+      <h3>3. Boas Práticas Eletroacústicas no Traktor Pro 4</h3>
+      <ul>
+        <li><strong>Key Lock (élastique 3.3.0):</strong> Acima de <code>±4%</code> de alteração de BPM, podem surgir artefatos em transientes e formantes vocais. Se desligar o Key Lock, o app recalcula automaticamente a nova tonalidade resultante.</li>
+        <li><strong>Soma de Fase nos Graves:</strong> Mesmo em tonalidades compatíveis, dois subgraves simultâneos geram picos de até +6 dB ou cancelamento de fase. Troque os graves em viradas de frase de 16 ou 32 compassos, ou mute o stem <em>Bass</em> em faixas <code>.stem.m4a</code>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
+
+  <!-- ========================================================================
+       APPLICATION LOGIC (100% Vanilla JS, Zero External Dependencies)
+       ======================================================================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      /* ======================================================================
+         1. OPEN KEY MUSICAL DATA & TRAKTOR INTERNAL KEY MAPPING (0..23)
+         ====================================================================== */
+      // Color palette matching the exact reference wheel clockwise from 12 o'clock
+      const POSITION_COLORS = {
+        1:  "#a855f7", // Magenta / Purple
+        2:  "#7c3aed", // Violet
+        3:  "#3b82f6", // Royal Blue
+        4:  "#06b6d4", // Cyan (3 o'clock)
+        5:  "#14b8a6", // Teal
+        6:  "#10b981", // Emerald
+        7:  "#65a30d", // Leaf Green (6 o'clock)
+        8:  "#84cc16", // Lime Green
+        9:  "#eab308", // Yellow
+        10: "#f97316", // Orange (9 o'clock)
+        11: "#ea580c", // Coral / Red-Orange
+        12: "#ef4444"  // Crimson Red
+      };
+
+      // Complete Open Key Reference Dictionary
+      const OPEN_KEY_DATA = {
+        "1d":  { pos: 1,  mode: "d", namePt: "Dó maior",       short: "C",   camelot: "8B",  rootMidi: 60 },
+        "1m":  { pos: 1,  mode: "m", namePt: "Lá menor",       short: "Am",  camelot: "8A",  rootMidi: 57 },
+        "2d":  { pos: 2,  mode: "d", namePt: "Sol maior",      short: "G",   camelot: "9B",  rootMidi: 67 },
+        "2m":  { pos: 2,  mode: "m", namePt: "Mi menor",       short: "Em",  camelot: "9A",  rootMidi: 64 },
+        "3d":  { pos: 3,  mode: "d", namePt: "Ré maior",       short: "D",   camelot: "10B", rootMidi: 62 },
+        "3m":  { pos: 3,  mode: "m", namePt: "Si menor",       short: "Bm",  camelot: "10A", rootMidi: 59 },
+        "4d":  { pos: 4,  mode: "d", namePt: "Lá maior",       short: "A",   camelot: "11B", rootMidi: 69 },
+        "4m":  { pos: 4,  mode: "m", namePt: "Fá♯ menor",      short: "F♯m", camelot: "11A", rootMidi: 66 },
+        "5d":  { pos: 5,  mode: "d", namePt: "Mi maior",       short: "E",   camelot: "12B", rootMidi: 64 },
+        "5m":  { pos: 5,  mode: "m", namePt: "Dó♯ menor",      short: "C♯m", camelot: "12A", rootMidi: 61 },
+        "6d":  { pos: 6,  mode: "d", namePt: "Si maior",       short: "B",   camelot: "1B",  rootMidi: 71 },
+        "6m":  { pos: 6,  mode: "m", namePt: "Sol♯ menor",     short: "G♯m", camelot: "1A",  rootMidi: 68 },
+        "7d":  { pos: 7,  mode: "d", namePt: "Fá♯ / Sol♭ maior", short: "F♯/G♭", camelot: "2B", rootMidi: 66 },
+        "7m":  { pos: 7,  mode: "m", namePt: "Ré♯ / Mi♭ menor", short: "D♯m/E♭m", camelot: "2A", rootMidi: 63 },
+        "8d":  { pos: 8,  mode: "d", namePt: "Ré♭ maior",      short: "D♭",  camelot: "3B",  rootMidi: 61 },
+        "8m":  { pos: 8,  mode: "m", namePt: "Si♭ menor",      short: "B♭m", camelot: "3A",  rootMidi: 58 },
+        "9d":  { pos: 9,  mode: "d", namePt: "Lá♭ maior",      short: "A♭",  camelot: "4B",  rootMidi: 68 },
+        "9m":  { pos: 9,  mode: "m", namePt: "Fá menor",       short: "Fm",  camelot: "4A",  rootMidi: 65 },
+        "10d": { pos: 10, mode: "d", namePt: "Mi♭ maior",      short: "E♭",  camelot: "5B",  rootMidi: 63 },
+        "10m": { pos: 10, mode: "m", namePt: "Dó menor",       short: "Cm",  camelot: "5A",  rootMidi: 60 },
+        "11d": { pos: 11, mode: "d", namePt: "Si♭ maior",      short: "B♭",  camelot: "6B",  rootMidi: 70 },
+        "11m": { pos: 11, mode: "m", namePt: "Sol menor",      short: "Gm",  camelot: "6A",  rootMidi: 67 },
+        "12d": { pos: 12, mode: "d", namePt: "Fá maior",       short: "F",   camelot: "7B",  rootMidi: 65 },
+        "12m": { pos: 12, mode: "m", namePt: "Ré menor",       short: "Dm",  camelot: "7A",  rootMidi: 62 }
+      };
+
+      // Official Traktor Pro MUSICAL_KEY VALUE (0..23) -> Open Key mapping
+      // 0..11 = Major (C, Db, D, Eb, E, F, F#, G, Ab, A, Bb, B)
+      // 12..23 = Minor (Cm, C#m, Dm, Ebm, Em, Fm, F#m, Gm, G#m, Am, Bbm, Bm)
+      const TRAKTOR_KEY_ID_TO_OPEN_KEY = {
+        0:  "1d",  // C
+        1:  "8d",  // Db
+        2:  "3d",  // D
+        3:  "10d", // Eb
+        4:  "5d",  // E
+        5:  "12d", // F
+        6:  "7d",  // F# / Gb
+        7:  "2d",  // G
+        8:  "9d",  // Ab
+        9:  "4d",  // A
+        10: "11d", // Bb
+        11: "6d",  // B
+        12: "10m", // Cm
+        13: "5m",  // C#m
+        14: "12m", // Dm
+        15: "7m",  // D#m / Ebm
+        16: "2m",  // Em
+        17: "9m",  // Fm
+        18: "4m",  // F#m
+        19: "11m", // Gm
+        20: "6m",  // G#m
+        21: "1m",  // Am
+        22: "8m",  // Bbm
+        23: "3m"   // Bm
+      };
+
+      // Fallback text parser for Open Key, Camelot, or Standard Musical Key strings
+      function normalizeKeyString(raw) {
+        if (raw === null || raw === undefined) return null;
+        const str = String(raw).trim();
+        if (!str) return null;
+
+        // 1. Direct Open Key (e.g., "1m", "12d", "8M")
+        const okMatch = str.match(/^(1[0-2]|[1-9])([dm])$/i);
+        if (okMatch) {
+          return `${okMatch[1]}${okMatch[2].toLowerCase()}`;
+        }
+
+        // 2. Camelot notation (e.g., "8A", "11B")
+        const camMatch = str.match(/^(1[0-2]|[1-9])([AB])$/i);
+        if (camMatch) {
+          const targetCam = `${camMatch[1]}${camMatch[2].toUpperCase()}`;
+          for (const [ok, data] of Object.entries(OPEN_KEY_DATA)) {
+            if (data.camelot === targetCam) return ok;
+          }
+        }
+
+        // 3. Standard musical key (e.g., "Am", "F#m", "Bb", "C", "G# min", "Db maj")
+        const cleaned = str
+          .replace(/major|maj/gi, "")
+          .replace(/minor|min/gi, "m")
+          .replace(/♯/g, "#")
+          .replace(/♭/g, "b")
+          .replace(/\s+/g, "");
+
+        const noteMap = {
+          "C": "1d", "B#": "1d",
+          "C#": "8d", "Db": "8d",
+          "D": "3d",
+          "D#": "10d", "Eb": "10d",
+          "E": "5d", "Fb": "5d",
+          "F": "12d", "E#": "12d",
+          "F#": "7d", "Gb": "7d",
+          "G": "2d",
+          "G#": "9d", "Ab": "9d",
+          "A": "4d",
+          "A#": "11d", "Bb": "11d",
+          "B": "6d", "Cb": "6d",
+          "Cm": "10m", "B#m": "10m",
+          "C#m": "5m", "Dbm": "5m",
+          "Dm": "12m",
+          "D#m": "7m", "Ebm": "7m",
+          "Em": "2m", "Fbm": "2m",
+          "Fm": "9m", "E#m": "9m",
+          "F#m": "4m", "Gbm": "4m",
+          "Gm": "11m",
+          "G#m": "6m", "Abm": "6m",
+          "Am": "1m",
+          "A#m": "8m", "Bbm": "8m",
+          "Bm": "3m", "Cbm": "3m"
+        };
+
+        return noteMap[cleaned] || null;
+      }
+
+      /* ======================================================================
+         2. HARMONIC ENGINE & PITCH/KEY LOCK MATH
+         ====================================================================== */
+      function wrapPos(p) {
+        return (((p - 1) % 12) + 12) % 12 + 1;
+      }
+
+      function shiftOpenKeyBySemitones(openKey, semitones) {
+        const info = OPEN_KEY_DATA[openKey];
+        if (!info || !semitones) return openKey;
+        // +1 semitone = +7 positions clockwise on the Circle of Fifths
+        const newPos = wrapPos(info.pos + semitones * 7);
+        return `${newPos}${info.mode}`;
+      }
+
+      function getCompatibilityMap(baseKey) {
+        const info = OPEN_KEY_DATA[baseKey];
+        if (!info) return { green: [], yellow: [], details: {} };
+
+        const p = info.pos;
+        const m = info.mode;
+        const oppMode = m === "m" ? "d" : "m";
+
+        const exact = `${p}${m}`;
+        const nextFifth = `${wrapPos(p + 1)}${m}`;
+        const prevFourth = `${wrapPos(p - 1)}${m}`;
+        const relative = `${p}${oppMode}`;
+
+        // Yellow zone: Energy Boost (+2 positions = +1 whole tone), Parallel (same tonic), Modal Dominant
+        const energyBoost = `${wrapPos(p + 2)}${m}`;
+        const parallel = m === "m" ? `${wrapPos(p + 3)}d` : `${wrapPos(p - 3)}m`;
+        const modalSwitch = m === "m" ? `${wrapPos(p + 1)}d` : `${wrapPos(p - 1)}m`;
+
+        const green = [exact, nextFifth, prevFourth, relative];
+        const yellow = [energyBoost, parallel, modalSwitch].filter(k => !green.includes(k));
+
+        const details = {
+          [exact]:       { zone: "green",  label: "Mesma Tonalidade", tag: "Consonância Direta" },
+          [nextFifth]:   { zone: "green",  label: "Vizinha +1 Quinta", tag: "Blend Suave (+1)" },
+          [prevFourth]:  { zone: "green",  label: "Vizinha -1 Quarta", tag: "Blend Suave (-1)" },
+          [relative]:    { zone: "green",  label: m === "m" ? "Relativa Maior" : "Relativa Menor", tag: "Mesmas 7 Notas" },
+          [energyBoost]: { zone: "yellow", label: "Energy Boost (+1 Tom)", tag: "Elevação (+2 Pos)" },
+          [parallel]:    { zone: "yellow", label: "Tonalidade Paralela", tag: "Mesma Tônica" },
+          [modalSwitch]: { zone: "yellow", label: m === "m" ? "Dominante Maior" : "Subdominante Menor", tag: "Contraste Modal" }
+        };
+
+        return {
+          exact,
+          nextFifth,
+          prevFourth,
+          relative,
+          energyBoost,
+          parallel,
+          modalSwitch,
+          plusOneSemitone: shiftOpenKeyBySemitones(baseKey, 1),
+          green,
+          yellow,
+          details
+        };
+      }
+
+      function evaluatePairRelation(keyA, keyB) {
+        if (!keyA || !keyB || !OPEN_KEY_DATA[keyA] || !OPEN_KEY_DATA[keyB]) {
+          return { zone: "red", label: "Tonalidade Desconhecida", tag: "Verificar Manualmente" };
+        }
+        const map = getCompatibilityMap(keyA);
+        if (map.details[keyB]) {
+          return map.details[keyB];
+        }
+        return { zone: "red", label: "Salto Harmônico Distante", tag: "Choque Tonal" };
+      }
+
+      function calculateAcousticState(track, targetBpm, keyLockOn) {
+        const origBpm = track.bpm || targetBpm;
+        const deltaPct = ((targetBpm - origBpm) / origBpm) * 100;
+        const exactSemitones = 12 * Math.log2(targetBpm / origBpm);
+        const roundedSemitones = Math.round(exactSemitones);
+
+        let effectiveKey = track.openKey;
+        let acousticWarning = null;
+
+        if (keyLockOn) {
+          if (Math.abs(deltaPct) > 4.0) {
+            acousticWarning = `Δ${deltaPct > 0 ? "+" : ""}${deltaPct.toFixed(1)}% (>4%): risco de transient smearing / artefatos vocais no élastique.`;
+          }
+        } else {
+          if (track.openKey && roundedSemitones !== 0) {
+            effectiveKey = shiftOpenKeyBySemitones(track.openKey, roundedSemitones);
+          }
+          if (Math.abs(exactSemitones) >= 0.35 && roundedSemitones === 0) {
+            acousticWarning = `Pitch deslocado ${exactSemitones > 0 ? "+" : ""}${exactSemitones.toFixed(2)} st (desafinação microtonal sem Key Lock).`;
+          }
+        }
+
+        return {
+          deltaPct,
+          exactSemitones,
+          roundedSemitones,
+          effectiveKey,
+          keyShifted: effectiveKey !== track.openKey,
+          acousticWarning
+        };
+      }
+
+      /* ======================================================================
+         3. APPLICATION STATE
+         ====================================================================== */
+      const state = {
+        selectedKey: "1m",
+        targetBpm: 138,
+        keyLock: true,
+        tracks: [],
+        playlists: [], // { name, trackKeys: Set }
+        setlist: [],   // array of { uid, trackId, customNote }
+        filters: {
+          search: "",
+          playlist: "__ALL__",
+          compat: "ALL",
+          sort: "COMPAT"
+        },
+        sourceName: ""
+      };
+
+      /* ======================================================================
+         4. WEB AUDIO API CHORD SYNTHESIZER (100% Offline)
+         ====================================================================== */
+      let audioCtx = null;
+
+      function playTriadForOpenKey(openKey) {
+        const info = OPEN_KEY_DATA[openKey];
+        if (!info) return;
+
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+
+          const now = audioCtx.currentTime;
+          const root = info.rootMidi;
+          // Major triad: [0, 4, 7] | Minor triad: [0, 3, 7] + octave bass [-12]
+          const intervals = info.mode === "d" ? [-12, 0, 4, 7] : [-12, 0, 3, 7];
+
+          intervals.forEach((interval, idx) => {
+            const midi = root + interval;
+            const freq = 440 * Math.pow(2, (midi - 69) / 12);
+
+            const osc = audioCtx.createOscillator();
+            const filter = audioCtx.createBiquadFilter();
+            const gain = audioCtx.createGain();
+
+            osc.type = idx === 0 ? "triangle" : "sawtooth";
+            osc.frequency.setValueAtTime(freq, now);
+
+            filter.type = "lowpass";
+            filter.frequency.setValueAtTime(idx === 0 ? 420 : 1450, now);
+            filter.frequency.exponentialRampToValueAtTime(650, now + 1.3);
+
+            const peakGain = idx === 0 ? 0.14 : 0.065;
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(peakGain, now + 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.45);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(now);
+            osc.stop(now + 1.5);
+          });
+
+          showToast(`🔊 Tocando tríade de ${openKey} — ${info.namePt} (${info.short})`);
+        } catch (err) {
+          showToast("Não foi possível iniciar o áudio no navegador.");
+        }
+      }
+
+      /* ======================================================================
+         5. SVG INTERACTIVE OPEN KEY WHEEL RENDERER
+         ====================================================================== */
+      function polarToCartesian(cx, cy, r, angleDeg) {
+        const rad = ((angleDeg - 90) * Math.PI) / 180.0;
+        return {
+          x: cx + r * Math.cos(rad),
+          y: cy + r * Math.sin(rad)
+        };
+      }
+
+      function describeArcWedge(cx, cy, rInner, rOuter, startAngle, endAngle) {
+        const p1 = polarToCartesian(cx, cy, rOuter, startAngle);
+        const p2 = polarToCartesian(cx, cy, rOuter, endAngle);
+        const p3 = polarToCartesian(cx, cy, rInner, endAngle);
+        const p4 = polarToCartesian(cx, cy, rInner, startAngle);
+
+        return [
+          `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
+          `A ${rOuter} ${rOuter} 0 0 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
+          `L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)}`,
+          `A ${rInner} ${rInner} 0 0 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)}`,
+          "Z"
+        ].join(" ");
+      }
+
+      function renderWheel() {
+        const svg = document.getElementById("openKeySvg");
+        const cx = 160;
+        const cy = 160;
+        const rCenter = 44;
+        const rMid = 98;
+        const rOuter = 150;
+
+        const compat = getCompatibilityMap(state.selectedKey);
+        let html = "";
+
+        for (let pos = 1; pos <= 12; pos++) {
+          // Position 1 centered at 12 o'clock (-15° to +15°)
+          const startAngle = (pos - 1) * 30 - 15;
+          const endAngle = startAngle + 30;
+          const midAngle = startAngle + 15;
+          const baseColor = POSITION_COLORS[pos];
+
+          ["d", "m"].forEach(mode => {
+            const keyCode = `${pos}${mode}`;
+            const rIn = mode === "d" ? rMid : rCenter;
+            const rOut = mode === "d" ? rOuter : rMid;
+            const pathD = describeArcWedge(cx, cy, rIn, rOut, startAngle, endAngle);
+
+            const labelRadius = (rIn + rOut) / 2;
+            const labelPos = polarToCartesian(cx, cy, labelRadius, midAngle);
+
+            const isSelected = keyCode === state.selectedKey;
+            const isGreen = compat.green.includes(keyCode);
+            const isYellow = compat.yellow.includes(keyCode);
+
+            let opacity = 0.28;
+            let strokeColor = "#121316";
+            let strokeWidth = 1.6;
+
+            if (isSelected) {
+              opacity = 1;
+              strokeColor = "#ffffff";
+              strokeWidth = 3.2;
+            } else if (isGreen) {
+              opacity = 0.94;
+              strokeColor = "#10b981";
+              strokeWidth = 2.2;
+            } else if (isYellow) {
+              opacity = 0.78;
+              strokeColor = "#f59e0b";
+              strokeWidth = 1.8;
+            }
+
+            html += `
+              <g class="wheel-sector" data-key="${keyCode}" style="opacity:${opacity};">
+                <path d="${pathD}" fill="${baseColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />
+                <text x="${labelPos.x.toFixed(1)}" y="${labelPos.y.toFixed(1)}"
+                      class="wheel-label" font-size="${mode === "d" ? "13.5" : "12"}">
+                  ${keyCode}
+                </text>
+              </g>
+            `;
+          });
+        }
+
+        // Center Hub
+        const selInfo = OPEN_KEY_DATA[state.selectedKey];
+        html += `
+          <circle cx="${cx}" cy="${cy}" r="${rCenter - 2}" fill="#14161a" stroke="#2b2e36" stroke-width="2" />
+          <text x="${cx}" y="${cy - 6}" text-anchor="middle" fill="#f1f5f9" font-family="var(--font-mono)" font-weight="800" font-size="14">${state.selectedKey}</text>
+          <text x="${cx}" y="${cy + 10}" text-anchor="middle" fill="#94a3b8" font-family="var(--font-mono)" font-size="10">${selInfo ? selInfo.short : ""}</text>
+        `;
+
+        svg.innerHTML = html;
+
+        // Bind sector clicks
+        svg.querySelectorAll(".wheel-sector").forEach(el => {
+          el.addEventListener("click", () => {
+            selectOpenKey(el.getAttribute("data-key"));
+          });
+        });
+
+        updateKeyReferencePanel();
+      }
+
+      function selectOpenKey(keyCode) {
+        if (!OPEN_KEY_DATA[keyCode]) return;
+        state.selectedKey = keyCode;
+        renderWheel();
+        renderLibraryTable();
+      }
+
+      function updateKeyReferencePanel() {
+        const k = state.selectedKey;
+        const info = OPEN_KEY_DATA[k];
+        const compat = getCompatibilityMap(k);
+        if (!info) return;
+
+        document.getElementById("lblChordKey").textContent = k;
+        document.getElementById("optExactKey").textContent = k;
+
+        const pill = document.getElementById("refKeyPill");
+        pill.textContent = k;
+        pill.style.backgroundColor = POSITION_COLORS[info.pos];
+
+        document.getElementById("refMusicalName").textContent = `${info.namePt} (${info.short})`;
+        document.getElementById("refCamelotAlias").textContent =
+          `Camelot: ${info.camelot} • ${info.mode === "d" ? "Anel Externo (Maior)" : "Anel Interno (Menor)"}`;
+
+        const prevInfo = OPEN_KEY_DATA[compat.prevFourth];
+        const nextInfo = OPEN_KEY_DATA[compat.nextFifth];
+        const relInfo = OPEN_KEY_DATA[compat.relative];
+        const boostInfo = OPEN_KEY_DATA[compat.energyBoost];
+        const semiInfo = OPEN_KEY_DATA[compat.plusOneSemitone];
+
+        document.getElementById("refNeighbors").textContent =
+          `${compat.prevFourth} (${prevInfo.short}) • ${compat.nextFifth} (${nextInfo.short})`;
+        document.getElementById("refRelative").textContent =
+          `${compat.relative} (${relInfo.namePt})`;
+        document.getElementById("refBoost").textContent =
+          `${compat.energyBoost} (${boostInfo.namePt})`;
+        document.getElementById("refSemitone").textContent =
+          `${compat.plusOneSemitone} (${semiInfo.namePt})`;
+      }
+
+      /* ======================================================================
+         6. NATIVE TRAKTOR PRO 4 COLLECTION.NML PARSER (DOMParser)
+         ====================================================================== */
+      const CUE_TYPE_LABELS = {
+        0: "Cue",
+        1: "Fade-In",
+        2: "Fade-Out",
+        3: "Load",
+        4: "Grid",
+        5: "Loop"
+      };
+
+      function buildTraktorFilePath(locNode) {
+        if (!locNode) return "";
+        const volume = locNode.getAttribute("VOLUME") || "";
+        // Traktor uses "/:" as directory separator in collection.nml
+        const rawDir = locNode.getAttribute("DIR") || "";
+        const file = locNode.getAttribute("FILE") || "";
+        const cleanDir = rawDir.replace(/\/:/g, "/");
+
+        if (/^[A-Za-z]:$/.test(volume)) {
+          // Windows drive letter (e.g., C:)
+          return `${volume}${cleanDir}${file}`.replace(/\//g, "\\");
+        }
+        // macOS / POSIX volume
+        return `${cleanDir}${file}`;
+      }
+
+      function buildTraktorLocationKey(locNode) {
+        if (!locNode) return "";
+        return `${locNode.getAttribute("VOLUME") || ""}${locNode.getAttribute("DIR") || ""}${locNode.getAttribute("FILE") || ""}`;
+      }
+
+      function parseCollectionNML(xmlText, fileName) {
+        const parser = new DOMParser();
+        const xmlDoc = parser.parseFromString(xmlText, "application/xml");
+
+        const parseError = xmlDoc.querySelector("parsererror");
+        if (parseError) {
+          throw new Error("O arquivo não é um XML/NML válido do Traktor.");
+        }
+
+        const entryNodes = xmlDoc.querySelectorAll("COLLECTION > ENTRY");
+        if (!entryNodes.length) {
+          throw new Error("Nenhuma faixa (<ENTRY>) encontrada dentro de <COLLECTION>.");
+        }
+
+        const parsedTracks = [];
+        const locationMap = new Map();
+
+        entryNodes.forEach((entry, index) => {
+          const title = entry.getAttribute("TITLE") || "Sem Título";
+          const artist = entry.getAttribute("ARTIST") || "Artista Desconhecido";
+
+          const locNode = entry.querySelector("LOCATION");
+          const fullPath = buildTraktorFilePath(locNode);
+          const locKey = buildTraktorLocationKey(locNode);
+          const isStem = /\.stem\.(m4a|mp4)$/i.test(fullPath);
+
+          const tempoNode = entry.querySelector("TEMPO");
+          const bpm = tempoNode ? parseFloat(tempoNode.getAttribute("BPM")) || 0 : 0;
+
+          const infoNode = entry.querySelector("INFO");
+          const comment = infoNode ? (infoNode.getAttribute("COMMENT") || "") : "";
+          const genre = infoNode ? (infoNode.getAttribute("GENRE") || "") : "";
+          const label = infoNode ? (infoNode.getAttribute("LABEL") || "") : "";
+          const playtime = infoNode ? (parseInt(infoNode.getAttribute("PLAYTIME"), 10) || 0) : 0;
+          const ratingRaw = infoNode ? (parseInt(infoNode.getAttribute("RATING"), 10) || 0) : 0;
+          // Traktor stores rating in 0..255 (51 per star)
+          const stars = Math.round(ratingRaw / 51);
+          const infoKeyText = infoNode ? (infoNode.getAttribute("KEY") || "") : "";
+
+          // Key detection: MUSICAL_KEY VALUE (0..23) -> fallback INFO KEY -> fallback COMMENT
+          const keyNode = entry.querySelector("MUSICAL_KEY");
+          let openKey = null;
+          if (keyNode && keyNode.hasAttribute("VALUE")) {
+            const val = parseInt(keyNode.getAttribute("VALUE"), 10);
+            if (!isNaN(val) && TRAKTOR_KEY_ID_TO_OPEN_KEY[val]) {
+              openKey = TRAKTOR_KEY_ID_TO_OPEN_KEY[val];
+            }
+          }
+          if (!openKey && infoKeyText) {
+            openKey = normalizeKeyString(infoKeyText);
+          }
+          if (!openKey && comment) {
+            const commentKeyMatch = comment.match(/(?:KEY[:\s]*)?(1[0-2]|[1-9])[dmAB]\b/i);
+            if (commentKeyMatch) {
+              openKey = normalizeKeyString(commentKeyMatch[0].replace(/KEY[:\s]*/i, ""));
+            }
+          }
+
+          // Extract Cue Points (<CUE_V2>)
+          const cueNodes = entry.querySelectorAll("CUE_V2");
+          const cues = [];
+          cueNodes.forEach(c => {
+            const cName = c.getAttribute("NAME") || "Cue";
+            const startMs = parseFloat(c.getAttribute("START")) || 0;
+            const cType = parseInt(c.getAttribute("TYPE"), 10) || 0;
+            const hotcue = parseInt(c.getAttribute("HOTCUE"), 10);
+            const beatPos = bpm > 0 ? Math.round((startMs / 1000) * (bpm / 60)) : 0;
+            const barPos = Math.floor(beatPos / 4) + 1;
+
+            cues.push({
+              name: cName,
+              startMs,
+              typeLabel: CUE_TYPE_LABELS[cType] || "Cue",
+              hotcue: hotcue >= 0 ? hotcue + 1 : null,
+              beat: beatPos,
+              bar: barPos
+            });
+          });
+          cues.sort((a, b) => a.startMs - b.startMs);
+
+          const trackObj = {
+            id: `trk_${index}_${Date.now()}`,
+            title,
+            artist,
+            bpm: Number(bpm.toFixed(2)),
+            openKey,
+            genre,
+            label,
+            comment,
+            playtime,
+            stars,
+            isStem,
+            fullPath,
+            locKey,
+            cues
+          };
+
+          parsedTracks.push(trackObj);
+          if (locKey) {
+            locationMap.set(locKey, trackObj.id);
+          }
+        });
+
+        // Parse Playlists / Folders (<PLAYLISTS>)
+        const parsedPlaylists = [];
+        const playlistNodes = xmlDoc.querySelectorAll("PLAYLISTS NODE[TYPE='PLAYLIST']");
+        playlistNodes.forEach(node => {
+          const pName = node.getAttribute("NAME");
+          if (!pName || pName === "_LOOPS" || pName === "_RECORDINGS") return;
+
+          const entries = node.querySelectorAll("PLAYLIST > ENTRY > PRIMARYKEY");
+          const trackIds = new Set();
+          entries.forEach(pk => {
+            const keyAttr = pk.getAttribute("KEY") || "";
+            if (locationMap.has(keyAttr)) {
+              trackIds.add(locationMap.get(keyAttr));
+            }
+          });
+
+          if (trackIds.size > 0) {
+            parsedPlaylists.push({
+              name: pName,
+              trackIds
+            });
+          }
+        });
+
+        state.tracks = parsedTracks;
+        state.playlists = parsedPlaylists;
+        state.sourceName = fileName;
+
+        // Auto-select median BPM as Target BPM
+        const validBpms = parsedTracks.map(t => t.bpm).filter(b => b > 60 && b < 220).sort((a, b) => a - b);
+        if (validBpms.length) {
+          state.targetBpm = Math.round(validBpms[Math.floor(validBpms.length / 2)]);
+          document.getElementById("targetBpmInput").value = state.targetBpm;
+        }
+
+        updatePlaylistDropdown();
+        renderLibraryTable();
+        document.getElementById("librarySourceLabel").textContent = `NML: ${fileName}`;
+        showToast(`✅ ${parsedTracks.length} faixas e ${parsedPlaylists.length} playlists importadas do Traktor!`);
+      }
+
+      /* ======================================================================
+         7. DEMO LIBRARY (16 Realistic Electronic Tracks with Cues & Stems)
+         ====================================================================== */
+      function loadDemoLibrary() {
+        const demoTracks = [
+          {
+            id: "demo_1", title: "Subconscious Architecture", artist: "Sensient",
+            bpm: 136.0, openKey: "1m", genre: "Zenonesque", label: "Zenon Records",
+            comment: "KEY:1m | E:3 | Groove hipnótico, intro percussiva limpa", playtime: 462, stars: 5, isStem: true,
+            fullPath: "C:\\Music\\Zenon\\Sensient - Subconscious Architecture.stem.m4a",
+            cues: [{ name: "Intro Perc", typeLabel: "Cue", hotcue: 1, beat: 1, bar: 1 }, { name: "Bassline", typeLabel: "Cue", hotcue: 2, beat: 65, bar: 17 }, { name: "Outro", typeLabel: "Fade-Out", hotcue: 3, beat: 385, bar: 97 }]
+          },
+          {
+            id: "demo_2", title: "Hypnotic Gravity", artist: "Kliment",
+            bpm: 137.0, openKey: "1m", genre: "Dark Prog", label: "Zenon Records",
+            comment: "KEY:1m | E:4 | Mesmo tom de Sensient, baixo rolling", playtime: 438, stars: 5, isStem: false,
+            fullPath: "C:\\Music\\Zenon\\Kliment - Hypnotic Gravity.wav",
+            cues: [{ name: "Intro", typeLabel: "Cue", hotcue: 1, beat: 1, bar: 1 }, { name: "Break Atmos", typeLabel: "Cue", hotcue: 2, beat: 193, bar: 49 }]
+          },
+          {
+            id: "demo_3", title: "Mycelium Network", artist: "Hypogeo",
+            bpm: 138.0, openKey: "12m", genre: "Dark Prog", label: "Zenon Records",
+            comment: "KEY:12m | E:4 | Vizinha -1 quinta (1m -> 12m)", playtime: 485, stars: 5, isStem: true,
+            fullPath: "C:\\Music\\Zenon\\Hypogeo - Mycelium Network.stem.m4a",
+            cues: [{ name: "IntroFX", typeLabel: "Cue", hotcue: 1, beat: 1, bar: 1 }, { name: "Drop 1", typeLabel: "Cue", hotcue: 2, beat: 129, bar: 33 }]
+          },
+          {
+            id: "demo_4", title: "Solaris Dawn", artist: "Captain Hook",
+            bpm: 138.0, openKey: "1d", genre: "Progressive Psy", label: "Iboga Records",
+            comment: "KEY:1d | E:4 | Relativa maior de 1m, abertura melódica", playtime: 510, stars: 4, isStem: false,
+            fullPath: "C:\\Music\\PsyProg\\Captain Hook - Solaris Dawn.flac",
+            cues: [{ name: "Kick Intro", typeLabel: "Cue", hotcue: 1, beat: 1, bar: 1 }, { name: "Vocal Mantra", typeLabel: "Cue", hotcue: 2, beat: 161, bar: 41 }]
+          },
+          {
+            id: "demo_5", title: "Quantum Entanglement", artist: "Ace Ventura & Astrix",
+            bpm: 138.0, openKey: "2m", genre: "Psytrance", label: "HOMmega",
+            comment: "KEY:2m | E:5 | Vizinha +1 quinta (1m -> 2m)", playtime: 495, stars: 5, isStem: false,
+            fullPath: "C:\\Music\\Psytrance\\Ace Ventura & Astrix - Quantum Entanglement.wav",
+            cues: [{ name: "Intro", typeLabel: "Cue", hotcue: 1, beat: 1, bar: 1 }, { name: "Main Riff", typeLabel: "Cue", hotcue: 2, beat: 257, bar: 65 }]
+          },
+          {
+            id: "demo_6", title: "Fractal Bloom", artist: "Liquid Soul",
+            bpm: 138.0, openKey: "3m", genre: "Progressive Psy", label: "Iboga Records",
+            comment: "KEY:3m | E:5 | Energy Boost (+2 posições de 1m)", playtime: 444, stars: 4, isStem: true,
+            fullPath: "C:\\Music\\PsyProg\\Liquid Soul - Fractal Bloom.stem.m4a",
+            cues: [{ name: "Perc Start", typeLabel: "Cue", hotcue: 1, beat: 1, bar: 1 }, { name: "Outro", typeLabel: "Fade-Out", hotcue: 4, beat: 449, bar: 113 }]
+          },
+          {
+            id: "demo_7", title: "Obsidian Ritual", artist: "Grouch",
+            bpm: 135.0, openKey: "11m", genre: "Zenonesque", label: "Zenon Records",
+            comment: "KEY:11m | E:3 | Groove quebrado, excelente ponte", playtime: 420, stars: 4, isStem: false,
+            fullPath: "C:\\Music\\Zenon\\Grouch - Obsidian Ritual.wav",
+            cues: [{ name: "Intro", typeLabel: "Cue", hotcue: 1, beat: 1, bar: 1 }]
+          },
+          {
+            id: "demo_8", title: "Deep Horizon", artist: "Boris Brejcha",
+            bpm: 126.0, openKey: "8m", genre: "High-Tech Minimal", label: "Fckng Serious",
+            comment: "KEY:8m | E:4 | Baixo melódico marcante", playtime: 412, stars: 5, isStem: true,
+            fullPath: "C:\\Music\\Minimal\\Boris Brejcha - Deep Horizon.stem.m4a",
+            cues: [{ name: "Intro Beat", typeLabel: "Cue", hotcue: 1, beat: 1, bar: 1 }, { name: "Lead Synth", typeLabel: "Cue", hotcue: 2, beat: 97, bar: 25 }]
+          },
+          {
+            id: "demo_9", title: "Nocturnal Pulse", artist: "Stephan Bodzin",
+            bpm: 125.0, openKey: "8d", genre: "Melodic Techno", label: "Herzblut",
+            comment: "KEY:8d | E:4 | Relativa maior de 8m", playtime: 455, stars: 5, isStem: false,
+            fullPath: "C:\\Music\\Melodic\\Stephan Bodzin - Nocturnal Pulse.flac",
+            cues: [{ name: "Intro", typeLabel: "Cue", hotcue: 1, beat: 1, bar: 1 }]
+          },
+          {
+            id: "demo_10", title: "Astral Geometry", artist: "Tristan",
+            bpm: 142.0, openKey: "4m", genre: "Full-On Psytrance", label: "Nano Records",
+            comment: "KEY:4m | E:5 | Pico de pista, lead ácido", playtime: 470, stars: 5, isStem: false,
+            fullPath: "C:\\Music\\FullOn\\Tristan - Astral Geometry.wav",
+            cues: [{ name: "Intro", typeLabel: "Cue", hotcue: 1, beat: 1, bar: 1 }, { name: "Acid Peak", typeLabel: "Cue", hotcue: 3, beat: 289, bar: 73 }]
+          },
+          {
+            id: "demo_11", title: "Chromatic Shift", artist: "D-Nox & Beckers",
+            bpm: 127.0, openKey: "9m", genre: "Progressive House", label: "Sprout",
+            comment: "KEY:9m | E:3 | Vizinha de 8m, transição longa", playtime: 430, stars: 4, isStem: false,
+            fullPath: "C:\\Music\\ProgHouse\\D-Nox & Beckers - Chromatic Shift.wav",
+            cues: [{ name: "Intro", typeLabel: "Cue", hotcue: 1, beat: 1, bar: 1 }]
+          },
+          {
+            id: "demo_12", title: "Parallel Dimensions", artist: "Symbolic",
+            bpm: 138.0, openKey: "4d", genre: "Progressive Psy", label: "Sacred Technology",
+            comment: "KEY:4d | E:4 | Paralela maior de 1m (Lá menor -> Lá maior)", playtime: 468, stars: 4, isStem: true,
+            fullPath: "C:\\Music\\PsyProg\\Symbolic - Parallel Dimensions.stem.m4a",
+            cues: [{ name: "Break Pad", typeLabel: "Cue", hotcue: 2, beat: 129, bar: 33 }]
+          }
+        ];
+
+        state.tracks = demoTracks;
+        state.playlists = [
+          { name: "Zenonesque & Dark Prog (135–138 BPM)", trackIds: new Set(["demo_1", "demo_2", "demo_3", "demo_7"]) },
+          { name: "Progressive & Full-On (138–142 BPM)", trackIds: new Set(["demo_4", "demo_5", "demo_6", "demo_10", "demo_12"]) },
+          { name: "Minimal & Melodic (125–127 BPM)", trackIds: new Set(["demo_8", "demo_9", "demo_11"]) }
+        ];
+        state.sourceName = "Biblioteca Demo (12 Faixas)";
+        state.targetBpm = 138;
+        document.getElementById("targetBpmInput").value = 138;
+
+        updatePlaylistDropdown();
+        selectOpenKey("1m");
+        document.getElementById("librarySourceLabel").textContent = "Demo Carregada (12 faixas)";
+        showToast("⚡ Biblioteca Demo carregada! Clique nas tonalidades da roda ou adicione faixas ao Set.");
+      }
+
+      /* ======================================================================
+         8. LIBRARY FILTERING, SORTING & RENDERING
+         ====================================================================== */
+      function updatePlaylistDropdown() {
+        const sel = document.getElementById("playlistFilter");
+        sel.innerHTML = `<option value="__ALL__">📁 Todas as Playlists (${state.tracks.length})</option>`;
+        state.playlists.forEach((pl, idx) => {
+          const opt = document.createElement("option");
+          opt.value = String(idx);
+          opt.textContent = `📂 ${pl.name} (${pl.trackIds.size})`;
+          sel.appendChild(opt);
+        });
+      }
+
+      function renderLibraryTable() {
+        const tbody = document.getElementById("libraryTableBody");
+        const compatMap = getCompatibilityMap(state.selectedKey);
+
+        // Compute acoustic state for each track
+        const enriched = state.tracks.map(track => {
+          const acoustic = calculateAcousticState(track, state.targetBpm, state.keyLock);
+          const effKey = acoustic.effectiveKey;
+          const rel = effKey ? evaluatePairRelation(state.selectedKey, effKey) : { zone: "red", label: "Sem Key", tag: "—" };
+          return { track, acoustic, rel };
+        });
+
+        // Apply filters
+        const q = state.filters.search.toLowerCase().trim();
+        const plIdx = state.filters.playlist;
+        const cFilter = state.filters.compat;
+
+        let filtered = enriched.filter(({ track, acoustic, rel }) => {
+          if (plIdx !== "__ALL__") {
+            const pl = state.playlists[parseInt(plIdx, 10)];
+            if (pl && !pl.trackIds.has(track.id)) return false;
+          }
+
+          if (cFilter === "COMPAT_ALL" && rel.zone === "red") return false;
+          if (cFilter === "COMPAT_GREEN" && rel.zone !== "green") return false;
+          if (cFilter === "EXACT_KEY" && acoustic.effectiveKey !== state.selectedKey) return false;
+
+          if (q) {
+            const hay = `${track.title} ${track.artist} ${track.genre} ${track.label} ${track.comment} ${acoustic.effectiveKey || ""}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        // Sort
+        const zoneWeight = { green: 1, yellow: 2, red: 3 };
+        filtered.sort((a, b) => {
+          switch (state.filters.sort) {
+            case "COMPAT":
+              if (zoneWeight[a.rel.zone] !== zoneWeight[b.rel.zone]) {
+                return zoneWeight[a.rel.zone] - zoneWeight[b.rel.zone];
+              }
+              return Math.abs(a.acoustic.deltaPct) - Math.abs(b.acoustic.deltaPct);
+            case "BPM_ASC":
+              return a.track.bpm - b.track.bpm;
+            case "BPM_DESC":
+              return b.track.bpm - a.track.bpm;
+            case "KEY_ASC": {
+              const pa = a.acoustic.effectiveKey ? OPEN_KEY_DATA[a.acoustic.effectiveKey].pos : 99;
+              const pb = b.acoustic.effectiveKey ? OPEN_KEY_DATA[b.acoustic.effectiveKey].pos : 99;
+              return pa - pb;
+            }
+            case "ENERGY_DESC":
+              return b.track.stars - a.track.stars;
+            case "ARTIST_ASC":
+              return a.track.artist.localeCompare(b.track.artist);
+            default:
+              return 0;
+          }
+        });
+
+        document.getElementById("trackCountBadge").textContent = `${filtered.length} / ${state.tracks.length} faixas`;
+
+        if (!filtered.length) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="4" class="empty-state">
+                Nenhuma faixa encontrada para os filtros atuais. Tente alterar a tonalidade na roda ou limpar a busca.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = filtered.map(({ track, acoustic, rel }) => {
+          const effKey = acoustic.effectiveKey;
+          const kInfo = effKey ? OPEN_KEY_DATA[effKey] : null;
+          const chipColor = kInfo ? POSITION_COLORS[kInfo.pos] : "#475569";
+
+          const cueSummary = track.cues.length
+            ? `<span class="badge badge-cue" title="${track.cues.map(c => `${c.name} (Compasso ${c.bar})`).join(" | ")}">🎯 ${track.cues.length} Cues</span>`
+            : "";
+
+          const stemBadge = track.isStem ? `<span class="badge badge-stem">STEMS</span>` : "";
+          const starsBadge = track.stars > 0 ? `<span class="badge">${"★".repeat(track.stars)}</span>` : "";
+          const genreBadge = track.genre ? `<span class="badge">${escapeHtml(track.genre)}</span>` : "";
+
+          const relBadgeClass = rel.zone === "green" ? "badge-green" : rel.zone === "yellow" ? "badge-warn" : "badge-red";
+          const deltaSign = acoustic.deltaPct > 0 ? "+" : "";
+          const deltaColor = Math.abs(acoustic.deltaPct) > 4 ? "var(--accent-amber)" : "var(--text-secondary)";
+
+          return `
+            <tr class="compat-${rel.zone}">
+              <td>
+                <span class="track-title">${escapeHtml(track.title)}</span>
+                <span class="track-artist">${escapeHtml(track.artist)}</span>
+                <div class="badge-row">
+                  ${stemBadge}
+                  ${cueSummary}
+                  ${starsBadge}
+                  ${genreBadge}
+                </div>
+                ${acoustic.acousticWarning ? `<div style="color:var(--accent-amber); font-size:10.5px; margin-top:4px;">⚠️ ${acoustic.acousticWarning}</div>` : ""}
+              </td>
+
+              <td>
+                ${effKey ? `
+                  <span class="key-chip" style="background:${chipColor};" data-select-key="${effKey}" title="Clique para centralizar ${effKey} na roda">
+                    ${effKey}
+                  </span>
+                  <div class="mono" style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">
+                    ${kInfo.short} • ${kInfo.camelot}
+                  </div>
+                  ${acoustic.keyShifted ? `<div class="mono" style="font-size:10px; color:var(--accent-amber);">Orig: ${track.openKey} (${acoustic.roundedSemitones > 0 ? "+" : ""}${acoustic.roundedSemitones}st)</div>` : ""}
+                ` : `<span class="badge">Sem Key</span>`}
+                <div style="margin-top:3px;">
+                  <span class="badge ${relBadgeClass}">${rel.tag}</span>
+                </div>
+              </td>
+
+              <td class="mono">
+                <div style="font-weight:700; font-size:12.5px;">${track.bpm ? track.bpm.toFixed(1) : "—"}</div>
+                ${track.bpm ? `<div style="font-size:10.5px; color:${deltaColor};">${deltaSign}${acoustic.deltaPct.toFixed(1)}%</div>` : ""}
+              </td>
+
+              <td style="text-align:right; white-space:nowrap;">
+                ${effKey ? `<button class="btn-sm btn-icon" data-audition-key="${effKey}" title="Ouvir acorde de ${effKey}">🔊</button>` : ""}
+                <button class="btn-sm btn-primary" data-add-track="${track.id}" title="Adicionar ao Setlist">+ Set</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        // Attach event listeners inside table
+        tbody.querySelectorAll("[data-select-key]").forEach(el => {
+          el.addEventListener("click", () => selectOpenKey(el.getAttribute("data-select-key")));
+        });
+        tbody.querySelectorAll("[data-audition-key]").forEach(el => {
+          el.addEventListener("click", () => playTriadForOpenKey(el.getAttribute("data-audition-key")));
+        });
+        tbody.querySelectorAll("[data-add-track]").forEach(el => {
+          el.addEventListener("click", () => addTrackToSetlist(el.getAttribute("data-add-track")));
+        });
+      }
+
+      /* ======================================================================
+         9. SETLIST BUILDER & TRANSITION DIAGNOSTICS ENGINE
+         ====================================================================== */
+      function addTrackToSetlist(trackId) {
+        const track = state.tracks.find(t => t.id === trackId);
+        if (!track) return;
+
+        state.setlist.push({
+          uid: `set_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          trackId: track.id,
+          customNote: ""
+        });
+
+        // Automatically focus the wheel on the newly added track's effective key
+        const acoustic = calculateAcousticState(track, state.targetBpm, state.keyLock);
+        if (acoustic.effectiveKey) {
+          selectOpenKey(acoustic.effectiveKey);
+        }
+
+        renderSetlist();
+        showToast(`➕ "${track.title}" adicionada ao set!`);
+      }
+
+      function generateTransitionDiagnostics(itemA, itemB) {
+        const trackA = state.tracks.find(t => t.id === itemA.trackId);
+        const trackB = state.tracks.find(t => t.id === itemB.trackId);
+        if (!trackA || !trackB) return null;
+
+        const acA = calculateAcousticState(trackA, state.targetBpm, state.keyLock);
+        const acB = calculateAcousticState(trackB, state.targetBpm, state.keyLock);
+
+        const keyA = acA.effectiveKey;
+        const keyB = acB.effectiveKey;
+        const rel = evaluatePairRelation(keyA, keyB);
+
+        const bpmDiff = trackB.bpm && trackA.bpm ? Math.abs(trackB.bpm - trackA.bpm) : 0;
+        const tips = [];
+
+        // Harmonic & Arrangement Advice
+        if (rel.zone === "green") {
+          if (keyA === keyB) {
+            tips.push("Mesma tonalidade: atenção redobrada à soma de fase (+6 dB) nos subgraves (40–100 Hz). Corte o EQ Low de B na entrada e inverta em uma virada de 16 ou 32 compassos.");
+          } else {
+            tips.push(`${rel.label} (${keyA} → ${keyB}): blend longo favorecido. Alinhe frases de 16 compassos e evite sobrepor dois vocais ou riffs principais.`);
+          }
+        } else if (rel.zone === "yellow") {
+          tips.push(`${rel.label} (${keyA} → ${keyB}): ótimo impacto se reforçado pela estrutura. Prefira blend curto (8 compassos) ou entre após um breakdown.`);
+        } else {
+          tips.push(`Salto distante (${keyA || "?"} → ${keyB || "?"}): evite sobreposição melódica longa. Use corte limpo no início da frase, troca em break ou mantenha apenas bateria.`);
+        }
+
+        // Stem-specific advice
+        if (trackA.isStem || trackB.isStem) {
+          tips.push("Stems disponíveis (.stem.m4a): mute o stem Bass de uma das faixas para manter ambos os kicks sem choque subgrave.");
+        }
+
+        // Cue point integration
+        const outCueA = trackA.cues.find(c => /out|saída|fade/i.test(c.name) || c.typeLabel === "Fade-Out");
+        const inCueB = trackB.cues.find(c => /in|intro|perc/i.test(c.name) || c.bar <= 17);
+        if (outCueA || inCueB) {
+          const cueParts = [];
+          if (outCueA) cueParts.push(`Saída A: "${outCueA.name}" (Comp. ${outCueA.bar})`);
+          if (inCueB) cueParts.push(`Entrada B: "${inCueB.name}" (Comp. ${inCueB.bar})`);
+          tips.push(`Cues mapeados → ${cueParts.join(" | ")}.`);
+        }
+
+        // BPM jump alert
+        if (bpmDiff > 5) {
+          tips.push(`Salto de ${bpmDiff.toFixed(1)} BPM entre faixas: considere transição em breakdown/ambient ou rampa gradual de tempo.`);
+        }
+
+        return {
+          keyA,
+          keyB,
+          rel,
+          bpmDiff,
+          adviceText: tips.join(" ")
+        };
+      }
+
+      function renderSetlist() {
+        const container = document.getElementById("setlistContainer");
+        const statsEl = document.getElementById("setStatsLabel");
+        const scoreEl = document.getElementById("setHarmonicScore");
+
+        if (!state.setlist.length) {
+          statsEl.textContent = "0 faixas no set • Duração est.: 00:00";
+          scoreEl.textContent = "Fluidez: —";
+          container.innerHTML = `
+            <div class="empty-state">
+              Adicione faixas da coluna central clicando em <strong>"+ Set"</strong>.<br /><br />
+              Entre cada par de faixas, o motor analisará automaticamente a relação Open Key, variação de BPM, risco de soma de fase nos graves e estratégias com Cue Points ou Stems.
+            </div>
+          `;
+          return;
+        }
+
+        let totalSeconds = 0;
+        let compatibleTransitions = 0;
+        const totalTransitions = Math.max(0, state.setlist.length - 1);
+
+        let html = "";
+
+        state.setlist.forEach((item, idx) => {
+          const track = state.tracks.find(t => t.id === item.trackId);
+          if (!track) return;
+
+          // Estimate effective playtime (~85% of full track length due to mixing overlap)
+          totalSeconds += (track.playtime || 360) * 0.85;
+
+          const ac = calculateAcousticState(track, state.targetBpm, state.keyLock);
+          const effKey = ac.effectiveKey;
+          const kInfo = effKey ? OPEN_KEY_DATA[effKey] : null;
+          const chipColor = kInfo ? POSITION_COLORS[kInfo.pos] : "#475569";
+
+          html += `
+            <div class="set-track-card">
+              <div class="set-track-header">
+                <div style="min-width:0;">
+                  <div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px;">
+                    <span class="set-index">#${idx + 1}</span>
+                    ${effKey ? `<span class="key-chip" style="background:${chipColor}; font-size:10.5px; padding:1px 6px;">${effKey}</span>` : ""}
+                    <span class="mono" style="font-size:11px; color:var(--text-secondary);">${track.bpm ? track.bpm.toFixed(1) + " BPM" : ""}</span>
+                    ${track.isStem ? `<span class="badge badge-stem">STEM</span>` : ""}
+                  </div>
+                  <div class="track-title" style="margin-top:4px;">${escapeHtml(track.title)}</div>
+                  <div class="track-artist">${escapeHtml(track.artist)}</div>
+                </div>
+
+                <div class="set-controls">
+                  <button class="btn-sm btn-icon" data-move-up="${idx}" ${idx === 0 ? "disabled style='opacity:0.35'" : ""} title="Subir faixa">↑</button>
+                  <button class="btn-sm btn-icon" data-move-down="${idx}" ${idx === state.setlist.length - 1 ? "disabled style='opacity:0.35'" : ""} title="Descer faixa">↓</button>
+                  <button class="btn-sm btn-icon" data-remove-set="${idx}" title="Remover do set" style="color:var(--accent-red);">✕</button>
+                </div>
+              </div>
+            </div>
+          `;
+
+          // Render Transition Card to Next Track
+          if (idx < state.setlist.length - 1) {
+            const diag = generateTransitionDiagnostics(item, state.setlist[idx + 1]);
+            if (diag) {
+              if (diag.rel.zone === "green" || diag.rel.zone === "yellow") {
+                compatibleTransitions++;
+              }
+
+              const badgeCls = diag.rel.zone === "green" ? "badge-green" : diag.rel.zone === "yellow" ? "badge-warn" : "badge-red";
+
+              html += `
+                <div class="transition-connector zone-${diag.rel.zone}">
+                  <div class="trans-header">
+                    <span class="mono" style="color:var(--text-primary);">
+                      ${diag.keyA || "?"} → ${diag.keyB || "?"} (${diag.rel.label})
+                    </span>
+                    <span class="badge ${badgeCls}">${diag.rel.tag}</span>
+                  </div>
+                  <div class="trans-advice">${diag.adviceText}</div>
+                  <input type="text" class="trans-note-input" data-note-idx="${idx}"
+                         value="${escapeHtml(item.customNote || "")}"
+                         placeholder="✏️ Nota pessoal de transição (ex: Entrar no compasso 32, cortar grave no drop)..." />
+                </div>
+              `;
+            }
+          }
+        });
+
+        container.innerHTML = html;
+
+        const mins = Math.floor(totalSeconds / 60);
+        const secs = Math.floor(totalSeconds % 60);
+        statsEl.textContent = `${state.setlist.length} faixas • Duração est.: ${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+
+        if (totalTransitions > 0) {
+          const pct = Math.round((compatibleTransitions / totalTransitions) * 100);
+          scoreEl.textContent = `Fluidez Harmônica: ${pct}%`;
+          scoreEl.style.color = pct >= 75 ? "var(--accent-emerald)" : pct >= 50 ? "var(--accent-amber)" : "var(--accent-red)";
+        } else {
+          scoreEl.textContent = "Fluidez: —";
+        }
+
+        // Bind setlist controls
+        container.querySelectorAll("[data-move-up]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const i = parseInt(btn.getAttribute("data-move-up"), 10);
+            if (i > 0) {
+              [state.setlist[i - 1], state.setlist[i]] = [state.setlist[i], state.setlist[i - 1]];
+              renderSetlist();
+            }
+          });
+        });
+
+        container.querySelectorAll("[data-move-down]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const i = parseInt(btn.getAttribute("data-move-down"), 10);
+            if (i < state.setlist.length - 1) {
+              [state.setlist[i + 1], state.setlist[i]] = [state.setlist[i], state.setlist[i + 1]];
+              renderSetlist();
+            }
+          });
+        });
+
+        container.querySelectorAll("[data-remove-set]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const i = parseInt(btn.getAttribute("data-remove-set"), 10);
+            state.setlist.splice(i, 1);
+            renderSetlist();
+          });
+        });
+
+        container.querySelectorAll("[data-note-idx]").forEach(inp => {
+          inp.addEventListener("input", () => {
+            const i = parseInt(inp.getAttribute("data-note-idx"), 10);
+            if (state.setlist[i]) {
+              state.setlist[i].customNote = inp.value;
+            }
+          });
+        });
+      }
+
+      /* ======================================================================
+         10. EXPORT .M3U8 & COPY TRAKTOR COMMENTS / SET REPORT
+         ====================================================================== */
+      function exportSetlistM3U8() {
+        if (!state.setlist.length) {
+          showToast("⚠️ Adicione pelo menos uma faixa ao Setlist antes de exportar.");
+          return;
+        }
+
+        const lines = ["#EXTM3U", "#PLAYLIST:Traktor Harmonic Set"];
+        state.setlist.forEach(item => {
+          const track = state.tracks.find(t => t.id === item.trackId);
+          if (!track) return;
+          const duration = track.playtime || -1;
+          lines.push(`#EXTINF:${duration},${track.artist} - ${track.title}`);
+          lines.push(track.fullPath || `${track.artist} - ${track.title}.wav`);
+        });
+
+        const blob = new Blob([lines.join("\r\n")], { type: "audio/x-mpegurl;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `Traktor_Harmonic_Set_${new Date().toISOString().slice(0, 10)}.m3u8`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showToast("💾 Playlist .m3u8 exportada! Arraste o arquivo para o Traktor Pro 4.");
+      }
+
+      function copyTraktorTagsAndReport() {
+        if (!state.setlist.length) {
+          showToast("⚠️ Adicione faixas ao Setlist para gerar o roteiro e as tags.");
+          return;
+        }
+
+        const reportLines = [
+          "==========================================================",
+          `TRAKTOR PRO 4 — ROTEIRO DE SET HARMÔNICO (BPM Alvo: ${state.targetBpm} | Key Lock: ${state.keyLock ? "ON" : "OFF"})`,
+          "==========================================================",
+          ""
+        ];
+
+        state.setlist.forEach((item, idx) => {
+          const track = state.tracks.find(t => t.id === item.trackId);
+          if (!track) return;
+          const ac = calculateAcousticState(track, state.targetBpm, state.keyLock);
+          const nextItem = state.setlist[idx + 1];
+          const nextTrack = nextItem ? state.tracks.find(t => t.id === nextItem.trackId) : null;
+
+          const commentTag = `KEY:${ac.effectiveKey || "?"} | BPM:${track.bpm} | ${nextTrack ? `NEXT:${nextTrack.title}` : "CLOSER"}${item.customNote ? ` | NOTE:${item.customNote}` : ""}`;
+
+          reportLines.push(`${idx + 1}. ${track.artist} - ${track.title}`);
+          reportLines.push(`   Tom Efetivo: ${ac.effectiveKey || "?"} | BPM: ${track.bpm} (Δ${ac.deltaPct >= 0 ? "+" : ""}${ac.deltaPct.toFixed(1)}%)`);
+          reportLines.push(`   Tag p/ Coluna Comments do Traktor: [ ${commentTag} ]`);
+
+          if (nextItem) {
+            const diag = generateTransitionDiagnostics(item, nextItem);
+            if (diag) {
+              reportLines.push(`   ↳ Transição (${diag.keyA} → ${diag.keyB} | ${diag.rel.label}): ${diag.adviceText}`);
+              if (item.customNote) {
+                reportLines.push(`   ↳ Nota do DJ: ${item.customNote}`);
+              }
+            }
+          }
+          reportLines.push("");
+        });
+
+        const fullText = reportLines.join("\n");
+
+        // Reliable iFrame-safe clipboard copy using hidden textarea + execCommand('copy')
+        const tempArea = document.createElement("textarea");
+        tempArea.value = fullText;
+        tempArea.style.position = "fixed";
+        tempArea.style.left = "-9999px";
+        document.body.appendChild(tempArea);
+        tempArea.select();
+        try {
+          document.execCommand("copy");
+          showToast("📋 Roteiro e tags de Comments copiados para a área de transferência!");
+        } catch (err) {
+          showToast("Erro ao copiar texto.");
+        }
+        document.body.removeChild(tempArea);
+      }
+
+      /* ======================================================================
+         11. UTILITIES & EVENT WIRING
+         ====================================================================== */
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const toast = document.getElementById("toast");
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove("show");
+        }, 3200);
+      }
+
+      function handleFileUpload(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            parseCollectionNML(e.target.result, file.name);
+          } catch (err) {
+            showToast(`❌ Erro ao ler NML: ${err.message}`);
+          }
+        };
+        reader.readAsText(file, "UTF-8");
+      }
+
+      // Initialize UI Events
+      function init() {
+        renderWheel();
+
+        // Topbar buttons
+        document.getElementById("btnLoadDemo").addEventListener("click", loadDemoLibrary);
+
+        document.getElementById("nmlFileInput").addEventListener("change", e => {
+          if (e.target.files && e.target.files[0]) {
+            handleFileUpload(e.target.files[0]);
+          }
+        });
+
+        // Drag and Drop NML
+        const dropzone = document.getElementById("nmlDropzone");
+        ["dragenter", "dragover"].forEach(evtName => {
+          dropzone.addEventListener(evtName, e => {
+            e.preventDefault();
+            dropzone.classList.add("dragover");
+          });
+        });
+        ["dragleave", "drop"].forEach(evtName => {
+          dropzone.addEventListener(evtName, e => {
+            e.preventDefault();
+            dropzone.classList.remove("dragover");
+          });
+        });
+        dropzone.addEventListener("drop", e => {
+          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+            handleFileUpload(e.dataTransfer.files[0]);
+          }
+        });
+
+        // Help Modal
+        const helpModal = document.getElementById("helpModal");
+        document.getElementById("btnOpenHelp").addEventListener("click", () => helpModal.classList.add("open"));
+        document.getElementById("btnCloseHelp").addEventListener("click", () => helpModal.classList.remove("open"));
+        helpModal.addEventListener("click", e => {
+          if (e.target === helpModal) helpModal.classList.remove("open");
+        });
+
+        // Chord Synth & Filter Shortcut
+        document.getElementById("btnPlayChord").addEventListener("click", () => {
+          playTriadForOpenKey(state.selectedKey);
+        });
+
+        document.getElementById("btnFilterBySelectedKey").addEventListener("click", () => {
+          const compatSel = document.getElementById("compatFilter");
+          compatSel.value = "COMPAT_ALL";
+          state.filters.compat = "COMPAT_ALL";
+          renderLibraryTable();
+          showToast(`🎯 Exibindo faixas compatíveis com ${state.selectedKey}`);
+        });
+
+        // Pitch & Key Lock Simulator
+        document.getElementById("targetBpmInput").addEventListener("input", e => {
+          const val = parseFloat(e.target.value);
+          if (val >= 60 && val <= 220) {
+            state.targetBpm = val;
+            renderLibraryTable();
+            renderSetlist();
+          }
+        });
+
+        document.getElementById("keyLockToggle").addEventListener("change", e => {
+          state.keyLock = e.target.checked;
+          document.getElementById("keyLockDesc").textContent = state.keyLock
+            ? "Preserva o tom (alerta acima de ±4%)"
+            : "Desligado: recalcula novo tom pelo pitch";
+          renderLibraryTable();
+          renderSetlist();
+        });
+
+        document.getElementById("btnSyncBpmFromSet").addEventListener("click", () => {
+          if (!state.setlist.length) {
+            showToast("⚠️ O setlist está vazio.");
+            return;
+          }
+          const lastItem = state.setlist[state.setlist.length - 1];
+          const lastTrack = state.tracks.find(t => t.id === lastItem.trackId);
+          if (lastTrack && lastTrack.bpm) {
+            state.targetBpm = lastTrack.bpm;
+            document.getElementById("targetBpmInput").value = lastTrack.bpm;
+            renderLibraryTable();
+            renderSetlist();
+            showToast(`⏱️ BPM Alvo sincronizado com "${lastTrack.title}" (${lastTrack.bpm} BPM)`);
+          }
+        });
+
+        // Library Filters
+        document.getElementById("searchInput").addEventListener("input", e => {
+          state.filters.search = e.target.value;
+          renderLibraryTable();
+        });
+
+        document.getElementById("playlistFilter").addEventListener("change", e => {
+          state.filters.playlist = e.target.value;
+          renderLibraryTable();
+        });
+
+        document.getElementById("compatFilter").addEventListener("change", e => {
+          state.filters.compat = e.target.value;
+          renderLibraryTable();
+        });
+
+        document.getElementById("sortSelect").addEventListener("change", e => {
+          state.filters.sort = e.target.value;
+          renderLibraryTable();
+        });
+
+        // Setlist Controls
+        document.getElementById("btnClearSet").addEventListener("click", () => {
+          state.setlist = [];
+          renderSetlist();
+          showToast("🗑️ Setlist limpo.");
+        });
+
+        document.getElementById("btnExportM3U8").addEventListener("click", exportSetlistM3U8);
+        document.getElementById("btnCopyReport").addEventListener("click", copyTraktorTagsAndReport);
+      }
+
+      window.addEventListener("DOMContentLoaded", init);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,230 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Default-Deny Catch-All
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Helper Functions
+    // =========================================================================
+    function isAuthenticated() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isVerified() {
+      return isAuthenticated() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidBpm(val) {
+      return (val is int || val is float) && val >= 40 && val <= 260;
+    }
+
+    function hasWorkspaceDoc(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == userId;
+    }
+
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasOnly([
+          'ownerId', 'djName', 'setTitle', 'notation', 'selectedKey',
+          'targetBpm', 'keyLock', 'traktorTint', 'sound', 'showJourney',
+          'sourceName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'ownerId', 'djName', 'setTitle', 'notation', 'selectedKey',
+          'targetBpm', 'keyLock', 'traktorTint', 'sound', 'showJourney',
+          'sourceName', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidString(data.djName, 0, 120)
+        && isValidString(data.setTitle, 0, 140)
+        && data.notation in ['openkey', 'camelot', 'musical']
+        && isValidString(data.selectedKey, 2, 4)
+        && data.selectedKey.matches('^(1[0-2]|[1-9])[md]$')
+        && isValidBpm(data.targetBpm)
+        && data.keyLock is bool
+        && data.traktorTint is bool
+        && data.sound is bool
+        && data.showJourney is bool
+        && isValidString(data.sourceName, 0, 160)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedSet(data, userId) {
+      return data.keys().hasOnly([
+          'ownerId', 'name', 'kind', 'fluency', 'trackCount',
+          'targetBpm', 'items', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'ownerId', 'name', 'kind', 'fluency', 'trackCount',
+          'targetBpm', 'items', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidString(data.name, 1, 120)
+        && data.kind in ['active', 'version']
+        && (data.fluency is int || data.fluency is float)
+        && data.fluency >= 0
+        && data.fluency <= 100
+        && data.trackCount is int
+        && data.trackCount >= 0
+        && data.trackCount <= 120
+        && isValidBpm(data.targetBpm)
+        && data.items is list
+        && data.items.size() <= 120
+        && data.items.size() == data.trackCount
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCloudLibraryPack(data, userId) {
+      return data.keys().hasOnly([
+          'ownerId', 'name', 'sourceType', 'trackCount',
+          'tracks', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'ownerId', 'name', 'sourceType', 'trackCount',
+          'tracks', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidString(data.name, 1, 120)
+        && data.sourceType in ['nml', 'rekordbox', 'vdj', 'm3u', 'csv', 'ai_scan', 'curated', 'demo']
+        && data.trackCount is int
+        && data.trackCount >= 0
+        && data.trackCount <= 250
+        && data.tracks is list
+        && data.tracks.size() <= 250
+        && data.tracks.size() == data.trackCount
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // User Workspace Root Document
+    // =========================================================================
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserWorkspace(request.resource.data, userId)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserWorkspace(request.resource.data, userId)
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'djName', 'setTitle', 'notation', 'selectedKey', 'targetBpm',
+          'keyLock', 'traktorTint', 'sound', 'showJourney', 'sourceName', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isVerifiedOwner(userId);
+
+      // =======================================================================
+      // Saved Sets & Versions Subcollection
+      // =======================================================================
+      match /sets/{setId} {
+        allow get: if isValidId(userId) && isValidId(setId) && isOwner(userId);
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && request.query.limit != null
+          && request.query.limit <= 50;
+
+        allow create: if isValidId(userId)
+          && isValidId(setId)
+          && isVerifiedOwner(userId)
+          && hasWorkspaceDoc(userId)
+          && isValidSavedSet(request.resource.data, userId)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isValidId(userId)
+          && isValidId(setId)
+          && isVerifiedOwner(userId)
+          && hasWorkspaceDoc(userId)
+          && isValidSavedSet(request.resource.data, userId)
+          && request.resource.data.ownerId == resource.data.ownerId
+          && request.resource.data.kind == resource.data.kind
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'name', 'fluency', 'trackCount', 'targetBpm', 'items', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId)
+          && isValidId(setId)
+          && isVerifiedOwner(userId)
+          && hasWorkspaceDoc(userId);
+      }
+
+      // =======================================================================
+      // Cloud Library Packs Subcollection
+      // =======================================================================
+      match /libraries/{libraryId} {
+        allow get: if isValidId(userId) && isValidId(libraryId) && isOwner(userId);
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && request.query.limit != null
+          && request.query.limit <= 50;
+
+        allow create: if isValidId(userId)
+          && isValidId(libraryId)
+          && isVerifiedOwner(userId)
+          && hasWorkspaceDoc(userId)
+          && isValidCloudLibraryPack(request.resource.data, userId)
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isValidId(userId)
+          && isValidId(libraryId)
+          && isVerifiedOwner(userId)
+          && hasWorkspaceDoc(userId)
+          && isValidCloudLibraryPack(request.resource.data, userId)
+          && request.resource.data.ownerId == resource.data.ownerId
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'name', 'sourceType', 'trackCount', 'tracks', 'updatedAt'
+          ]);
+
+        allow delete: if isValidId(userId)
+          && isValidId(libraryId)
+          && isVerifiedOwner(userId)
+          && hasWorkspaceDoc(userId);
+      }
+    }
+  }
+}

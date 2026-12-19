@@ -1,0 +1,793 @@
+<!DOCTYPE html><html lang="pt-BR" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Traktor Pro 4 — Harmonic Studio &amp; Set Builder</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="f08f8e4f8d46f3d7===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-cyan': '#00B4D8',
+        'brand-emerald': '#10B981',
+        'brand-amber': '#F59E0B',
+        'brand-violet': '#A855F7',
+        'brand-crimson': '#EF4444',
+        'dark-primary': '#4CD6FB',
+        'dark-on-primary': '#003642',
+        'dark-primary-container': '#00B4D8',
+        'dark-on-primary-container': '#00414F',
+        'dark-secondary': '#4EDEA3',
+        'dark-on-secondary': '#003824',
+        'dark-secondary-container': '#00A572',
+        'dark-on-secondary-container': '#002114',
+        'dark-tertiary': '#DDB7FF',
+        'dark-on-tertiary': '#490080',
+        'dark-tertiary-container': '#C68BFF',
+        'dark-on-tertiary-container': '#580098',
+        'dark-error': '#FFB3AD',
+        'dark-on-error': '#68000A',
+        'dark-error-container': '#930013',
+        'dark-on-error-container': '#FFDAD7',
+        'dark-warning': '#FFB95F',
+        'dark-on-warning': '#472A00',
+        'dark-warning-container': '#653E00',
+        'dark-on-warning-container': '#FFDDB8',
+        'dark-background': '#111317',
+        'dark-on-background': '#E2E2E7',
+        'dark-surface': '#111317',
+        'dark-surface-dim': '#111317',
+        'dark-surface-bright': '#37393D',
+        'dark-surface-container-lowest': '#0C0E12',
+        'dark-surface-container-low': '#1A1C20',
+        'dark-surface-container': '#1E2024',
+        'dark-surface-container-high': '#282A2E',
+        'dark-surface-container-highest': '#333539',
+        'dark-on-surface': '#E2E2E7',
+        'dark-surface-variant': '#3D494D',
+        'dark-on-surface-variant': '#BCC9CE',
+        'dark-outline': '#869398',
+        'dark-outline-variant': '#3D494D',
+        'dark-inverse-surface': '#E2E2E7',
+        'dark-inverse-on-surface': '#2E3035',
+        'dark-inverse-primary': '#00677D',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'panel-pad': '12px',
+        'grid-gap': '12px',
+      },
+      fontFamily: {
+        'display': ['"Alatsi"', 'sans-serif'],
+        'headline': ['"Alatsi"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['15px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.7px', fontWeight: '700' }],
+        'body-md': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-sm': ['11.5px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-lg': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['10.5px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '700' }],
+        'mono-sm': ['10.5px', { lineHeight: '14px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+        'playing-pulse': '800ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'playing-pulse': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+        'playing-pulse': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alatsi&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-size: 16px;
+    }
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body min-h-screen antialiased">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Topbar -->
+    <header class="sticky top-0 z-40 bg-dark-surface-container-low border-b border-dark-outline-variant px-lg py-sm flex items-center justify-between gap-md">
+      <div class="flex items-center gap-md">
+        <span data-design-text-token="mono-sm" class="bg-dark-primary-container text-dark-on-primary-container font-mono text-mono-sm px-sm py-xs rounded-sm uppercase tracking-wider">TRAKTOR PRO 4</span>
+        <div>
+          <h1 data-design-text-token="title-lg" class="font-headline text-title-lg text-dark-on-surface leading-tight">Harmonic Studio &amp; Set Builder</h1>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Open Key · NML/M3U/CSV in &amp; out · Cues fiéis · Harmonização · Creator Kit</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-sm shrink-0" aria-label="Ações principais">
+        <!-- COMPONENT: button-with-icon -->
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="bg-dark-primary text-dark-on-primary border border-dark-primary rounded px-md py-sm inline-flex items-center justify-center gap-sm font-label whitespace-nowrap transition-colors duration-state-change ease-state-change hover:bg-dark-primary-container hover:text-dark-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary">
+          <span class="material-symbols-outlined" aria-hidden="true">upload_file</span>
+          <span data-design-text-token="label-lg" class="text-label-lg">Importar NML · M3U · CSV</span>
+        </button>
+
+        <!-- COMPONENT: button-harmonic -->
+        <button data-component-id="button-harmonic" data-component-type="button" data-component-variant="secondary" type="button" class="bg-dark-secondary text-dark-on-secondary border border-dark-secondary rounded px-md py-sm inline-flex items-center justify-center gap-sm font-label whitespace-nowrap transition-colors duration-state-change ease-state-change hover:bg-dark-secondary-container hover:text-dark-on-secondary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-secondary">
+          <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+          <span data-design-text-token="label-lg" class="text-label-lg">Harmonizar</span>
+        </button>
+
+        <!-- COMPONENT: button-with-icon-tertiary -->
+        <button data-component-id="button-with-icon-tertiary" data-component-type="button" data-component-variant="with-icon" type="button" class="bg-dark-tertiary text-dark-on-tertiary border border-dark-tertiary rounded px-md py-sm inline-flex items-center justify-center gap-sm font-label whitespace-nowrap transition-colors duration-state-change ease-state-change hover:bg-dark-tertiary-container hover:text-dark-on-tertiary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-tertiary">
+          <span class="material-symbols-outlined" aria-hidden="true">document_scanner</span>
+          <span data-design-text-token="label-lg" class="text-label-lg">Analisar Print</span>
+        </button>
+
+        <div class="h-6 w-px bg-dark-outline-variant mx-xs" aria-hidden="true"></div>
+
+        <!-- COMPONENT: button-secondary -->
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded px-md py-sm inline-flex items-center justify-center gap-sm font-label transition-colors duration-state-change ease-state-change hover:bg-dark-surface-bright hover:border-dark-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary">
+          <span class="material-symbols-outlined" aria-hidden="true">bolt</span>
+          <span data-design-text-token="label-lg" class="text-label-lg">Demo</span>
+        </button>
+
+        <button type="button" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded px-md py-sm inline-flex items-center justify-center gap-sm font-label transition-colors duration-state-change ease-state-change hover:bg-dark-surface-bright focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary">
+          <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Motor de áudio ativo" class="inline-block w-2 h-2 rounded-full bg-brand-emerald"></span>
+          <span data-design-text-token="label-lg" class="text-label-lg">Som</span>
+        </button>
+
+        <button type="button" aria-label="Guia e diagnóstico" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded p-sm inline-flex items-center justify-center transition-colors duration-state-change ease-state-change hover:bg-dark-surface-bright focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary">
+          <span class="material-symbols-outlined" aria-hidden="true">help</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main 3-column Workstation Grid -->
+    <main class="flex-1 p-md grid grid-cols-1 lg:grid-cols-12 gap-md items-start">
+
+      <!-- Left Panel: Open Key Wheel & Acoustic Engine -->
+      <section class="lg:col-span-3 bg-dark-surface-container-low border border-dark-outline-variant rounded-md overflow-hidden">
+        <div class="px-md py-sm bg-dark-surface-container border-b border-dark-outline-variant flex items-center justify-between gap-sm">
+          <div class="flex items-center gap-xs">
+            <span class="material-symbols-outlined text-dark-primary" aria-hidden="true">donut_large</span>
+            <h2 data-design-text-token="title-sm" class="font-title text-title-sm uppercase text-dark-on-surface-variant">Roda Open Key &amp; Motor</h2>
+          </div>
+          <div class="flex items-center gap-xs">
+            <button type="button" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm px-sm py-xs inline-flex items-center gap-xs hover:bg-dark-surface-bright">
+              <span class="material-symbols-outlined" aria-hidden="true">route</span>
+              <span data-design-text-token="label-sm" class="text-label-sm">Percurso</span>
+            </button>
+            <button type="button" class="bg-dark-secondary text-dark-on-secondary border border-dark-secondary rounded-sm px-sm py-xs inline-flex items-center gap-xs hover:bg-dark-secondary-container">
+              <span class="material-symbols-outlined" aria-hidden="true">volume_up</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">1m</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="p-md flex flex-col gap-md">
+          <!-- Open Key Wheel SVG -->
+          <div class="flex flex-col items-center">
+            <svg id="openKeySvg" viewBox="0 0 320 320" class="w-full max-w-[260px] h-auto" role="img" aria-label="Roda Open Key com 1m selecionada"></svg>
+            <div class="flex flex-wrap items-center justify-center gap-sm mt-sm">
+              <span class="inline-flex items-center gap-xs bg-dark-surface-container-lowest border border-dark-outline-variant rounded-sm px-sm py-xs">
+                <span class="w-2 h-2 rounded-full bg-brand-cyan"></span>
+                <span data-design-text-token="label-sm" class="text-label-sm text-dark-on-surface-variant">Selecionada</span>
+              </span>
+              <span class="inline-flex items-center gap-xs bg-dark-surface-container-lowest border border-dark-outline-variant rounded-sm px-sm py-xs">
+                <span class="w-2 h-2 rounded-full bg-brand-emerald"></span>
+                <span data-design-text-token="label-sm" class="text-label-sm text-dark-on-surface-variant">Verde</span>
+              </span>
+              <span class="inline-flex items-center gap-xs bg-dark-surface-container-lowest border border-dark-outline-variant rounded-sm px-sm py-xs">
+                <span class="w-2 h-2 rounded-full bg-brand-amber"></span>
+                <span data-design-text-token="label-sm" class="text-label-sm text-dark-on-surface-variant">Amarela</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Key Inspector Card (PDF richness restored) -->
+          <!-- COMPONENT: card-elevated -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded p-md">
+            <header class="flex items-center justify-between gap-sm pb-sm mb-sm border-b border-dark-outline-variant">
+              <div class="flex items-center gap-sm">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md bg-dark-tertiary text-dark-on-tertiary px-sm py-xs rounded-sm">1m</span>
+                <div>
+                  <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Lá menor (Am)</h3>
+                  <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">Camelot: 8A · Menor</p>
+                </div>
+              </div>
+              <button type="button" class="bg-dark-surface-container-high text-dark-primary border border-dark-outline-variant rounded-sm px-sm py-xs hover:bg-dark-surface-bright">
+                <span data-design-text-token="label-sm" class="text-label-sm">Filtrar</span>
+              </button>
+            </header>
+
+            <div class="grid grid-cols-2 gap-sm">
+              <div class="bg-dark-surface-container-low border border-dark-outline-variant rounded-sm p-sm">
+                <span data-design-text-token="label-sm" class="block text-label-sm uppercase text-dark-outline">Vizinhas ±1</span>
+                <strong data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-secondary">12m (Dm) · 2m (Em)</strong>
+              </div>
+              <div class="bg-dark-surface-container-low border border-dark-outline-variant rounded-sm p-sm">
+                <span data-design-text-token="label-sm" class="block text-label-sm uppercase text-dark-outline">Relativa</span>
+                <strong data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface">1d (Dó maior)</strong>
+              </div>
+              <div class="bg-dark-surface-container-low border border-dark-outline-variant rounded-sm p-sm">
+                <span data-design-text-token="label-sm" class="block text-label-sm uppercase text-dark-outline">Boost +2</span>
+                <strong data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-warning">3m (Si menor)</strong>
+              </div>
+              <div class="bg-dark-surface-container-low border border-dark-outline-variant rounded-sm p-sm">
+                <span data-design-text-token="label-sm" class="block text-label-sm uppercase text-dark-outline">+1 Semitom</span>
+                <strong data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface">8m (Si♭ menor)</strong>
+              </div>
+            </div>
+
+            <div class="mt-sm pt-sm border-t border-dark-outline-variant">
+              <p data-design-text-token="label-sm" class="text-label-sm text-dark-on-surface-variant mb-xs">Cores Open Key (clique para selecionar):</p>
+              <div id="colorSwatches" class="grid grid-cols-12 gap-xs"></div>
+            </div>
+          </article>
+
+          <!-- Pitch & Key Lock Settings Card -->
+          <article class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded p-md flex flex-col gap-sm">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-sm" class="text-label-sm uppercase text-dark-on-surface-variant">Pitch &amp; Key Lock</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-primary">Élastique 3.3.0</span>
+            </div>
+
+            <div class="flex items-center justify-between gap-sm">
+              <label for="bpmTarget" data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">BPM alvo</label>
+              <div class="flex items-center gap-xs">
+                <input id="bpmTarget" type="number" value="138" step="0.5" class="w-20 bg-dark-surface-container-low border border-dark-outline-variant rounded-sm px-sm py-xs font-mono text-mono-md text-dark-on-surface text-right tabular-nums focus:border-dark-primary focus:ring-0">
+                <button type="button" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm px-sm py-xs hover:bg-dark-surface-bright">
+                  <span data-design-text-token="label-sm" class="text-label-sm">Sync set</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-sm pt-xs border-t border-dark-outline-variant">
+              <div>
+                <p data-design-text-token="label-lg" class="font-label text-label-lg text-dark-on-surface">Key Lock Ativo</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Preserva o tom (alerta &gt;±4%)</p>
+              </div>
+              <input type="checkbox" checked aria-label="Ativar Key Lock" class="rounded-sm bg-dark-surface-container-low border-dark-outline text-dark-primary focus:ring-dark-primary">
+            </div>
+
+            <div class="flex items-center justify-between gap-sm pt-xs border-t border-dark-outline-variant">
+              <div>
+                <p data-design-text-token="label-lg" class="font-label text-label-lg text-dark-on-surface">Cor automática</p>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Open Key → cor da faixa</p>
+              </div>
+              <input type="checkbox" checked aria-label="Ativar cor automática" class="rounded-sm bg-dark-surface-container-low border-dark-outline text-dark-primary focus:ring-dark-primary">
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Center Panel: Library & Explorer -->
+      <section class="lg:col-span-5 bg-dark-surface-container-low border border-dark-outline-variant rounded-md overflow-hidden">
+        <div class="px-md py-sm bg-dark-surface-container border-b border-dark-outline-variant flex items-center justify-between gap-sm">
+          <div class="flex items-center gap-xs">
+            <span class="material-symbols-outlined text-dark-primary" aria-hidden="true">library_music</span>
+            <h2 data-design-text-token="title-sm" class="font-title text-title-sm uppercase text-dark-on-surface-variant">Biblioteca &amp; Explorador</h2>
+          </div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-primary tabular-nums">16 / 16 faixas</span>
+        </div>
+
+        <div class="p-md flex flex-col gap-md">
+          <!-- Drag & Drop Strip -->
+          <div class="bg-dark-surface-container-lowest border border-dashed border-dark-outline-variant rounded p-sm flex items-center justify-between gap-md">
+            <div>
+              <p data-design-text-token="label-lg" class="font-label text-label-lg text-dark-on-surface">Arraste .nml, .m3u/.m3u8, .csv ou um print</p>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">NML preserva cues, cores e caminhos exatos. Tudo local.</p>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-surface-container-high text-dark-primary px-sm py-xs rounded-sm border border-dark-outline-variant shrink-0">Demo (16)</span>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-sm items-center">
+            <div class="sm:col-span-4 relative">
+              <input type="text" placeholder="Buscar artista, faixa, gênero…" aria-label="Buscar na biblioteca" class="w-full bg-dark-surface-container-lowest border border-dark-outline-variant rounded px-sm py-xs font-body text-body-sm text-dark-on-surface placeholder:text-dark-outline focus:border-dark-primary focus:ring-0">
+            </div>
+            <div class="sm:col-span-3">
+              <select aria-label="Filtrar por playlist" class="w-full bg-dark-surface-container-lowest border border-dark-outline-variant rounded px-sm py-xs font-body text-body-sm text-dark-on-surface focus:border-dark-primary focus:ring-0">
+                <option>Todas (16)</option>
+                <option>Peak Time Psy</option>
+                <option>Deep Zenon</option>
+              </select>
+            </div>
+            <div class="sm:col-span-3">
+              <select aria-label="Filtrar por compatibilidade" class="w-full bg-dark-surface-container-lowest border border-dark-outline-variant rounded px-sm py-xs font-body text-body-sm text-dark-on-surface focus:border-dark-primary focus:ring-0">
+                <option>Todos os tons</option>
+                <option>Compatíveis (Verde + Amarela)</option>
+                <option>Zona verde</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2 flex justify-end">
+              <button type="button" title="Carregar playlist filtrada no set" class="w-full bg-dark-secondary text-dark-on-secondary border border-dark-secondary rounded px-sm py-xs inline-flex items-center justify-center gap-xs hover:bg-dark-secondary-container">
+                <span class="material-symbols-outlined" aria-hidden="true">playlist_add</span>
+                <span data-design-text-token="label-sm" class="text-label-sm">Ao set</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Rich Track Table (PDF telemetry + Clean tokens) -->
+          <!-- COMPONENT: table-selectable -->
+          <div data-component-id="table-selectable" data-component-type="table" data-component-variant="selectable" class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded overflow-hidden">
+            <table class="w-full border-collapse text-left">
+              <thead>
+                <tr class="bg-dark-surface-container-high border-b border-dark-outline-variant">
+                  <th scope="col" class="p-sm w-8">
+                    <input type="checkbox" aria-label="Selecionar todas as faixas" class="rounded-sm bg-dark-surface-container-lowest border-dark-outline text-dark-primary focus:ring-dark-primary">
+                  </th>
+                  <th scope="col" aria-sort="none" class="p-sm">
+                    <span data-design-text-token="label-sm" class="text-label-sm uppercase text-dark-on-surface-variant">Faixa / Cues</span>
+                  </th>
+                  <th scope="col" aria-sort="ascending" class="p-sm">
+                    <span data-design-text-token="label-sm" class="text-label-sm uppercase text-dark-on-surface-variant">Tom Efetivo</span>
+                  </th>
+                  <th scope="col" aria-sort="none" class="p-sm">
+                    <span data-design-text-token="label-sm" class="text-label-sm uppercase text-dark-on-surface-variant">BPM Δ%</span>
+                  </th>
+                  <th scope="col" class="p-sm text-right">
+                    <span data-design-text-token="label-sm" class="text-label-sm uppercase text-dark-on-surface-variant">Ações</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-dark-outline-variant">
+                <!-- Row 1 -->
+                <tr aria-selected="true" class="bg-dark-surface-container-low">
+                  <td class="p-sm align-top">
+                    <input type="checkbox" checked aria-label="Selecionar Mycelium Network" class="rounded-sm bg-dark-surface-container-lowest border-dark-outline text-dark-primary focus:ring-dark-primary mt-xs">
+                  </td>
+                  <td class="p-sm">
+                    <span data-design-text-token="body-md" class="block font-body text-body-md font-semibold text-dark-on-surface">Mycelium Network</span>
+                    <span data-design-text-token="body-sm" class="block font-body text-body-sm text-dark-on-surface-variant">Hypogeo · Dark Prog · ★★★★★</span>
+                    <div class="flex flex-wrap items-center gap-xs mt-xs">
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-tertiary text-dark-on-tertiary px-xs py-px rounded-sm">STEMS</span>
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-surface-container-high text-dark-primary px-xs py-px rounded-sm border border-dark-outline-variant">4 cues</span>
+                    </div>
+                  </td>
+                  <td class="p-sm">
+                    <div class="flex items-center gap-xs">
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-error-container text-dark-on-error-container px-sm py-px rounded-sm">12m</span>
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">Dm · 7A</span>
+                    </div>
+                    <span data-design-text-token="label-sm" class="block text-label-sm text-dark-secondary mt-xs">Blend Suave (−1)</span>
+                  </td>
+                  <td class="p-sm">
+                    <span data-design-text-token="mono-md" class="block font-mono text-mono-md text-dark-on-surface tabular-nums">138.0</span>
+                    <span data-design-text-token="mono-sm" class="block font-mono text-mono-sm text-dark-secondary tabular-nums">0.0%</span>
+                  </td>
+                  <td class="p-sm text-right">
+                    <div class="inline-flex items-center gap-xs">
+                      <button type="button" aria-label="Ouvir acorde 12m" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm p-xs hover:bg-dark-surface-bright">
+                        <span class="material-symbols-outlined" aria-hidden="true">volume_up</span>
+                      </button>
+                      <button type="button" aria-label="Editar faixa" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm p-xs hover:bg-dark-surface-bright">
+                        <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+                      </button>
+                      <button type="button" class="bg-dark-primary text-dark-on-primary rounded-sm px-sm py-xs font-label text-label-sm hover:bg-dark-primary-container">+ Set</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 2 -->
+                <tr class="hover:bg-dark-surface-container transition-colors duration-state-change">
+                  <td class="p-sm align-top">
+                    <input type="checkbox" aria-label="Selecionar Solaris Dawn" class="rounded-sm bg-dark-surface-container-lowest border-dark-outline text-dark-primary focus:ring-dark-primary mt-xs">
+                  </td>
+                  <td class="p-sm">
+                    <span data-design-text-token="body-md" class="block font-body text-body-md font-semibold text-dark-on-surface">Solaris Dawn</span>
+                    <span data-design-text-token="body-sm" class="block font-body text-body-sm text-dark-on-surface-variant">Captain Hook · Progressive Psy · ★★★★</span>
+                    <div class="flex flex-wrap items-center gap-xs mt-xs">
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-surface-container-high text-dark-primary px-xs py-px rounded-sm border border-dark-outline-variant">3 cues</span>
+                    </div>
+                  </td>
+                  <td class="p-sm">
+                    <div class="flex items-center gap-xs">
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-tertiary text-dark-on-tertiary px-sm py-px rounded-sm">1d</span>
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">C · 8B</span>
+                    </div>
+                    <span data-design-text-token="label-sm" class="block text-label-sm text-dark-secondary mt-xs">Mesmas 7 Notas</span>
+                  </td>
+                  <td class="p-sm">
+                    <span data-design-text-token="mono-md" class="block font-mono text-mono-md text-dark-on-surface tabular-nums">138.0</span>
+                    <span data-design-text-token="mono-sm" class="block font-mono text-mono-sm text-dark-secondary tabular-nums">0.0%</span>
+                  </td>
+                  <td class="p-sm text-right">
+                    <div class="inline-flex items-center gap-xs">
+                      <button type="button" aria-label="Ouvir acorde 1d" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm p-xs hover:bg-dark-surface-bright">
+                        <span class="material-symbols-outlined" aria-hidden="true">volume_up</span>
+                      </button>
+                      <button type="button" aria-label="Editar faixa" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm p-xs hover:bg-dark-surface-bright">
+                        <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+                      </button>
+                      <button type="button" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm px-sm py-xs font-label text-label-sm hover:bg-dark-surface-bright">+ Set</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 3 -->
+                <tr class="hover:bg-dark-surface-container transition-colors duration-state-change">
+                  <td class="p-sm align-top">
+                    <input type="checkbox" aria-label="Selecionar Subconscious Architecture" class="rounded-sm bg-dark-surface-container-lowest border-dark-outline text-dark-primary focus:ring-dark-primary mt-xs">
+                  </td>
+                  <td class="p-sm">
+                    <span data-design-text-token="body-md" class="block font-body text-body-md font-semibold text-dark-on-surface">Subconscious Architecture</span>
+                    <span data-design-text-token="body-sm" class="block font-body text-body-sm text-dark-on-surface-variant">Sensient · Zenonesque · ★★★★★</span>
+                    <div class="flex flex-wrap items-center gap-xs mt-xs">
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-tertiary text-dark-on-tertiary px-xs py-px rounded-sm">STEMS</span>
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-surface-container-high text-dark-primary px-xs py-px rounded-sm border border-dark-outline-variant">5 cues</span>
+                    </div>
+                  </td>
+                  <td class="p-sm">
+                    <div class="flex items-center gap-xs">
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-tertiary text-dark-on-tertiary px-sm py-px rounded-sm">1m</span>
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">Am · 8A</span>
+                    </div>
+                    <span data-design-text-token="label-sm" class="block text-label-sm text-dark-secondary mt-xs">Consonância Direta</span>
+                  </td>
+                  <td class="p-sm">
+                    <span data-design-text-token="mono-md" class="block font-mono text-mono-md text-dark-on-surface tabular-nums">136.0</span>
+                    <span data-design-text-token="mono-sm" class="block font-mono text-mono-sm text-dark-secondary tabular-nums">+1.5%</span>
+                  </td>
+                  <td class="p-sm text-right">
+                    <div class="inline-flex items-center gap-xs">
+                      <button type="button" aria-label="Ouvir acorde 1m" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm p-xs hover:bg-dark-surface-bright">
+                        <span class="material-symbols-outlined" aria-hidden="true">volume_up</span>
+                      </button>
+                      <button type="button" aria-label="Editar faixa" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm p-xs hover:bg-dark-surface-bright">
+                        <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+                      </button>
+                      <button type="button" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm px-sm py-xs font-label text-label-sm hover:bg-dark-surface-bright">+ Set</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 4 -->
+                <tr class="hover:bg-dark-surface-container transition-colors duration-state-change">
+                  <td class="p-sm align-top">
+                    <input type="checkbox" aria-label="Selecionar Fractal Bloom" class="rounded-sm bg-dark-surface-container-lowest border-dark-outline text-dark-primary focus:ring-dark-primary mt-xs">
+                  </td>
+                  <td class="p-sm">
+                    <span data-design-text-token="body-md" class="block font-body text-body-md font-semibold text-dark-on-surface">Fractal Bloom</span>
+                    <span data-design-text-token="body-sm" class="block font-body text-body-sm text-dark-on-surface-variant">Liquid Soul · Progressive Psy · ★★★★</span>
+                    <div class="flex flex-wrap items-center gap-xs mt-xs">
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-tertiary text-dark-on-tertiary px-xs py-px rounded-sm">STEMS</span>
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-surface-container-high text-dark-primary px-xs py-px rounded-sm border border-dark-outline-variant">2 cues</span>
+                    </div>
+                  </td>
+                  <td class="p-sm">
+                    <div class="flex items-center gap-xs">
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-warning-container text-dark-on-warning-container px-sm py-px rounded-sm">3m</span>
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">Bm · 10A</span>
+                    </div>
+                    <span data-design-text-token="label-sm" class="block text-label-sm text-dark-warning mt-xs">Elevação (+2)</span>
+                  </td>
+                  <td class="p-sm">
+                    <span data-design-text-token="mono-md" class="block font-mono text-mono-md text-dark-on-surface tabular-nums">138.0</span>
+                    <span data-design-text-token="mono-sm" class="block font-mono text-mono-sm text-dark-secondary tabular-nums">0.0%</span>
+                  </td>
+                  <td class="p-sm text-right">
+                    <div class="inline-flex items-center gap-xs">
+                      <button type="button" aria-label="Ouvir acorde 3m" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm p-xs hover:bg-dark-surface-bright">
+                        <span class="material-symbols-outlined" aria-hidden="true">volume_up</span>
+                      </button>
+                      <button type="button" aria-label="Editar faixa" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm p-xs hover:bg-dark-surface-bright">
+                        <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+                      </button>
+                      <button type="button" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm px-sm py-xs font-label text-label-sm hover:bg-dark-surface-bright">+ Set</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 5 -->
+                <tr class="hover:bg-dark-surface-container transition-colors duration-state-change">
+                  <td class="p-sm align-top">
+                    <input type="checkbox" aria-label="Selecionar Obsidian Ritual" class="rounded-sm bg-dark-surface-container-lowest border-dark-outline text-dark-primary focus:ring-dark-primary mt-xs">
+                  </td>
+                  <td class="p-sm">
+                    <span data-design-text-token="body-md" class="block font-body text-body-md font-semibold text-dark-on-surface">Obsidian Ritual</span>
+                    <span data-design-text-token="body-sm" class="block font-body text-body-sm text-dark-on-surface-variant">Grouch · Zenonesque · ★★★★</span>
+                    <div class="flex flex-wrap items-center gap-xs mt-xs">
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-surface-container-high text-dark-primary px-xs py-px rounded-sm border border-dark-outline-variant">2 cues</span>
+                    </div>
+                  </td>
+                  <td class="p-sm">
+                    <div class="flex items-center gap-xs">
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-warning-container text-dark-on-warning-container px-sm py-px rounded-sm">11m</span>
+                      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant">Gm · 6A</span>
+                    </div>
+                    <span data-design-text-token="label-sm" class="block text-label-sm text-dark-warning mt-xs">Alívio (−1 Tom)</span>
+                  </td>
+                  <td class="p-sm">
+                    <span data-design-text-token="mono-md" class="block font-mono text-mono-md text-dark-on-surface tabular-nums">135.0</span>
+                    <span data-design-text-token="mono-sm" class="block font-mono text-mono-sm text-dark-warning tabular-nums">+2.2%</span>
+                  </td>
+                  <td class="p-sm text-right">
+                    <div class="inline-flex items-center gap-xs">
+                      <button type="button" aria-label="Ouvir acorde 11m" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm p-xs hover:bg-dark-surface-bright">
+                        <span class="material-symbols-outlined" aria-hidden="true">volume_up</span>
+                      </button>
+                      <button type="button" aria-label="Editar faixa" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm p-xs hover:bg-dark-surface-bright">
+                        <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+                      </button>
+                      <button type="button" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm px-sm py-xs font-label text-label-sm hover:bg-dark-surface-bright">+ Set</button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Panel: Setlist & Diagnostics -->
+      <section class="lg:col-span-4 bg-dark-surface-container-low border border-dark-outline-variant rounded-md overflow-hidden">
+        <div class="px-md py-sm bg-dark-surface-container border-b border-dark-outline-variant flex flex-wrap items-center justify-between gap-sm">
+          <div class="flex items-center gap-xs">
+            <span class="material-symbols-outlined text-dark-secondary" aria-hidden="true">queue_music</span>
+            <h2 data-design-text-token="title-sm" class="font-title text-title-sm uppercase text-dark-on-surface-variant">Setlist &amp; Diagnóstico</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-xs">
+            <button type="button" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm px-sm py-xs inline-flex items-center gap-xs hover:bg-dark-surface-bright">
+              <span class="material-symbols-outlined" aria-hidden="true">content_cut</span>
+              <span data-design-text-token="label-sm" class="text-label-sm">Curar</span>
+            </button>
+            <button type="button" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm px-sm py-xs inline-flex items-center gap-xs hover:bg-dark-surface-bright">
+              <span class="material-symbols-outlined" aria-hidden="true">bookmarks</span>
+              <span data-design-text-token="label-sm" class="text-label-sm">Versões</span>
+            </button>
+            <button type="button" class="bg-dark-tertiary text-dark-on-tertiary border border-dark-tertiary rounded-sm px-sm py-xs inline-flex items-center gap-xs hover:bg-dark-tertiary-container">
+              <span class="material-symbols-outlined" aria-hidden="true">movie</span>
+              <span data-design-text-token="label-sm" class="text-label-sm">Kit</span>
+            </button>
+            <button type="button" class="bg-dark-secondary text-dark-on-secondary border border-dark-secondary rounded-sm px-sm py-xs inline-flex items-center gap-xs hover:bg-dark-secondary-container">
+              <span class="material-symbols-outlined" aria-hidden="true">save</span>
+              <span data-design-text-token="label-sm" class="text-label-sm">Salvar .nml</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="p-md flex flex-col gap-md">
+          <!-- Setlist Telemetry & Scorecard -->
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">3 faixas · 19:45 estimados</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-dark-secondary tabular-nums">Fluidez: 94%</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-sm">
+            <div class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-sm p-sm">
+              <span data-design-text-token="label-sm" class="block text-label-sm text-dark-outline">BPM Flow</span>
+              <strong data-design-text-token="mono-md" class="font-mono text-mono-md text-dark-on-surface tabular-nums">98%</strong>
+            </div>
+            <div class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-sm p-sm">
+              <span data-design-text-token="label-sm" class="block text-label-sm text-dark-outline">Transições</span>
+              <strong data-design-text-token="mono-md" class="font-mono text-mono-md text-dark-secondary tabular-nums">2 Verde · 0 Verm.</strong>
+            </div>
+            <div class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-sm p-sm">
+              <span data-design-text-token="label-sm" class="block text-label-sm text-dark-outline">Testadas</span>
+              <strong data-design-text-token="mono-md" class="font-mono text-mono-md text-dark-primary tabular-nums">2 / 3</strong>
+            </div>
+          </div>
+
+          <!-- Energy Arc Sparkline -->
+          <div class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded p-sm">
+            <div class="flex items-center justify-between mb-xs">
+              <span data-design-text-token="label-sm" class="text-label-sm uppercase text-dark-outline">Arco de energia &amp; zonas</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-secondary">E3 → E4 → E5</span>
+            </div>
+            <svg viewBox="0 0 360 64" class="w-full h-16" role="img" aria-label="Gráfico de arco de energia do setlist">
+              <line x1="0" y1="54" x2="360" y2="54" stroke="#3D494D" stroke-width="1"></line>
+              <polyline fill="none" stroke="#00B4D8" stroke-width="2.5" points="24,42 180,26 336,12"></polyline>
+              <circle cx="24" cy="42" r="5" fill="#10B981"></circle>
+              <circle cx="180" cy="26" r="5" fill="#00B4D8"></circle>
+              <circle cx="336" cy="12" r="5" fill="#A855F7"></circle>
+            </svg>
+          </div>
+
+          <!-- Setlist Track Card 1 -->
+          <!-- COMPONENT: card-action -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded p-md">
+            <header class="flex items-start justify-between gap-sm mb-xs">
+              <div class="flex items-center gap-sm">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-surface-container-high text-dark-primary px-sm py-xs rounded-sm border border-dark-outline-variant">01</span>
+                <div>
+                  <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Mycelium Network</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Hypogeo · 138.0 BPM · 12m (Dm)</p>
+                </div>
+              </div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-surface-container-high text-dark-on-surface px-sm py-xs rounded-sm border border-dark-outline-variant">00:00</span>
+            </header>
+            <footer class="flex items-center justify-between gap-sm pt-sm border-t border-dark-outline-variant">
+              <span data-design-text-token="label-sm" class="text-label-sm text-dark-secondary">✓ Testada no deck</span>
+              <div class="flex items-center gap-xs">
+                <button type="button" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm px-sm py-xs font-mono text-mono-sm hover:bg-dark-surface-bright">−1st</button>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant px-xs">0st</span>
+                <button type="button" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm px-sm py-xs font-mono text-mono-sm hover:bg-dark-surface-bright">+1st</button>
+              </div>
+            </footer>
+          </article>
+
+          <!-- Transition 1 -> 2 Callout -->
+          <div class="bg-dark-surface-container border border-dark-outline-variant rounded px-md py-sm flex items-center justify-between gap-sm">
+            <div>
+              <span data-design-text-token="label-sm" class="block text-label-sm text-dark-secondary">12m → 1m · Blend +1 quinta (92%)</span>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Entre no break de 32 compassos com corte de graves.</p>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-secondary text-dark-on-secondary px-sm py-px rounded-sm shrink-0">Verde</span>
+          </div>
+
+          <!-- Setlist Track Card 2 -->
+          <article class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded p-md">
+            <header class="flex items-start justify-between gap-sm mb-xs">
+              <div class="flex items-center gap-sm">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-surface-container-high text-dark-primary px-sm py-xs rounded-sm border border-dark-outline-variant">02</span>
+                <div>
+                  <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Subconscious Architecture</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Sensient · 136.0 BPM (+1.5%) · 1m (Am)</p>
+                </div>
+              </div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-surface-container-high text-dark-on-surface px-sm py-xs rounded-sm border border-dark-outline-variant">06:35</span>
+            </header>
+            <footer class="flex items-center justify-between gap-sm pt-sm border-t border-dark-outline-variant">
+              <span data-design-text-token="label-sm" class="text-label-sm text-dark-secondary">✓ Testada no deck</span>
+              <div class="flex items-center gap-xs">
+                <button type="button" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm px-sm py-xs font-mono text-mono-sm hover:bg-dark-surface-bright">−1st</button>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant px-xs">0st</span>
+                <button type="button" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm px-sm py-xs font-mono text-mono-sm hover:bg-dark-surface-bright">+1st</button>
+              </div>
+            </footer>
+          </article>
+
+          <!-- Transition 2 -> 3 Callout -->
+          <div class="bg-dark-surface-container border border-dark-outline-variant rounded px-md py-sm flex items-center justify-between gap-sm">
+            <div>
+              <span data-design-text-token="label-sm" class="block text-label-sm text-dark-secondary">1m → 1d · Relativa maior (90%)</span>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Mesmas 7 notas — abertura melódica suave no drop.</p>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-secondary text-dark-on-secondary px-sm py-px rounded-sm shrink-0">Verde</span>
+          </div>
+
+          <!-- Setlist Track Card 3 -->
+          <article class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded p-md">
+            <header class="flex items-start justify-between gap-sm mb-xs">
+              <div class="flex items-center gap-sm">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-surface-container-high text-dark-primary px-sm py-xs rounded-sm border border-dark-outline-variant">03</span>
+                <div>
+                  <h3 data-design-text-token="title-lg" class="font-title text-title-lg text-dark-on-surface">Solaris Dawn</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Captain Hook · 138.0 BPM · 1d (C)</p>
+                </div>
+              </div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm bg-dark-surface-container-high text-dark-on-surface px-sm py-xs rounded-sm border border-dark-outline-variant">13:10</span>
+            </header>
+            <footer class="flex items-center justify-between gap-sm pt-sm border-t border-dark-outline-variant">
+              <span data-design-text-token="label-sm" class="text-label-sm text-dark-on-surface-variant">Aguardando teste</span>
+              <div class="flex items-center gap-xs">
+                <button type="button" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm px-sm py-xs font-mono text-mono-sm hover:bg-dark-surface-bright">−1st</button>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant px-xs">0st</span>
+                <button type="button" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm px-sm py-xs font-mono text-mono-sm hover:bg-dark-surface-bright">+1st</button>
+              </div>
+            </footer>
+          </article>
+
+          <!-- Secondary Export Footer -->
+          <div class="flex items-center justify-between gap-sm pt-sm border-t border-dark-outline-variant">
+            <div class="flex items-center gap-xs">
+              <button type="button" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm px-sm py-xs hover:bg-dark-surface-bright">
+                <span data-design-text-token="label-sm" class="text-label-sm">.m3u8</span>
+              </button>
+              <button type="button" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm px-sm py-xs hover:bg-dark-surface-bright">
+                <span data-design-text-token="label-sm" class="text-label-sm">CSV</span>
+              </button>
+              <button type="button" class="bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant rounded-sm px-sm py-xs hover:bg-dark-surface-bright">
+                <span data-design-text-token="label-sm" class="text-label-sm">Roteiro</span>
+              </button>
+            </div>
+            <button type="button" class="bg-dark-surface-container-high text-dark-error border border-dark-outline-variant rounded-sm px-sm py-xs hover:bg-dark-surface-bright">
+              <span data-design-text-token="label-sm" class="text-label-sm">Limpar set</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const POSC = {
+        1: "#a855f7", 2: "#7c3aed", 3: "#3b82f6", 4: "#06b6d4",
+        5: "#14b8a6", 6: "#10b981", 7: "#65a30d", 8: "#84cc16",
+        9: "#eab308", 10: "#f97316", 11: "#ea580c", 12: "#ef4444"
+      };
+      const green = new Set(["1m", "12m", "2m", "1d"]);
+      const yellow = new Set(["11m", "3m", "4d", "2d", "12d"]);
+      const svg = document.getElementById("openKeySvg");
+      const cx = 160, cy = 160;
+      const polar = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+      const arcPath = (r1, r2, a1, a2) => {
+        const [x1, y1] = polar(r2, a1), [x2, y2] = polar(r2, a2);
+        const [x3, y3] = polar(r1, a2), [x4, y4] = polar(r1, a1);
+        return `M${x1.toFixed(1)},${y1.toFixed(1)} A${r2},${r2} 0 0,1 ${x2.toFixed(1)},${y2.toFixed(1)} L${x3.toFixed(1)},${y3.toFixed(1)} A${r1},${r1} 0 0,0 ${x4.toFixed(1)},${y4.toFixed(1)} Z`;
+      };
+
+      let out = "";
+      for (let p = 1; p <= 12; p++) {
+        const a1 = ((p - 1) * 30 - 105) * Math.PI / 180;
+        const a2 = (p * 30 - 105) * Math.PI / 180;
+        const mid = (a1 + a2) / 2;
+        [["d", 102, 148, 125], ["m", 52, 98, 75]].forEach(([m, r1, r2, rt]) => {
+          const k = p + m;
+          const isSel = k === "1m";
+          const isG = green.has(k);
+          const isY = yellow.has(k);
+          const opacity = isSel || isG ? "1" : isY ? "0.85" : "0.28";
+          const stroke = isSel ? "#00b4d8" : isG ? "#10b981" : isY ? "#f59e0b" : "#2b2e36";
+          const sw = isSel ? "3" : isG || isY ? "2" : "1";
+          const [tx, ty] = polar(rt, mid);
+          out += `<g opacity="${opacity}">
+            <path d="${arcPath(r1, r2, a1, a2)}" fill="${POSC[p]}" stroke="${stroke}" stroke-width="${sw}"/>
+            <text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" fill="#0b0e14" font-family="Red Hat Mono, monospace" font-weight="700" font-size="12" text-anchor="middle" dominant-baseline="central">${k}</text>
+          </g>`;
+        });
+      }
+      out += `<circle cx="${cx}" cy="${cy}" r="42" fill="#111317" stroke="#3D494D" stroke-width="2"/>
+        <text x="${cx}" y="${cy - 6}" fill="#E2E2E7" font-family="Red Hat Mono, monospace" font-weight="700" font-size="18" text-anchor="middle">1m</text>
+        <text x="${cx}" y="${cy + 14}" fill="#BCC9CE" font-family="Instrument Sans, sans-serif" font-size="12" text-anchor="middle">Am · 8A</text>`;
+      if (svg) svg.innerHTML = out;
+
+      const sw = document.getElementById("colorSwatches");
+      if (sw) {
+        sw.innerHTML = Object.keys(POSC).map(p =>
+          `<button type="button" title="Selecionar ${p}m" aria-label="Selecionar ${p}m" class="flex flex-col items-center gap-xs group">
+            <span style="background:${POSC[p]}" class="w-full h-4 rounded-sm block"></span>
+            <span class="font-mono text-mono-sm text-dark-on-surface-variant group-hover:text-dark-primary">${p}</span>
+          </button>`
+        ).join("");
+      }
+    })();
+  </script>
+
+
+</body></html>

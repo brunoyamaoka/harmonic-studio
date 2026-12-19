@@ -1,0 +1,217 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Root workspace settings and preferences for an authenticated DJ.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the workspace owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "djName": {
+          "type": "string",
+          "description": "DJ or project display name for exports and Creator Kit.",
+          "maxLength": 120
+        },
+        "setTitle": {
+          "type": "string",
+          "description": "Current active set title.",
+          "maxLength": 140
+        },
+        "notation": {
+          "type": "string",
+          "description": "Harmonic key display notation.",
+          "enum": ["openkey", "camelot", "musical"]
+        },
+        "selectedKey": {
+          "type": "string",
+          "description": "Currently focused Open Key code on the wheel.",
+          "minLength": 2,
+          "maxLength": 4
+        },
+        "targetBpm": {
+          "type": "number",
+          "description": "Target set BPM for pitch and key lock simulation."
+        },
+        "keyLock": {
+          "type": "boolean",
+          "description": "Whether Key Lock is enabled."
+        },
+        "traktorTint": {
+          "type": "boolean",
+          "description": "Whether subtle track color row tinting is enabled."
+        },
+        "sound": {
+          "type": "boolean",
+          "description": "Whether chord synth audition audio is enabled."
+        },
+        "showJourney": {
+          "type": "boolean",
+          "description": "Whether set journey overlay is drawn on the harmonic wheel."
+        },
+        "sourceName": {
+          "type": "string",
+          "description": "Label of the last imported library source.",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the workspace was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the workspace was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "djName",
+        "setTitle",
+        "notation",
+        "selectedKey",
+        "targetBpm",
+        "keyLock",
+        "traktorTint",
+        "sound",
+        "showJourney",
+        "sourceName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SavedSet": {
+      "title": "SavedSet",
+      "description": "An active setlist or saved set snapshot belonging to a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the set owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the set or version snapshot.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "kind": {
+          "type": "string",
+          "description": "Whether this document stores the active working set or a named version snapshot.",
+          "enum": ["active", "version"]
+        },
+        "fluency": {
+          "type": "number",
+          "description": "Computed harmonic fluency score (0-100)."
+        },
+        "trackCount": {
+          "type": "number",
+          "description": "Number of tracks in the setlist."
+        },
+        "targetBpm": {
+          "type": "number",
+          "description": "Target BPM at the time of saving."
+        },
+        "items": {
+          "type": "array",
+          "description": "Ordered list of up to 120 setlist items with compact track metadata snapshots."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last modified."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "kind",
+        "fluency",
+        "trackCount",
+        "targetBpm",
+        "items",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudLibraryPack": {
+      "title": "CloudLibraryPack",
+      "description": "A cloud-synced playlist or curated track pack belonging to a user (up to 250 tracks).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the library pack owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Playlist or pack name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "sourceType": {
+          "type": "string",
+          "description": "Origin format of the synced pack.",
+          "enum": ["nml", "rekordbox", "vdj", "m3u", "csv", "ai_scan", "curated", "demo"]
+        },
+        "trackCount": {
+          "type": "number",
+          "description": "Number of tracks stored in this pack."
+        },
+        "tracks": {
+          "type": "array",
+          "description": "Bounded list of up to 250 track metadata objects."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "sourceType",
+        "trackCount",
+        "tracks",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Authenticated user's root workspace preferences document."
+    },
+    "/users/{userId}/sets/{setId}": {
+      "schema": { "$ref": "#/entities/SavedSet" },
+      "description": "Active setlist and saved version snapshots for the user."
+    },
+    "/users/{userId}/libraries/{libraryId}": {
+      "schema": { "$ref": "#/entities/CloudLibraryPack" },
+      "description": "Cloud-synced playlists and curated track packs for cross-device use."
+    }
+  }
+}
