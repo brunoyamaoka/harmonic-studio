@@ -93,6 +93,7 @@ interface LibraryExplorerProps {
   onOpenImportModal: () => void;
   onImportFiles: (files: FileList | File[]) => void;
   onLinkAudioFolder: (files: FileList | File[]) => void;
+  onPickAudioFolderNative?: () => Promise<boolean>;
   onAttachAudioForTrack: (trackId: string, file: File) => void;
   onOpenDeckForTrack: (trackId: string) => void;
   onCurateSelected: () => void;
@@ -168,6 +169,7 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
   onOpenImportModal,
   onImportFiles,
   onLinkAudioFolder,
+  onPickAudioFolderNative,
   onAttachAudioForTrack,
   onOpenDeckForTrack,
   onCurateSelected,
@@ -256,6 +258,16 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
   const triggerAttachAudio = (trackId: string) => {
     setAttachingTrackId(trackId);
     audioAttachInputRef.current?.click();
+  };
+
+  const triggerFolderLink = () => {
+    if (onPickAudioFolderNative) {
+      void onPickAudioFolderNative().then((handled) => {
+        if (!handled) folderAttachInputRef.current?.click();
+      });
+    } else {
+      folderAttachInputRef.current?.click();
+    }
   };
 
   return (
@@ -375,8 +387,12 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
             <button
               type="button"
               disabled={Boolean(batchLinkProgress)}
-              onClick={() => folderAttachInputRef.current?.click()}
-              title="Escolher uma pasta local de músicas para vincular e analisar em lote pelo caminho (path) da playlist"
+              onClick={triggerFolderLink}
+              title={
+                selectedTrackIds.size > 0
+                  ? `Vincular áudios locais apenas das ${selectedTrackIds.size} faixa(s) selecionada(s) a partir da sua pasta de músicas (100% local, sem upload)`
+                  : 'Escolher uma pasta local de músicas para vincular e analisar em lote pelo caminho (path) da playlist (100% local, sem upload)'
+              }
               className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-sky-400/30 text-slate-200 text-xs font-medium disabled:opacity-50 whitespace-nowrap transition-colors cursor-pointer"
             >
               {batchLinkProgress ? (
@@ -384,7 +400,10 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
               ) : (
                 <FolderSearch className="w-3.5 h-3.5 text-sky-400 shrink-0" />
               )}
-              <span>Vincular Pasta</span>
+              <span>
+                Vincular Pasta
+                {selectedTrackIds.size > 0 ? ` (${selectedTrackIds.size})` : ''}
+              </span>
             </button>
           )}
           <button
