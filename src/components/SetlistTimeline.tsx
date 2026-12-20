@@ -3,13 +3,15 @@ import {
   AlertTriangle,
   Check,
   ChevronDown,
+  CloudUpload,
   Copy,
-  FolderArchive,
   GripVertical,
   Headphones,
+  History,
   Minus,
   Play,
   Plus,
+  Save,
   Share2,
   Sparkles,
   Trash2,
@@ -188,16 +190,32 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
       <h2 className="sr-only">Setlist e Linha do Tempo</h2>
 
       {/* Cabeçalho */}
-      <div className="px-3.5 py-2.5 border-b border-[#1f2533] flex flex-wrap items-center justify-between gap-2">
-        <input
-          type="text"
-          value={setTitle}
-          onChange={(e) => onChangeSetTitle(e.target.value)}
-          aria-label="Nome do Setlist"
-          className="bg-transparent text-sm font-display font-semibold text-slate-100 focus:outline-none focus:bg-[#0d1016] focus:px-2 py-0.5 rounded min-w-[140px] flex-1 truncate"
-          placeholder="Set sem título"
-        />
+      <div className="px-3.5 py-2.5 border-b border-[#1f2533] space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <input
+            type="text"
+            value={setTitle}
+            onChange={(e) => onChangeSetTitle(e.target.value)}
+            aria-label="Nome do Setlist"
+            className="bg-transparent text-sm font-display font-semibold text-slate-100 focus:outline-none focus:bg-[#0d1016] focus:px-2 py-0.5 rounded min-w-[140px] flex-1 truncate"
+            placeholder="Set sem título"
+          />
 
+          {rows.length > 0 && (
+            <button
+              type="button"
+              onClick={onClearSetlist}
+              title="Limpar setlist e recomeçar"
+              aria-label="Limpar setlist"
+              className="h-8 inline-flex items-center gap-1 px-2.5 rounded-lg bg-[#161b24] hover:bg-rose-500/15 border border-[#273044] hover:border-rose-500/35 text-slate-400 hover:text-rose-300 text-xs font-medium transition-colors cursor-pointer shrink-0"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Limpar</span>
+            </button>
+          )}
+        </div>
+
+        {/* Linha 1: Preparação, Versões e Release Toolkit */}
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -213,34 +231,56 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
             type="button"
             onClick={onSaveSnapshot}
             disabled={rows.length === 0}
-            title="Salvar checkpoint local do setlist"
-            className="h-8 px-2.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#273044] text-xs font-medium text-slate-200 disabled:opacity-40 whitespace-nowrap transition-colors cursor-pointer"
+            title="Gravar checkpoint local desta versão do setlist"
+            className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#273044] text-xs font-medium text-slate-200 disabled:opacity-40 whitespace-nowrap transition-colors cursor-pointer"
           >
-            Salvar
+            <Save className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+            <span>Gravar Versão</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenVersions}
-            title="Versões salvas e sincronização na Nuvem"
+            title="Ver e restaurar versões anteriores (local e nuvem)"
             className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#273044] text-xs font-medium text-slate-200 whitespace-nowrap transition-colors cursor-pointer"
           >
-            <FolderArchive className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-            <span>Nuvem</span>
+            <History className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+            <span>Versões Anteriores</span>
           </button>
 
-          <div className="relative" ref={exportMenuRef}>
-            <button
-              type="button"
-              onClick={() => setExportOpen((o) => !o)}
-              disabled={rows.length === 0}
-              title="Exportar setlist para o computador / software de DJ"
-              className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold disabled:opacity-40 whitespace-nowrap transition-colors cursor-pointer"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              Exportar
-              <ChevronDown className="w-3 h-3" />
-            </button>
+          <button
+            type="button"
+            onClick={onOpenCreatorKit}
+            title="Release Toolkit (YouTube, Instagram, Cola de Cabine e Press Kit)"
+            className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#273044] text-slate-200 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
+          >
+            <Share2 className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+            <span>Release Toolkit</span>
+          </button>
+        </div>
+
+        {/* Linha 2: Deck Dual-Jog Transparente de Exportação (PC + Nuvem) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-transparent border border-[#273044]">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Exportar
+          </span>
+
+          <div className="flex items-center gap-2">
+            {/* Jog 1: Exportar para Computador (Eject / Upload) */}
+            <div className="relative" ref={exportMenuRef}>
+              <button
+                type="button"
+                onClick={() => setExportOpen((o) => !o)}
+                disabled={rows.length === 0}
+                title="Ejetar / Exportar setlist para o Computador (.nml, .xml, .m3u8, .csv)"
+                className="h-8 inline-flex items-center gap-2 px-2.5 rounded-lg bg-transparent hover:bg-white/5 border border-[#2f394f] text-slate-200 text-xs font-medium disabled:opacity-40 whitespace-nowrap transition-colors cursor-pointer"
+              >
+                <span className="w-5 h-5 rounded-full border border-sky-400/60 bg-sky-500/10 flex items-center justify-center shrink-0">
+                  <Upload className="w-3 h-3 text-sky-300" />
+                </span>
+                <span>PC</span>
+                <ChevronDown className="w-3 h-3 text-slate-400" />
+              </button>
 
             {exportOpen && (
               <div className="absolute right-0 mt-1.5 w-72 rounded-xl studio-elevated shadow-xl py-1.5 z-30 text-xs">
@@ -322,29 +362,21 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
                 </button>
               </div>
             )}
-          </div>
+            </div>
 
-          <button
-            type="button"
-            onClick={onOpenCreatorKit}
-            title="Release Toolkit (YouTube, Instagram, Cola de Cabine e Press Kit)"
-            className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#273044] text-slate-200 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
-          >
-            <Share2 className="w-3.5 h-3.5 text-violet-400 shrink-0" />
-            <span>Release Toolkit</span>
-          </button>
-
-          {rows.length > 0 && (
+            {/* Jog 2: Exportar / Salvar na Nuvem */}
             <button
               type="button"
-              onClick={onClearSetlist}
-              title="Limpar setlist"
-              aria-label="Limpar setlist"
-              className="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-[#161b24] hover:bg-rose-500/15 border border-[#273044] hover:border-rose-500/35 text-slate-400 hover:text-rose-300 transition-colors cursor-pointer"
+              onClick={onOpenVersions}
+              title="Enviar / sincronizar setlist na Nuvem (Versões & Packs)"
+              className="h-8 inline-flex items-center gap-2 px-2.5 rounded-lg bg-transparent hover:bg-white/5 border border-[#2f394f] text-slate-200 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <span className="w-5 h-5 rounded-full border border-cyan-400/60 bg-cyan-500/10 flex items-center justify-center shrink-0">
+                <CloudUpload className="w-3 h-3 text-cyan-300" />
+              </span>
+              <span>Nuvem</span>
             </button>
-          )}
+          </div>
         </div>
       </div>
 

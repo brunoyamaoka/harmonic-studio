@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
+  ArrowRight,
   Camera,
   CheckSquare,
   ChevronLeft,
@@ -304,6 +305,29 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
             <SlidersHorizontal className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span>Smartlist</span>
           </button>
+          <button
+            type="button"
+            disabled={selectedTrackIds.size === 0 && enriched.length === 0}
+            onClick={() =>
+              onAddTracksToSet(
+                selectedTrackIds.size > 0
+                  ? Array.from(selectedTrackIds)
+                  : enriched.map((r) => r.track.id)
+              )
+            }
+            title={
+              selectedTrackIds.size > 0
+                ? `Transferir ${selectedTrackIds.size} faixa(s) selecionada(s) para a Jornada Harmônica`
+                : 'Transferir faixas filtradas para a Jornada Harmônica'
+            }
+            className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#273044] text-slate-200 text-xs font-medium disabled:opacity-40 whitespace-nowrap transition-colors cursor-pointer"
+          >
+            <ArrowRight className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <span>
+              Transferir p/ Jornada
+              {selectedTrackIds.size > 0 ? ` (${selectedTrackIds.size})` : ''}
+            </span>
+          </button>
         </div>
       </div>
 
@@ -417,14 +441,14 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
               onClick={() => onAddTracksToSet(Array.from(selectedTrackIds))}
               className="min-h-[36px] sm:min-h-0 px-2.5 py-1 rounded-md bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
             >
-              Adicionar ao Set
+              Transferir p/ Jornada
             </button>
             <button
               type="button"
               onClick={onCurateSelected}
               className="min-h-[36px] sm:min-h-0 px-2.5 py-1 rounded-md bg-[#161b24] hover:bg-[#1f2636] border border-[#2a3346] text-slate-200 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
             >
-              Curadoria
+              Smartlist
             </button>
             <button
               type="button"
