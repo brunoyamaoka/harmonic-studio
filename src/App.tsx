@@ -31,6 +31,7 @@ import {
   exportSetlistM3U8,
   exportSetlistRekordboxXML,
   exportSetlistTraktorNML,
+  extractVibesFromComment,
   makeUid,
   normPath,
   normText,
@@ -44,7 +45,8 @@ import {
   wipeLocalLibraryState,
 } from './lib/indexedDb';
 import { playKeyTriad, playTransitionPair } from './lib/audioSynth';
-import { decodeAndAnalyzeAudioFile } from './lib/audioAnalyzer';
+import { decodeAndAnalyzeAudioFile, suggestAutoVibeTags } from './lib/audioAnalyzer';
+import { readAudioFileTags } from './lib/audioTagReader';
 import { signInWithGoogle, signOutUser, subscribeToAuth } from './lib/firebase';
 import {
   createCloudVersionSnapshot,
@@ -594,16 +596,52 @@ export default function App() {
     [prefs.targetBpm, tracks, setlist, pushUndo, performUndo, showToast]
   );
 
+  const libraryReferenceBpm = useMemo(() => {
+    const bpms = tracks
+      .map((t) => t.bpm)
+      .filter((b) => b >= 60 && b <= 220)
+      .sort((a, b) => a - b);
+    if (bpms.length > 0) return bpms[Math.floor(bpms.length / 2)];
+    return prefs.targetBpm || 128;
+  }, [tracks, prefs.targetBpm]);
+
   const attachAudioToTrack = useCallback(
-    async (trackId: string, file: File, opts?: { bpmHint?: number; silent?: boolean }) => {
+    async (trackId: string, file: File, opts?: { bpmHint?: number; silent?: boolean; refBpm?: number }) => {
       setAnalyzingTrackIds((prev) => new Set(prev).add(trackId));
       try {
         const existingTrack = trackMap.get(trackId);
-        const bpm = existingTrack?.bpm || opts?.bpmHint || 0;
+        const tags = await readAudioFileTags(file);
+
+        const knownBpm = existingTrack?.bpm || tags.bpm || opts?.bpmHint || 0;
+        const knownKey = existingTrack?.openKey || tags.openKey || null;
+
         const objectUrl = URL.createObjectURL(file);
-        const { durationSec, peaks, analysis, summary } = await decodeAndAnalyzeAudioFile(file, bpm, {
+        const { durationSec, peaks, analysis, summary } = await decodeAndAnalyzeAudioFile(file, knownBpm, {
           barCount: 130,
+          needsBpm: knownBpm <= 0,
+          needsKey: !knownKey,
         });
+
+        const finalBpm = knownBpm > 0 ? knownBpm : analysis.detectedBpm || 0;
+        const finalKey = knownKey || analysis.detectedOpenKey || null;
+        const tagVibes = tags.comment ? extractVibesFromComment(tags.comment) : [];
+
+        const refBpm = opts?.refBpm || libraryReferenceBpm;
+        const suggestedVibes =
+          tagVibes.length > 0
+            ? tagVibes
+            : suggestAutoVibeTags(
+                {
+                  title: existingTrack?.title || tags.title || file.name,
+                  artist: existingTrack?.artist || tags.artist || '',
+                  genre: existingTrack?.genre || tags.genre || '',
+                  label: existingTrack?.label || tags.label || '',
+                  comment: existingTrack?.comment || tags.comment || '',
+                  bpm: finalBpm,
+                  energy: analysis.energy,
+                },
+                { referenceBpm: refBpm, analysis: summary }
+              );
 
         setAudioMap((prev) => {
           if (prev[trackId]) URL.revokeObjectURL(prev[trackId].objectUrl);
@@ -627,10 +665,19 @@ export default function App() {
             if (t.id !== trackId) return t;
             const shouldAddCues = t.cues.length === 0 && analysis.suggestedCues.length > 0;
             if (shouldAddCues) cuesAddedCount = analysis.suggestedCues.length;
+            const shouldAddVibes = (!t.vibes || t.vibes.length === 0) && suggestedVibes.length > 0;
             return {
               ...t,
+              title: t.title || tags.title || t.title,
+              artist: t.artist && t.artist !== '—' && t.artist !== 'Áudio Local' ? t.artist : tags.artist || t.artist,
+              bpm: t.bpm > 0 ? t.bpm : finalBpm,
+              openKey: t.openKey || finalKey,
+              genre: t.genre || tags.genre || '',
+              label: t.label || tags.label || '',
+              comment: t.comment || tags.comment || '',
               playtime: !t.playtime && durationSec > 0 ? Math.round(durationSec) : t.playtime,
               energy: analysis.energy,
+              vibes: shouldAddVibes ? suggestedVibes : t.vibes,
               cues: shouldAddCues ? analysis.suggestedCues : t.cues,
             };
           })
@@ -638,12 +685,19 @@ export default function App() {
 
         setActiveDeckTrackId(trackId);
         if (!opts?.silent) {
-          const cuesMsg =
-            cuesAddedCount > 0 ? ` + ${cuesAddedCount} Hot Cues sugeridos` : '';
+          const extras: string[] = [];
+          if (finalBpm > 0 && !existingTrack?.bpm) extras.push(`${finalBpm} BPM`);
+          if (finalKey && !existingTrack?.openKey) extras.push(formatKey(finalKey, prefs.notation));
+          if (cuesAddedCount > 0) extras.push(`${cuesAddedCount} Hot Cues`);
+          if (suggestedVibes.length > 0 && (!existingTrack?.vibes || existingTrack.vibes.length === 0)) {
+            extras.push(suggestedVibes.join(', '));
+          }
           const cacheMsg = summary.fromCache ? ' (cache)' : '';
-          showToast(`"${file.name}" analisado: E${analysis.energy}${cuesMsg}${cacheMsg}.`);
+          showToast(
+            `"${file.name}" analisado: E${analysis.energy}${extras.length ? ` · ${extras.join(' · ')}` : ''}${cacheMsg}.`
+          );
         }
-        return { durationSec, analysis, summary };
+        return { durationSec, analysis, summary, tags, finalBpm, finalKey, suggestedVibes };
       } catch {
         if (!opts?.silent) {
           showToast(`Não foi possível decodificar o áudio "${file.name}".`);
@@ -657,7 +711,7 @@ export default function App() {
         });
       }
     },
-    [trackMap, showToast]
+    [trackMap, libraryReferenceBpm, prefs.notation, showToast]
   );
 
   const handleAnalyzeTrackAudio = useCallback(
@@ -670,11 +724,36 @@ export default function App() {
       const existingTrack = trackMap.get(trackId);
       setAnalyzingTrackIds((prev) => new Set(prev).add(trackId));
       try {
+        const tags = await readAudioFileTags(attachment.file);
+        const knownBpm = existingTrack?.bpm || tags.bpm || 0;
+        const knownKey = existingTrack?.openKey || tags.openKey || null;
+
         const { durationSec, peaks, analysis, summary } = await decodeAndAnalyzeAudioFile(
           attachment.file,
-          existingTrack?.bpm || 0,
-          { barCount: 130, forceReanalyze: true }
+          knownBpm,
+          {
+            barCount: 130,
+            forceReanalyze: true,
+            needsBpm: knownBpm <= 0,
+            needsKey: !knownKey,
+          }
         );
+
+        const finalBpm = knownBpm > 0 ? knownBpm : analysis.detectedBpm || 0;
+        const finalKey = knownKey || analysis.detectedOpenKey || null;
+        const suggestedVibes = suggestAutoVibeTags(
+          {
+            title: existingTrack?.title || tags.title || attachment.fileName,
+            artist: existingTrack?.artist || tags.artist || '',
+            genre: existingTrack?.genre || tags.genre || '',
+            label: existingTrack?.label || tags.label || '',
+            comment: existingTrack?.comment || tags.comment || '',
+            bpm: finalBpm,
+            energy: analysis.energy,
+          },
+          { referenceBpm: libraryReferenceBpm, analysis: summary }
+        );
+
         setAudioMap((prev) => {
           const cur = prev[trackId];
           if (!cur) return prev;
@@ -694,19 +773,26 @@ export default function App() {
             if (t.id !== trackId) return t;
             const shouldAddCues = t.cues.length === 0 && analysis.suggestedCues.length > 0;
             if (shouldAddCues) cuesApplied = analysis.suggestedCues.length;
+            const shouldAddVibes = (!t.vibes || t.vibes.length === 0) && suggestedVibes.length > 0;
             return {
               ...t,
+              bpm: t.bpm > 0 ? t.bpm : finalBpm,
+              openKey: t.openKey || finalKey,
+              genre: t.genre || tags.genre || '',
+              label: t.label || tags.label || '',
+              comment: t.comment || tags.comment || '',
               playtime: !t.playtime && durationSec > 0 ? Math.round(durationSec) : t.playtime,
               energy: analysis.energy,
+              vibes: shouldAddVibes ? suggestedVibes : t.vibes,
               cues: shouldAddCues ? analysis.suggestedCues : t.cues,
             };
           })
         );
-        const cuesMsg =
-          cuesApplied > 0
-            ? ` + ${cuesApplied} Hot Cues sugeridos (Intro/Drop/Break/Outro)`
-            : ' (Hot Cues existentes preservados)';
-        showToast(`Áudio analisado: E${analysis.energy} · RMS ${analysis.rmsDb} dB${cuesMsg}.`);
+        const parts: string[] = [`E${analysis.energy}`, `RMS ${analysis.rmsDb} dB`];
+        if (finalBpm > 0) parts.push(`${finalBpm} BPM`);
+        if (finalKey) parts.push(formatKey(finalKey, prefs.notation));
+        if (cuesApplied > 0) parts.push(`+${cuesApplied} Hot Cues`);
+        showToast(`Áudio analisado: ${parts.join(' · ')}.`);
       } catch {
         showToast(`Não foi possível analisar o áudio "${attachment.fileName}".`);
       } finally {
@@ -717,7 +803,7 @@ export default function App() {
         });
       }
     },
-    [audioMap, trackMap, showToast]
+    [audioMap, trackMap, libraryReferenceBpm, prefs.notation, showToast]
   );
 
   const handleUpdateTracksEnergy = useCallback(
@@ -764,6 +850,30 @@ export default function App() {
     [showToast]
   );
 
+  const handleAutoTagVibes = useCallback(
+    (trackIds: string[]) => {
+      const idSet = new Set(trackIds);
+      if (idSet.size === 0) return;
+      setTracks((prev) => {
+        const bpms = prev
+          .filter((t) => idSet.has(t.id) && t.bpm >= 60 && t.bpm <= 220)
+          .map((t) => t.bpm)
+          .sort((a, b) => a - b);
+        const refBpm = bpms.length > 0 ? bpms[Math.floor(bpms.length / 2)] : libraryReferenceBpm;
+        return prev.map((t) => {
+          if (!idSet.has(t.id)) return t;
+          const autoVibes = suggestAutoVibeTags(t, {
+            referenceBpm: refBpm,
+            analysis: audioMap[t.id]?.analysis,
+          });
+          return { ...t, vibes: autoVibes.length > 0 ? autoVibes : t.vibes };
+        });
+      });
+      showToast(`Auto-Vibe aplicada em ${idSet.size} faixa${idSet.size === 1 ? '' : 's'} (calibração automática).`);
+    },
+    [audioMap, libraryReferenceBpm, showToast]
+  );
+
   const handleImportFiles = useCallback(
     async (fileList: FileList | File[], replaceLibrary?: boolean) => {
       const files = Array.from(fileList);
@@ -805,6 +915,7 @@ export default function App() {
         let analyzedCount = 0;
         let lastMatchedId: string | null = null;
         const createdTracks: Track[] = [];
+        const createdMeta: Array<{ track: Track; analysis?: { rmsDb: number; bassRatio: number; dynamics: number; vocalRatio?: number } }> = [];
         const onlyDemo = tracks.length > 0 && tracks.every((t) => t.source === 'demo');
         const shouldReplaceAudioBase = Boolean(replaceLibrary) || onlyDemo;
         const searchableTracks = shouldReplaceAudioBase ? [] : tracks;
@@ -827,19 +938,23 @@ export default function App() {
             const newId = makeUid('aud');
             const res = await attachAudioToTrack(newId, af, { silent: true });
             if (res) analyzedCount++;
+            const tags = res?.tags;
+            const fallbackArtist = parts.length >= 2 ? parts[0].trim() : 'Áudio Local';
+            const fallbackTitle = parts.length >= 2 ? parts.slice(1).join(' - ').trim() : baseName;
             const newTrack: Track = {
               id: newId,
-              artist: parts.length >= 2 ? parts[0].trim() : 'Áudio Local',
-              title: parts.length >= 2 ? parts.slice(1).join(' - ').trim() : baseName,
-              bpm: 0,
-              openKey: null,
+              artist: tags?.artist || fallbackArtist,
+              title: tags?.title || fallbackTitle,
+              bpm: res?.finalBpm || 0,
+              openKey: res?.finalKey || null,
               color: 0,
-              genre: '',
-              label: '',
-              comment: '',
+              genre: tags?.genre || '',
+              label: tags?.label || '',
+              comment: tags?.comment || '',
               playtime: res && res.durationSec > 0 ? Math.round(res.durationSec) : 0,
               stars: 0,
-              energy: res ? res.analysis.energy : 3,
+              energy: res ? res.analysis.energy : tags?.energy || 3,
+              vibes: res?.suggestedVibes && res.suggestedVibes.length > 0 ? res.suggestedVibes : undefined,
               isStem: /\.stem\./i.test(af.name),
               fullPath: af.name,
               locKey: '',
@@ -847,25 +962,54 @@ export default function App() {
               source: 'manual',
             };
             createdTracks.push(newTrack);
+            createdMeta.push({ track: newTrack, analysis: res?.summary });
             lastMatchedId = newId;
           }
         }
 
+        // Refine batch auto-vibes using the batch's own median BPM for accurate relative calibration
+        if (createdTracks.length > 1) {
+          const batchBpms = createdTracks
+            .map((t) => t.bpm)
+            .filter((b) => b >= 60 && b <= 220)
+            .sort((a, b) => a - b);
+          if (batchBpms.length > 0) {
+            const batchMedianBpm = batchBpms[Math.floor(batchBpms.length / 2)];
+            createdMeta.forEach(({ track, analysis }) => {
+              const fromComment = track.comment ? extractVibesFromComment(track.comment) : [];
+              if (fromComment.length === 0) {
+                const refined = suggestAutoVibeTags(track, { referenceBpm: batchMedianBpm, analysis });
+                if (refined.length > 0) track.vibes = refined;
+              }
+            });
+          }
+        }
+
         if (createdTracks.length > 0) {
+          const batchBpms = createdTracks
+            .map((t) => t.bpm)
+            .filter((b) => b >= 60 && b <= 220)
+            .sort((a, b) => a - b);
+          const medianBpm = batchBpms.length > 0 ? Math.round(batchBpms[Math.floor(batchBpms.length / 2)]) : 0;
+
           if (shouldReplaceAudioBase) {
             setTracks(createdTracks);
             setPlaylists([]);
             setSetlist([]);
             setSelectedTrackIds(new Set());
             setPlaylistFilter('__ALL__');
-            setPrefs((p) => ({ ...p, sourceName: `Áudio Local (${createdTracks.length} faixas)` }));
+            setPrefs((p) => ({
+              ...p,
+              sourceName: `Áudio Local (${createdTracks.length} faixas)`,
+              ...(medianBpm > 0 ? { targetBpm: medianBpm } : {}),
+            }));
           } else {
             setTracks((prev) => [...createdTracks, ...prev]);
           }
         }
         if (lastMatchedId) setActiveDeckTrackId(lastMatchedId);
         showToast(
-          `${audioFiles.length} áudio(s) carregado(s) (${matchedCount} vinculado(s), ${analyzedCount} analisado(s) com Energia + Hot Cues).`
+          `${audioFiles.length} áudio(s) carregado(s) (${matchedCount} vinculado(s), ${analyzedCount} analisado(s) com BPM, Key, Energia, Hot Cues e Auto-Vibe).`
         );
       }
     },
@@ -1161,6 +1305,7 @@ export default function App() {
             onEditTrack={setEditingTrack}
             onUpdateTracksEnergy={handleUpdateTracksEnergy}
             onToggleTracksVibe={handleToggleTracksVibe}
+            onAutoTagVibes={handleAutoTagVibes}
             onAnalyzeTrackAudio={(trackId) => void handleAnalyzeTrackAudio(trackId)}
             onOpenImportModal={() => setImportModalOpen(true)}
             onImportFiles={(files) => void handleImportFiles(files)}

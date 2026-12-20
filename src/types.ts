@@ -216,6 +216,9 @@ export interface AudioAnalysisSummary {
   rmsDb: number;
   bassRatio: number;
   dynamics: number;
+  vocalRatio?: number;
+  detectedBpm?: number;
+  detectedOpenKey?: string | null;
   analyzedAt: number;
   fromCache?: boolean;
 }

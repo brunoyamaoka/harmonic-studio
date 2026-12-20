@@ -78,6 +78,7 @@ interface LibraryExplorerProps {
   onEditTrack: (track: Track) => void;
   onUpdateTracksEnergy: (trackIds: string[], energy: number) => void;
   onToggleTracksVibe: (trackIds: string[], vibe: VibeTag) => void;
+  onAutoTagVibes: (trackIds: string[]) => void;
   onAnalyzeTrackAudio: (trackId: string) => void;
   onOpenImportModal: () => void;
   onImportFiles: (files: FileList | File[]) => void;
@@ -149,6 +150,7 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
   onEditTrack,
   onUpdateTracksEnergy,
   onToggleTracksVibe,
+  onAutoTagVibes,
   onAnalyzeTrackAudio,
   onOpenImportModal,
   onImportFiles,
@@ -548,6 +550,15 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
                   {vibe}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => onAutoTagVibes(Array.from(selectedTrackIds))}
+                title="Sugerir tags de Vibe automaticamente (Energia + BPM relativo + Web Audio / calibração Psytrance)"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-emerald-400/35 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 text-[10px] font-semibold transition cursor-pointer"
+              >
+                <Sparkles className="w-2.5 h-2.5" />
+                Auto-Vibe
+              </button>
             </div>
           </div>
         </div>
