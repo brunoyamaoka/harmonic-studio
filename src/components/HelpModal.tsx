@@ -1,5 +1,5 @@
 import React from 'react';
-import { HelpCircle, X } from 'lucide-react';
+import { Headphones, HelpCircle, ListChecks, Rocket, X } from 'lucide-react';
 
 interface HelpModalProps {
   isOpen: boolean;
@@ -46,16 +46,16 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="studio-surface rounded-2xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+      <div className="studio-surface rounded-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
         <div className="px-5 py-4 border-b border-[#1f2533] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <HelpCircle className="w-5 h-5 text-sky-400" />
             <div>
               <h2 className="text-base font-display font-semibold text-slate-100">
-                Guia do Estúdio & Glossário DJ
+                Guia, Passo a Passo & Glossário DJ
               </h2>
               <p className="text-xs text-slate-400">
-                Como usar o Harmonic Studio junto com sua controladora e softwares de DJ
+                Tudo o que você precisa fazer antes, durante e depois de montar sua Jornada Harmônica
               </p>
             </div>
           </div>
@@ -69,47 +69,90 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
           </button>
         </div>
 
-        <div className="p-5 overflow-y-auto space-y-4 text-xs text-slate-300 leading-relaxed">
-          <div className="p-3.5 rounded-xl bg-[#0d1016] border border-[#1f2533] space-y-1.5">
-            <h3 className="text-slate-100 font-semibold">1. Importe sua biblioteca de qualquer programa</h3>
-            <p>
-              Arraste ou importe <span className="font-mono text-sky-300">collection.nml</span> (Traktor Pro 4),{' '}
-              <span className="font-mono text-sky-300">rekordbox.xml</span>,{' '}
-              <span className="font-mono text-sky-300">database.xml</span> (VirtualDJ),{' '}
-              <span className="font-mono text-sky-300">.m3u8</span> ou{' '}
-              <span className="font-mono text-sky-300">.csv</span> direto na Biblioteca. Quando terminar o set, exporte para Traktor (.nml com cores e notas no campo COMMENT) ou rekordbox (.xml com Hot Cues e Tonality).
-            </p>
+        <div className="p-5 overflow-y-auto space-y-5 text-xs text-slate-300 leading-relaxed">
+          {/* Passo a Passo: Antes, Durante e Depois */}
+          <div className="space-y-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-sky-300">
+              Passo a Passo (Antes · Durante · Depois)
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+              <div className="p-3 rounded-xl bg-[#0d1016] border border-[#1f2533] space-y-1">
+                <div className="flex items-center gap-1.5 font-semibold text-slate-100">
+                  <ListChecks className="w-4 h-4 text-sky-400 shrink-0" />
+                  <span>1. Antes: Carregar</span>
+                </div>
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  Escolha seu setup na Biblioteca (<span className="text-slate-200">Traktor / rekordbox / CDJ</span>), a notação na Roda (<span className="text-slate-200">Open Key / Camelot</span>) e traga suas faixas com <span className="text-slate-200">Ler Print (IA)</span> ou <span className="text-slate-200">Importar do PC</span>.
+                </p>
+              </div>
+
+              <div className="p-3 rounded-xl bg-[#0d1016] border border-[#1f2533] space-y-1">
+                <div className="flex items-center gap-1.5 font-semibold text-slate-100">
+                  <Headphones className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>2. Durante: Harmonizar</span>
+                </div>
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  Envie faixas com <span className="text-slate-200">Transferir p/ Jornada</span> (ou gere uma <span className="text-slate-200">Smartlist</span>), clique em <span className="text-slate-200">Harmonizar</span> escolhendo a Curva de Energia e teste os acordes em <span className="text-slate-200">Ouvir A+B</span>.
+                </p>
+              </div>
+
+              <div className="p-3 rounded-xl bg-[#0d1016] border border-[#1f2533] space-y-1">
+                <div className="flex items-center gap-1.5 font-semibold text-slate-100">
+                  <Rocket className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span>3. Depois: Exportar</span>
+                </div>
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  Salve checkpoints em <span className="text-slate-200">Gravar Versão</span>, use <span className="text-slate-200">Exportar Playlist</span> para salvar na <span className="text-slate-200">Nuvem</span> ou baixar no <span className="text-slate-200">PC</span> (.nml / .xml / .m3u8) e gere divulgação no <span className="text-slate-200">Release Toolkit</span>.
+                </p>
+              </div>
+            </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-[#0d1016] border border-[#1f2533] space-y-1.5">
-            <h3 className="text-slate-100 font-semibold">2. Leitor de Print por IA (sem precisar exportar nada)</h3>
-            <p>
-              Abra <strong>Ler Print (IA)</strong> e pressione <span className="font-mono text-sky-300">Ctrl+V</span> com um print de qualquer playlist (Traktor, rekordbox, Serato, Spotify ou Beatport). A IA lê títulos, artistas, BPM e Key automaticamente para você testar a ordem harmônica.
-            </p>
-          </div>
-
-          <div className="p-3.5 rounded-xl bg-[#0d1016] border border-[#1f2533] space-y-1.5">
-            <h3 className="text-slate-100 font-semibold">3. Prévia de Áudio Local & Cue Points</h3>
-            <p>
-              Arraste seus arquivos <span className="font-mono text-sky-300">.mp3, .wav, .flac ou .m4a</span> na Biblioteca (ou clique no ícone de áudio da faixa) para ver a forma de onda, pular direto nos Cue Points importados e ouvir no BPM alvo do seu set.
-            </p>
+          {/* Guia do Estúdio */}
+          <div className="space-y-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-sky-300">
+              Guia do Estúdio
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+              <div className="p-3 rounded-xl bg-[#0d1016] border border-[#1f2533] space-y-1">
+                <h4 className="text-slate-100 font-semibold">Arquivos compatíveis</h4>
+                <p className="text-[11px] text-slate-400">
+                  Aceita <span className="font-mono text-sky-300">collection.nml</span> (Traktor),{' '}
+                  <span className="font-mono text-sky-300">rekordbox.xml</span>,{' '}
+                  <span className="font-mono text-sky-300">database.xml</span> (VirtualDJ),{' '}
+                  <span className="font-mono text-sky-300">.m3u8</span> e <span className="font-mono text-sky-300">.csv</span>, lendo inclusive seus Hot Cues.
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#0d1016] border border-[#1f2533] space-y-1">
+                <h4 className="text-slate-100 font-semibold">Leitor de Print (IA)</h4>
+                <p className="text-[11px] text-slate-400">
+                  Pressione <span className="font-mono text-sky-300">Ctrl+V</span> com um print do Traktor, rekordbox, Serato, Spotify ou Beatport para extrair títulos, BPM e Key sem exportar arquivos.
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#0d1016] border border-[#1f2533] space-y-1">
+                <h4 className="text-slate-100 font-semibold">Prévia de Áudio & Cues</h4>
+                <p className="text-[11px] text-slate-400">
+                  Arraste <span className="font-mono text-sky-300">.mp3, .wav, .flac ou .m4a</span> na Biblioteca para ver a forma de onda e testar seus Cue Points no BPM alvo.
+                </p>
+              </div>
+            </div>
           </div>
 
           {/* Mapa dos Botões do Estúdio */}
-          <div className="space-y-2 pt-1">
+          <div className="space-y-2">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-sky-300">
               Mapa dos Botões do Estúdio (o que cada botão faz)
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {[
-                { btn: 'Ler Print (IA)', desc: 'Cole (Ctrl+V) um print de playlist (Traktor, rekordbox, Spotify, Beatport) e a IA extrai faixas, BPM e Key.' },
-                { btn: 'Importar do PC', desc: 'Carrega arquivos .nml, .xml, .m3u8, .csv ou áudios (.mp3, .wav, .flac) direto do seu computador.' },
-                { btn: 'Smartlist', desc: 'Gera automaticamente uma lista equilibrada evitando repetir o mesmo artista ou tom em sequência.' },
-                { btn: 'Harmonizar', desc: 'Reordena seu setlist pela compatibilidade harmônica e aplica a Curva de Energia escolhida (Pico, Ondas, Warm-up, etc.).' },
-                { btn: 'Salvar / Nuvem', desc: 'Salvar cria um checkpoint local rápido; Nuvem abre o histórico de versões e sincronização online com sua conta Google.' },
-                { btn: 'Exportar', desc: 'Envia o set pronto para o PC em .nml (Traktor), .xml (rekordbox), .m3u8, .csv ou roteiro de texto.' },
-                { btn: 'Release Toolkit', desc: 'Gera tracklists com timestamps (YouTube/Mixcloud), legenda Instagram, Cola de Cabine, Press Kit e cards PNG.' },
-                { btn: 'Key Shift / Ouvir A+B', desc: 'Key Shift ajusta o tom (± semitons) em softwares compatíveis; Ouvir A+B toca os acordes de duas faixas juntas.' },
+                { btn: 'Ler Print (IA)', desc: 'Cole (Ctrl+V) um print de playlist e a IA extrai faixas, artistas, BPM e Key automaticamente.' },
+                { btn: 'Importar do PC', desc: 'Carrega coleções (.nml, .xml, .m3u8, .csv) ou áudios locais direto do computador.' },
+                { btn: 'Smartlist', desc: 'Monta uma seleção equilibrada evitando repetir o mesmo artista ou tom em sequência.' },
+                { btn: 'Transferir p/ Jornada', desc: 'Envia as faixas selecionadas (ou filtradas) da Biblioteca direto para a Jornada Harmônica.' },
+                { btn: 'Harmonizar', desc: 'Otimiza a ordem das faixas pela roda harmônica e aplica a Curva de Energia escolhida.' },
+                { btn: 'Gravar Versão / Versões Salvas', desc: 'Gravar Versão cria um checkpoint rápido; Versões Salvas permite comparar ou restaurar versões anteriores.' },
+                { btn: 'Exportar Playlist (Nuvem / PC)', desc: 'Botão circular Nuvem sincroniza online com sua conta Google; botão Play PC exporta .nml, .xml, .m3u8, .csv ou roteiro.' },
+                { btn: 'Release Toolkit', desc: 'Gera tracklist com timestamps (YouTube/Mixcloud), legenda Instagram, Cola de Cabine, Press Kit e cards PNG.' },
               ].map((item) => (
                 <div
                   key={item.btn}

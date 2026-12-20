@@ -4,7 +4,6 @@ import {
   CloudOff,
   Disc3,
   HelpCircle,
-  LogIn,
   LogOut,
   Menu,
   Volume2,
@@ -18,7 +17,6 @@ interface TopBarProps {
   onToggleSound: () => void;
   user: User | null;
   cloudSyncStatus: 'idle' | 'syncing' | 'synced' | 'error';
-  onSignIn: () => void;
   onSignOut: () => void;
   onOpenVersions: () => void;
   onOpenHelp: () => void;
@@ -29,7 +27,6 @@ export const TopBar: React.FC<TopBarProps> = ({
   onToggleSound,
   user,
   cloudSyncStatus,
-  onSignIn,
   onSignOut,
   onOpenVersions,
   onOpenHelp,
@@ -66,9 +63,8 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
         </div>
 
-        {/* Direita: Áudio, Conta e Guia */}
+        {/* Direita: Áudio, Status Nuvem (se conectado) e Guia */}
         <div className="flex items-center gap-1.5 shrink-0">
-
           <button
             type="button"
             onClick={onToggleSound}
@@ -83,7 +79,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
           </button>
 
-          {user ? (
+          {user && (
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -110,18 +106,6 @@ export const TopBar: React.FC<TopBarProps> = ({
                 <LogOut className="w-3.5 h-3.5" />
               </button>
             </div>
-          ) : (
-            <button
-              type="button"
-              onClick={onSignIn}
-              title="Salvar na Nuvem com Google"
-              className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-white text-slate-950 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-            >
-              <LogIn className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">Salvar</span>
-              <span className="hidden 2xl:inline">na Nuvem</span>
-              <span className="sm:hidden">Nuvem</span>
-            </button>
           )}
 
           <button

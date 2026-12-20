@@ -869,11 +869,6 @@ export default function App() {
         onToggleSound={() => setPrefs((p) => ({ ...p, sound: !p.sound }))}
         user={user}
         cloudSyncStatus={cloudSyncStatus}
-        onSignIn={() => {
-          void signInWithGoogle()
-            .then((u) => showToast(`Conectado como ${u.displayName || u.email}. Sincronizando estúdio…`))
-            .catch(() => showToast('Login com Google cancelado ou bloqueado.'));
-        }}
         onSignOut={() => {
           void signOutUser().then(() => showToast('Desconectado. Sua biblioteca local continua salva no navegador.'));
         }}
@@ -940,9 +935,9 @@ export default function App() {
         </div>
       </div>
 
-      {/* Workspace Principal de 3 Colunas (1280px ajustado para dar folga à Biblioteca) */}
+      {/* Workspace Principal de 3 Colunas (1280px ajustado para dar folga à Biblioteca e Console) */}
       <main
-        className={`flex-1 p-2.5 sm:p-3 lg:p-3.5 grid grid-cols-1 lg:grid-cols-[288px_minmax(0,1fr)_356px] xl:grid-cols-[316px_minmax(0,1fr)_408px] gap-3 items-stretch ${
+        className={`flex-1 p-2.5 sm:p-3 lg:p-3.5 grid grid-cols-1 lg:grid-cols-[280px_minmax(0,1fr)_384px] xl:grid-cols-[312px_minmax(0,1fr)_420px] gap-3 items-stretch ${
           activeDeckTrack && activeDeckAudio ? 'pb-36' : ''
         }`}
       >
