@@ -554,6 +554,20 @@ function targetEnergyAt(index: number, total: number, curve: HarmonizeOptions['e
   const t = index / (total - 1);
   if (curve === 'asc') return 1.5 + t * 3.5;
   if (curve === 'desc') return 5.0 - t * 3.5;
+  if (curve === 'warmup') return 2.0 + t * 1.2; // Suave e controlado (E2 -> E3.2)
+  if (curve === 'plateau') {
+    // Sobe rápido até ~25% e sustenta energia alta (E4.5-E5.0)
+    if (t <= 0.25) return 2.5 + (t / 0.25) * 2.2;
+    return 4.7 - Math.max(0, t - 0.85) * 2.0;
+  }
+  if (curve === 'wave') {
+    // Ondas: alterna picos e respiros ao longo do set
+    return 3.3 + Math.sin(t * Math.PI * 3) * 1.3;
+  }
+  if (curve === 'double_peak') {
+    // Dois clímax (~33% e ~78%) com um vale de respiro no meio (~55%)
+    return 3.1 + Math.sin(t * Math.PI * 2.5 - 0.4) * 1.6;
+  }
   // Peak arc around 65% of set
   const peakPos = 0.65;
   if (t <= peakPos) return 2.0 + (t / peakPos) * 3.0;

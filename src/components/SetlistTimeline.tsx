@@ -5,11 +5,14 @@ import {
   ChevronDown,
   Copy,
   Download,
+  FolderArchive,
   GripVertical,
   Headphones,
   Minus,
   Play,
   Plus,
+  Share2,
+  Sparkles,
   Trash2,
   Wand2,
   X,
@@ -50,6 +53,9 @@ interface SetlistTimelineProps {
   onExportCSV: () => void;
   onCopyDJScript: () => void;
   onSaveSnapshot: () => void;
+  onOpenHarmonizer: () => void;
+  onOpenCreatorKit: () => void;
+  onOpenVersions: () => void;
 }
 
 export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
@@ -77,6 +83,9 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
   onExportCSV,
   onCopyDJScript,
   onSaveSnapshot,
+  onOpenHarmonizer,
+  onOpenCreatorKit,
+  onOpenVersions,
 }) => {
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [dropTargetIdx, setDropTargetIdx] = useState<number | null>(null);
@@ -179,17 +188,47 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
       <h2 className="sr-only">Setlist e Linha do Tempo</h2>
 
       {/* Cabeçalho */}
-      <div className="px-3.5 py-2.5 border-b border-[#1f2533] flex items-center justify-between gap-2">
+      <div className="px-3.5 py-2.5 border-b border-[#1f2533] flex flex-wrap items-center justify-between gap-2">
         <input
           type="text"
           value={setTitle}
           onChange={(e) => onChangeSetTitle(e.target.value)}
           aria-label="Nome do Setlist"
-          className="bg-transparent text-sm font-display font-semibold text-slate-100 focus:outline-none focus:bg-[#0d1016] focus:px-2 py-0.5 rounded min-w-0 flex-1 truncate"
+          className="bg-transparent text-sm font-display font-semibold text-slate-100 focus:outline-none focus:bg-[#0d1016] focus:px-2 py-0.5 rounded min-w-[140px] flex-1 truncate"
           placeholder="Set sem título"
         />
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onOpenHarmonizer}
+            title="Auto-Harmonizador e Curva de Energia"
+            className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <span>Harmonizar</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenVersions}
+            title="Versões & Nuvem"
+            className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#161b24] hover:bg-[#1f2636] border border-[#273044] text-xs font-medium text-slate-200 whitespace-nowrap transition-colors cursor-pointer"
+          >
+            <FolderArchive className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+            <span className="hidden xl:inline">Versões</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenCreatorKit}
+            title="Kit Criador"
+            className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#161b24] hover:bg-[#1f2636] border border-[#273044] text-xs font-medium text-slate-200 whitespace-nowrap transition-colors cursor-pointer"
+          >
+            <Share2 className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+            <span className="hidden xl:inline">Kit</span>
+          </button>
+
           <button
             type="button"
             onClick={onSaveSnapshot}

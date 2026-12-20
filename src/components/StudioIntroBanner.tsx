@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, ChevronDown, ChevronUp, Compass, Headphones, Sparkles } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronUp, Compass, Headphones, ListChecks, Rocket } from 'lucide-react';
 
 interface StudioIntroBannerProps {
   expanded: boolean;
@@ -19,16 +19,17 @@ export const StudioIntroBanner: React.FC<StudioIntroBannerProps> = ({
           <div className="flex items-center gap-2 text-slate-300 min-w-0">
             <Compass className="w-4 h-4 text-sky-400 shrink-0" />
             <span className="truncate">
-              <strong className="text-slate-100">Harmonic Studio</strong> — estúdio de preparação harmônica de sets para DJs iniciantes e experientes.
+              <strong className="text-slate-100">Harmonic Studio</strong> — roteiro Antes, Durante e Depois para preparar sets harmônicos.
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={onOpenHelp}
-              className="text-sky-400 hover:text-sky-300 font-medium whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1 text-sky-300 hover:text-sky-200 font-semibold whitespace-nowrap cursor-pointer"
             >
-              Glossário DJ
+              <BookOpen className="w-3.5 h-3.5" />
+              Guia e Glossário DJ
             </button>
             <span className="text-slate-600">·</span>
             <button
@@ -36,7 +37,7 @@ export const StudioIntroBanner: React.FC<StudioIntroBannerProps> = ({
               onClick={onToggle}
               className="inline-flex items-center gap-1 text-slate-300 hover:text-slate-100 font-medium whitespace-nowrap cursor-pointer"
             >
-              O que é e por que usar
+              Como usar (Antes / Depois)
               <ChevronDown className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -51,66 +52,72 @@ export const StudioIntroBanner: React.FC<StudioIntroBannerProps> = ({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1 max-w-3xl">
             <h2 className="font-display font-bold text-sm sm:text-base text-slate-100 tracking-tight">
-              O que é o Harmonic Studio — e como ele te ajuda a tocar melhor
+              Como preparar seu set no Harmonic Studio (Antes, Durante e Depois)
             </h2>
             <p className="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
-              Uma ferramenta de preparação de set pensada para complementar sua controladora e seu software de DJ
-              (<span className="text-slate-100 font-medium">Traktor, rekordbox, VirtualDJ</span> e playlists comuns).
-              Em vez de testar músicas no escuro na hora de tocar, você organiza a sequência antes, entende quais faixas combinam no tom
-              (<span className="font-mono text-sky-300">Key</span>) e chega na cabine com um roteiro seguro para focar na pista.
+              Siga estes 3 passos antes de subir na cabine com seu{' '}
+              <span className="text-slate-100 font-medium">Traktor, rekordbox ou CDJ/XDJ</span>. Quando já estiver familiarizado, você pode ocultar este painel.
             </p>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={onOpenHelp}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#161b24] hover:bg-[#1f2636] border border-[#273044] text-xs font-medium text-sky-300 whitespace-nowrap cursor-pointer transition-colors"
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-              Guia e Glossário DJ
-            </button>
-            <button
-              type="button"
               onClick={onToggle}
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#11141b] hover:bg-[#1a202d] border border-[#232a3a] text-xs text-slate-400 hover:text-slate-200 whitespace-nowrap cursor-pointer transition-colors"
             >
-              Ocultar
+              Ocultar guia rápido
               <ChevronUp className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2.5">
           <div className="p-3 rounded-lg bg-[#0d1016] border border-[#1e2534] flex items-start gap-2.5">
-            <Compass className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+            <ListChecks className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
             <div className="space-y-0.5">
-              <div className="text-xs font-semibold text-slate-100">Transições sem choque de notas</div>
+              <div className="text-xs font-semibold text-slate-100">1. Antes: Carregar & Configurar</div>
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                A roda harmônica mostra em verde as músicas que casam perfeitamente no mesmo tom ou em tons vizinhos, deixando a mixagem musical e natural.
+                Escolha seu perfil no topo (<span className="text-slate-300">Traktor / rekordbox / CDJ</span>) e carregue suas faixas via <span className="text-slate-300">Importar</span> ou <span className="text-slate-300">Ler Print (IA)</span> na Biblioteca.
               </p>
             </div>
           </div>
 
           <div className="p-3 rounded-lg bg-[#0d1016] border border-[#1e2534] flex items-start gap-2.5">
-            <Headphones className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+            <Headphones className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
             <div className="space-y-0.5">
-              <div className="text-xs font-semibold text-slate-100">Estude antes de subir na cabine</div>
+              <div className="text-xs font-semibold text-slate-100">2. Durante: Harmonizar & Testar</div>
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                Ouça a combinação de acordes A+B, teste seus próprios áudios com <span className="text-slate-300">Cue Points</span> (marcações) e acompanhe a curva de energia do set.
+                Adicione faixas verdes pela Roda Harmônica, use <span className="text-slate-300">Harmonizar</span> com a <span className="text-slate-300">Curva de Energia</span> desejada e ouça os acordes em <span className="text-slate-300">Ouvir A+B</span>.
               </p>
             </div>
           </div>
 
           <div className="p-3 rounded-lg bg-[#0d1016] border border-[#1e2534] flex items-start gap-2.5">
-            <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <Rocket className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
             <div className="space-y-0.5">
-              <div className="text-xs font-semibold text-slate-100">Menos ansiedade, mais criatividade</div>
+              <div className="text-xs font-semibold text-slate-100">3. Depois: Exportar & Compartilhar</div>
               <p className="text-[11px] text-slate-400 leading-relaxed">
-                Com o set estruturado e exportado direto para o seu programa de DJ, sobra cabeça livre para caprichar no EQ, efeitos e leitura da pista.
+                No Setlist, clique em <span className="text-slate-300">Exportar</span> (NML, XML ou M3U8) para levar ao seu software de DJ, salve <span className="text-slate-300">Versões</span> ou gere seu <span className="text-slate-300">Kit</span>.
               </p>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={onOpenHelp}
+            className="p-3 rounded-lg bg-sky-500/12 hover:bg-sky-500/20 border border-sky-400/40 flex items-start gap-2.5 text-left transition-colors cursor-pointer group"
+          >
+            <BookOpen className="w-4 h-4 text-sky-300 shrink-0 mt-0.5 group-hover:scale-105 transition-transform" />
+            <div className="space-y-0.5">
+              <div className="text-xs font-semibold text-sky-200 flex items-center gap-1.5">
+                Guia do Estúdio & Glossário DJ
+              </div>
+              <p className="text-[11px] text-sky-100/80 leading-relaxed">
+                Novo em mixagem harmônica? Clique aqui para aprender Open Key, Camelot, energia e dicas de transição.
+              </p>
+            </div>
+          </button>
         </div>
       </div>
     </section>

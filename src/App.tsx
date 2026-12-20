@@ -881,13 +881,6 @@ export default function App() {
         onSignOut={() => {
           void signOutUser().then(() => showToast('Desconectado. Sua biblioteca local continua salva no navegador.'));
         }}
-        onOpenAiScan={() => setAiScanOpen(true)}
-        onOpenHarmonizer={() => setHarmonizerOpen(true)}
-        onOpenCuration={() => {
-          setCurationInitialSource(setlist.length > 0 ? 'setlist' : 'filtered');
-          setCurationOpen(true);
-        }}
-        onOpenCreatorKit={() => setCreatorKitOpen(true)}
         onOpenVersions={() => setVersionsOpen(true)}
         onOpenHelp={() => setHelpOpen(true)}
       />
@@ -1035,6 +1028,11 @@ export default function App() {
               setCurationInitialSource('selection');
               setCurationOpen(true);
             }}
+            onOpenAiScan={() => setAiScanOpen(true)}
+            onOpenCuration={() => {
+              setCurationInitialSource(setlist.length > 0 ? 'setlist' : 'filtered');
+              setCurationOpen(true);
+            }}
           />
         </div>
 
@@ -1144,6 +1142,9 @@ export default function App() {
                 .catch(() => showToast('Não foi possível acessar a área de transferência.'));
             }}
             onSaveSnapshot={() => void handleSaveSnapshot()}
+            onOpenHarmonizer={() => setHarmonizerOpen(true)}
+            onOpenCreatorKit={() => setCreatorKitOpen(true)}
+            onOpenVersions={() => setVersionsOpen(true)}
           />
         </div>
       </main>

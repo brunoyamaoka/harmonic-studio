@@ -1,17 +1,12 @@
 import React, { useState } from 'react';
 import {
-  Camera,
   Cloud,
   CloudOff,
   Disc3,
-  FolderArchive,
   HelpCircle,
   LogIn,
   LogOut,
   Menu,
-  Share2,
-  SlidersHorizontal,
-  Sparkles,
   Volume2,
   VolumeX,
   X,
@@ -30,10 +25,6 @@ interface TopBarProps {
   cloudSyncStatus: 'idle' | 'syncing' | 'synced' | 'error';
   onSignIn: () => void;
   onSignOut: () => void;
-  onOpenAiScan: () => void;
-  onOpenHarmonizer: () => void;
-  onOpenCuration: () => void;
-  onOpenCreatorKit: () => void;
   onOpenVersions: () => void;
   onOpenHelp: () => void;
 }
@@ -61,19 +52,10 @@ export const TopBar: React.FC<TopBarProps> = ({
   cloudSyncStatus,
   onSignIn,
   onSignOut,
-  onOpenAiScan,
-  onOpenHarmonizer,
-  onOpenCuration,
-  onOpenCreatorKit,
   onOpenVersions,
   onOpenHelp,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  const runAndClose = (fn: () => void) => {
-    setMobileMenuOpen(false);
-    fn();
-  };
 
   return (
     <>
@@ -104,53 +86,6 @@ export const TopBar: React.FC<TopBarProps> = ({
             </div>
           </div>
         </div>
-
-        {/* Centro: Ferramentas principais (Desktop >= lg, compacto em 1280px e expandido em 2xl) */}
-        <nav aria-label="Ferramentas do estúdio" className="hidden lg:flex items-center gap-1 min-w-0 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenAiScan}
-            className="inline-flex items-center gap-1 px-2 2xl:px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-300 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-          >
-            <Camera className="w-3.5 h-3.5 shrink-0" />
-            <span>Ler Print</span>
-            <span className="hidden 2xl:inline">(IA)</span>
-          </button>
-          <button
-            type="button"
-            onClick={onOpenHarmonizer}
-            className="inline-flex items-center gap-1 px-2 2xl:px-2.5 py-1.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#262e3f] text-slate-200 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-            Harmonizar
-          </button>
-          <button
-            type="button"
-            onClick={onOpenCuration}
-            className="inline-flex items-center gap-1 px-2 2xl:px-2.5 py-1.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#262e3f] text-slate-200 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            Curadoria
-          </button>
-          <button
-            type="button"
-            onClick={onOpenCreatorKit}
-            className="inline-flex items-center gap-1 px-2 2xl:px-2.5 py-1.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#262e3f] text-slate-200 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-          >
-            <Share2 className="w-3.5 h-3.5 text-violet-400 shrink-0" />
-            <span className="hidden 2xl:inline">Kit Criador</span>
-            <span className="2xl:hidden">Kit</span>
-          </button>
-          <button
-            type="button"
-            onClick={onOpenVersions}
-            className="inline-flex items-center gap-1 px-2 2xl:px-2.5 py-1.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#262e3f] text-slate-200 text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-          >
-            <FolderArchive className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-            <span className="hidden 2xl:inline">Versões & Nuvem</span>
-            <span className="2xl:hidden">Versões</span>
-          </button>
-        </nav>
 
         {/* Direita: Perfil do Setup, Notação de Key, Áudio e Conta */}
         <div className="flex items-center gap-1.5 shrink-0">
@@ -342,51 +277,11 @@ export const TopBar: React.FC<TopBarProps> = ({
               </div>
             </div>
 
-            {/* Ferramentas */}
+            {/* Áudio */}
             <div className="space-y-2">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Ferramentas do Estúdio
+                Áudio do Estúdio
               </div>
-              <button
-                type="button"
-                onClick={() => runAndClose(onOpenAiScan)}
-                className="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-200 text-xs font-semibold flex items-center gap-2.5 cursor-pointer"
-              >
-                <Camera className="w-4 h-4 shrink-0" />
-                Ler Print (IA)
-              </button>
-              <button
-                type="button"
-                onClick={() => runAndClose(onOpenHarmonizer)}
-                className="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-[#161b24] border border-[#262e3f] text-slate-100 text-xs font-medium flex items-center gap-2.5 cursor-pointer"
-              >
-                <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
-                Auto-Harmonizador
-              </button>
-              <button
-                type="button"
-                onClick={() => runAndClose(onOpenCuration)}
-                className="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-[#161b24] border border-[#262e3f] text-slate-100 text-xs font-medium flex items-center gap-2.5 cursor-pointer"
-              >
-                <SlidersHorizontal className="w-4 h-4 text-amber-400 shrink-0" />
-                Curadoria Anti-Repetição
-              </button>
-              <button
-                type="button"
-                onClick={() => runAndClose(onOpenCreatorKit)}
-                className="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-[#161b24] border border-[#262e3f] text-slate-100 text-xs font-medium flex items-center gap-2.5 cursor-pointer"
-              >
-                <Share2 className="w-4 h-4 text-violet-400 shrink-0" />
-                Kit Criador
-              </button>
-              <button
-                type="button"
-                onClick={() => runAndClose(onOpenVersions)}
-                className="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-[#161b24] border border-[#262e3f] text-slate-100 text-xs font-medium flex items-center gap-2.5 cursor-pointer"
-              >
-                <FolderArchive className="w-4 h-4 text-cyan-400 shrink-0" />
-                Versões & Nuvem
-              </button>
               <button
                 type="button"
                 onClick={onToggleSound}

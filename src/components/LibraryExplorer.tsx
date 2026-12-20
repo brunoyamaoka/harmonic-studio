@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
+  Camera,
   CheckSquare,
   ChevronLeft,
   ChevronRight,
@@ -9,6 +10,7 @@ import {
   Plus,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Square,
   Trash2,
@@ -65,6 +67,8 @@ interface LibraryExplorerProps {
   onAttachAudioForTrack: (trackId: string, file: File) => void;
   onOpenDeckForTrack: (trackId: string) => void;
   onCurateSelected: () => void;
+  onOpenAiScan: () => void;
+  onOpenCuration: () => void;
 }
 
 const PAGE_SIZE = 150;
@@ -104,6 +108,8 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
   onAttachAudioForTrack,
   onOpenDeckForTrack,
   onCurateSelected,
+  onOpenAiScan,
+  onOpenCuration,
 }) => {
   const [page, setPage] = useState(0);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
@@ -235,14 +241,34 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
           <p className="text-[11px] text-slate-500 truncate max-w-[260px]">{sourceName}</p>
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenImportModal}
-          className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#181e2a] hover:bg-[#222a3a] border border-[#2c364b] text-slate-100 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
-        >
-          <Upload className="w-3.5 h-3.5 text-sky-400" />
-          Importar Biblioteca / Áudio
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onOpenAiScan}
+            title="Ler print de playlist com IA"
+            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-300 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
+          >
+            <Camera className="w-3.5 h-3.5 shrink-0" />
+            <span>Ler Print (IA)</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenCuration}
+            title="Curadoria Anti-Repetição"
+            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#262e3f] text-slate-200 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span>Curadoria</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenImportModal}
+            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#181e2a] hover:bg-[#222a3a] border border-[#2c364b] text-slate-100 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
+          >
+            <Upload className="w-3.5 h-3.5 text-sky-400" />
+            Importar
+          </button>
+        </div>
       </div>
 
       {/* Faixa de Aviso do Modo Demo com Limpeza em 1 Clique */}

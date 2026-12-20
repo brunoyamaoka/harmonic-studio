@@ -162,7 +162,7 @@ export interface SetScorecard {
 }
 
 export type HarmonizeStrategy = 'balanced' | 'fluency' | 'energy' | 'bpm';
-export type EnergyCurveMode = 'keep' | 'asc' | 'peak' | 'desc';
+export type EnergyCurveMode = 'keep' | 'asc' | 'peak' | 'desc' | 'wave' | 'plateau' | 'warmup' | 'double_peak';
 
 export interface HarmonizeOptions {
   strategy: HarmonizeStrategy;

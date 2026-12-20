@@ -117,6 +117,10 @@ export const HarmonizerModal: React.FC<HarmonizerModalProps> = ({
                     <option value="peak">Arco com Pico (~65% clímax + fechamento)</option>
                     <option value="asc">Crescente (Aquecimento → Pico)</option>
                     <option value="desc">Decrescente (After / Relaxamento)</option>
+                    <option value="wave">Ondas (Alterna picos e respiros)</option>
+                    <option value="plateau">Platô / Mainstage (Sobe rápido e sustenta)</option>
+                    <option value="warmup">Warm-up Controlado (Estável E2–E3)</option>
+                    <option value="double_peak">Dois Clímax (2 picos + vale central)</option>
                     <option value="keep">Manter energia natural das faixas</option>
                   </select>
                 </div>
