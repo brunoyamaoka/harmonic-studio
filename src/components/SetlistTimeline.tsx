@@ -6,11 +6,9 @@ import {
   Copy,
   GripVertical,
   Headphones,
-  History,
   Minus,
   Play,
   Plus,
-  Save,
   Share2,
   Sparkles,
   Trash2,
@@ -188,9 +186,9 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
     <section className="studio-surface rounded-xl flex flex-col h-full w-full relative lg:absolute lg:inset-0 overflow-hidden">
       <h2 className="sr-only">Setlist e Linha do Tempo</h2>
 
-      {/* Cabeçalho — Console de Controle da Jornada Harmônica */}
-      <div className="px-3.5 py-2.5 border-b border-[#1f2533] space-y-2.5">
-        <div className="flex items-center">
+      {/* Cabeçalho — Deck de Controle estilo CDJ / Controladora */}
+      <div className="px-3.5 py-2.5 border-b border-[#1f2533] space-y-2">
+        <div className="flex items-center justify-between gap-2">
           <input
             type="text"
             value={setTitle}
@@ -199,43 +197,56 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
             className="bg-transparent text-sm font-display font-semibold text-slate-100 focus:outline-none focus:bg-[#0d1016] focus:px-2 py-0.5 rounded min-w-0 w-full truncate"
             placeholder="Set sem título"
           />
+          <span className="text-[9px] font-mono uppercase tracking-[0.16em] text-slate-500 shrink-0 select-none">
+            DECK
+          </span>
         </div>
 
-        {/* Grade Simétrica de 3 Colunas: [Harmonizar / Release Toolkit] | [Gravar Versão / Versões Salvas / Limpar] | [Exportar Playlist: Nuvem ● + PC ▶] */}
-        <div className="grid grid-cols-2 sm:grid-cols-[1fr_1fr_auto] gap-1.5 items-stretch">
-          {/* Coluna 1: Harmonizar (2 linhas de altura) + Release Toolkit */}
+        {/* Chassis tátil de 3 zonas: Performance Pad | Memória & Utilidades | Transport Exportar */}
+        <div className="p-1.5 rounded-xl bg-[#0a0d13] border border-[#1d2433] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)_auto] gap-1.5 items-stretch">
+          {/* Zona 1: Performance Pad (Harmonizar) + Release Toolkit */}
           <div className="flex flex-col gap-1.5 min-w-0">
             <button
               type="button"
               onClick={onOpenHarmonizer}
               title="Auto-Harmonizador e Curva de Energia"
-              className="h-[62px] px-2.5 rounded-xl bg-gradient-to-b from-[#182232] to-[#131924] hover:from-[#1e2b3f] hover:to-[#171f2e] border border-sky-400/25 hover:border-sky-400/45 text-slate-100 flex flex-col items-center justify-center gap-1 transition-all cursor-pointer shadow-sm"
+              className="relative h-[62px] px-2 rounded-lg bg-gradient-to-b from-[#171f2e] to-[#111621] hover:from-[#1c2638] hover:to-[#141b28] border border-[#283348] hover:border-emerald-400/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_4px_rgba(0,0,0,0.35)] flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer group overflow-hidden"
             >
-              <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span className="text-xs font-semibold tracking-tight whitespace-nowrap">Harmonizar</span>
+              {/* Barra LED superior estilo Performance Pad */}
+              <span
+                aria-hidden="true"
+                className="absolute top-0 inset-x-3 h-[2px] rounded-b-full bg-emerald-400/80 group-hover:bg-emerald-300 shadow-[0_0_8px_rgba(52,211,153,0.55)] transition-colors"
+              />
+              <Sparkles className="w-4 h-4 text-emerald-400 group-hover:scale-105 transition-transform shrink-0 mt-0.5" />
+              <span className="text-xs font-semibold tracking-tight text-slate-100 whitespace-nowrap leading-tight">
+                Harmonizar
+              </span>
+              <span className="text-[8.5px] font-mono uppercase tracking-[0.16em] text-slate-500 group-hover:text-emerald-300/80 transition-colors leading-none">
+                Auto-Mix
+              </span>
             </button>
 
             <button
               type="button"
               onClick={onOpenCreatorKit}
               title="Release Toolkit (YouTube, Instagram, Cola de Cabine e Press Kit)"
-              className="h-7 inline-flex items-center justify-center gap-1 px-2 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#273044] text-slate-200 text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer"
+              className="h-7 px-2 rounded-lg bg-gradient-to-b from-[#161c27] to-[#111620] hover:from-[#1b2230] hover:to-[#151b27] border border-[#242e40] hover:border-violet-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] inline-flex items-center justify-center gap-1.5 text-slate-200 text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer"
             >
               <Share2 className="w-3 h-3 text-violet-400 shrink-0" />
               <span>Release Toolkit</span>
             </button>
           </div>
 
-          {/* Coluna 2: Gravar Versão + Versões Salvas + Limpar */}
+          {/* Zona 2: Teclas de Memória & Controle estilo CDJ */}
           <div className="flex flex-col gap-1.5 min-w-0">
             <button
               type="button"
               onClick={onSaveSnapshot}
               disabled={rows.length === 0}
               title="Gravar checkpoint local desta versão do setlist"
-              className="h-7 inline-flex items-center justify-center gap-1 px-2 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#273044] text-[11px] font-medium text-slate-200 disabled:opacity-40 whitespace-nowrap transition-colors cursor-pointer"
+              className="h-7 px-2.5 rounded-lg bg-gradient-to-b from-[#161c27] to-[#111620] hover:from-[#1b2230] hover:to-[#151b27] border border-[#242e40] hover:border-sky-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] inline-flex items-center gap-2 text-[11px] font-medium text-slate-200 disabled:opacity-40 whitespace-nowrap transition-all cursor-pointer"
             >
-              <Save className="w-3 h-3 text-sky-400 shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.75)] shrink-0" aria-hidden="true" />
               <span>Gravar Versão</span>
             </button>
 
@@ -243,9 +254,9 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
               type="button"
               onClick={onOpenVersions}
               title="Ver e restaurar versões salvas (local e nuvem)"
-              className="h-7 inline-flex items-center justify-center gap-1 px-2 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#273044] text-[11px] font-medium text-slate-200 whitespace-nowrap transition-colors cursor-pointer"
+              className="h-7 px-2.5 rounded-lg bg-gradient-to-b from-[#161c27] to-[#111620] hover:from-[#1b2230] hover:to-[#151b27] border border-[#242e40] hover:border-cyan-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] inline-flex items-center gap-2 text-[11px] font-medium text-slate-200 whitespace-nowrap transition-all cursor-pointer"
             >
-              <History className="w-3 h-3 text-cyan-400 shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.75)] shrink-0" aria-hidden="true" />
               <span>Versões Salvas</span>
             </button>
 
@@ -255,34 +266,40 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
               disabled={rows.length === 0}
               title="Limpar setlist e recomeçar"
               aria-label="Limpar setlist"
-              className="h-7 inline-flex items-center justify-center gap-1 px-2 rounded-lg bg-[#161b24] hover:bg-rose-500/15 border border-[#273044] hover:border-rose-500/35 text-slate-300 hover:text-rose-300 text-[11px] font-medium disabled:opacity-40 whitespace-nowrap transition-colors cursor-pointer"
+              className="h-7 px-2.5 rounded-lg bg-gradient-to-b from-[#161c27] to-[#111620] hover:from-rose-500/15 hover:to-rose-500/10 border border-[#242e40] hover:border-rose-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] inline-flex items-center gap-2 text-[11px] font-medium text-slate-300 hover:text-rose-200 disabled:opacity-40 whitespace-nowrap transition-all cursor-pointer"
             >
-              <Trash2 className="w-3 h-3 text-rose-400/80 shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-rose-400/80 shadow-[0_0_6px_rgba(251,113,133,0.6)] shrink-0" aria-hidden="true" />
               <span>Limpar</span>
             </button>
           </div>
 
-          {/* Coluna 3: Exportar Playlist — Transport Pads estilo CDJ (Círculo Nuvem + Play PC) */}
-          <div className="col-span-2 sm:col-span-1 h-[96px] px-2.5 py-1.5 rounded-xl bg-[#0d1017]/50 border border-[#242d3f] flex flex-col justify-between shrink-0">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-300 text-center leading-none pt-0.5 whitespace-nowrap">
-              Exportar Playlist
+          {/* Zona 3: Transport Bay estilo CDJ-3000 (Anéis metálicos retroiluminados: Nuvem + PC) */}
+          <div className="col-span-2 sm:col-span-1 h-[96px] px-2.5 py-1.5 rounded-lg bg-[#0d1119] border border-[#1f2839] shadow-[inset_0_2px_8px_rgba(0,0,0,0.5)] flex flex-col justify-between shrink-0">
+            <div className="flex items-center justify-center gap-1.5 pt-0.5">
+              <span className="w-2 h-[1px] bg-slate-700" aria-hidden="true" />
+              <span className="text-[9px] font-mono font-semibold uppercase tracking-[0.16em] text-slate-400 leading-none whitespace-nowrap">
+                Exportar
+              </span>
+              <span className="w-2 h-[1px] bg-slate-700" aria-hidden="true" />
             </div>
 
-            <div className="flex items-center justify-center gap-2 pb-0.5">
-              {/* Pad Circular CUE: Nuvem */}
+            <div className="flex items-center justify-center gap-2.5 pb-0.5">
+              {/* Anel Transport 1: Nuvem (estilo CUE ring) */}
               <button
                 type="button"
                 onClick={onOpenVersions}
                 title="Sincronizar e salvar playlist na Nuvem"
-                className="w-[54px] h-[54px] rounded-full bg-cyan-500/[0.07] hover:bg-cyan-500/[0.17] border border-cyan-400/45 hover:border-cyan-300/75 shadow-[inset_0_0_0_2px_rgba(34,211,238,0.08)] flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer group shrink-0"
+                className="w-[52px] h-[52px] rounded-full p-[3px] bg-gradient-to-b from-[#232c3e] to-[#121722] shadow-[0_3px_8px_rgba(0,0,0,0.6)] hover:shadow-[0_0_14px_rgba(34,211,238,0.28)] transition-all cursor-pointer group shrink-0"
               >
-                <CloudUpload className="w-3.5 h-3.5 text-cyan-300 group-hover:scale-105 transition-transform" />
-                <span className="text-[9.5px] font-semibold tracking-tight text-slate-100 leading-none">
-                  Nuvem
+                <span className="w-full h-full rounded-full bg-gradient-to-b from-[#141c28] to-[#0b0f17] border-[1.5px] border-cyan-400/65 group-hover:border-cyan-300 flex flex-col items-center justify-center gap-0.5 shadow-[inset_0_1px_2px_rgba(255,255,255,0.06)] transition-colors">
+                  <CloudUpload className="w-3.5 h-3.5 text-cyan-300 group-hover:scale-105 transition-transform" />
+                  <span className="text-[8px] font-mono font-semibold uppercase tracking-wider text-slate-200 leading-none">
+                    Nuvem
+                  </span>
                 </span>
               </button>
 
-              {/* Pad Play Triangular: PC */}
+              {/* Anel Transport 2: PC (estilo PLAY/EJECT ring) */}
               <div className="relative shrink-0" ref={exportMenuRef}>
                 <button
                   type="button"
@@ -290,29 +307,11 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
                   disabled={rows.length === 0}
                   title="Exportar playlist para o PC (.xml, .nml, .m3u8, .csv)"
                   aria-label="Exportar playlist para o PC"
-                  className="w-[56px] h-[54px] relative flex items-center justify-center disabled:opacity-40 cursor-pointer group"
+                  className="w-[52px] h-[52px] rounded-full p-[3px] bg-gradient-to-b from-[#232c3e] to-[#121722] shadow-[0_3px_8px_rgba(0,0,0,0.6)] hover:shadow-[0_0_14px_rgba(56,189,248,0.32)] disabled:opacity-40 transition-all cursor-pointer group shrink-0"
                 >
-                  <svg
-                    viewBox="0 0 58 54"
-                    className="w-full h-full overflow-visible"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M 6 6 Q 6 2 10 4.2 L 51 24.5 Q 55 27 51 29.5 L 10 49.8 Q 6 52 6 48 Z"
-                      className="fill-sky-500/[0.09] group-hover:fill-sky-500/[0.20] stroke-sky-400/55 group-hover:stroke-sky-300/85 transition-colors"
-                      strokeWidth="1.35"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M 9.5 10.5 L 46 27 L 9.5 43.5 Z"
-                      className="fill-none stroke-sky-300/15"
-                      strokeWidth="1"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                  <span className="absolute inset-0 pr-3 flex flex-col items-center justify-center gap-0.5 pointer-events-none">
-                    <Upload className="w-3 h-3 text-sky-300 group-hover:-translate-y-0.5 transition-transform" />
-                    <span className="text-[10px] font-bold tracking-wide text-slate-100 leading-none">
+                  <span className="w-full h-full rounded-full bg-gradient-to-b from-[#141f2f] to-[#0b1019] border-[1.5px] border-sky-400/75 group-hover:border-sky-300 flex flex-col items-center justify-center gap-0.5 shadow-[inset_0_1px_2px_rgba(255,255,255,0.08)] transition-colors">
+                    <Upload className="w-3.5 h-3.5 text-sky-300 group-hover:-translate-y-0.5 transition-transform" />
+                    <span className="text-[8.5px] font-mono font-bold uppercase tracking-widest text-slate-100 leading-none">
                       PC
                     </span>
                   </span>
