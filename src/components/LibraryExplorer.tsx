@@ -71,6 +71,7 @@ interface LibraryExplorerProps {
   onCurateSelected: () => void;
   onOpenAiScan: () => void;
   onOpenCuration: () => void;
+  onOpenHarmonizer: () => void;
   onChangeSetupProfile: (profile: SetupProfile) => void;
 }
 
@@ -119,6 +120,7 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
   onCurateSelected,
   onOpenAiScan,
   onOpenCuration,
+  onOpenHarmonizer,
   onChangeSetupProfile,
 }) => {
   const [page, setPage] = useState(0);
@@ -304,6 +306,15 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span>Smartlist</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenHarmonizer}
+            title="Auto-Harmonizador e Curva de Energia (já envia harmonizado para a Jornada)"
+            className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-emerald-400/35 text-slate-100 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <span>Harmonizar</span>
           </button>
           <button
             type="button"

@@ -346,7 +346,26 @@ export function evaluatePairRelation(keyA: string | null, keyB: string | null): 
 export function energyOf(track: Track): number {
   if (track.energy >= 1 && track.energy <= 5) return Math.round(track.energy);
   if (track.stars >= 1 && track.stars <= 5) return Math.round(track.stars);
-  return 3;
+
+  // Estimativa inteligente de energia (E1–E5) a partir de BPM e gênero quando não há estrelas
+  let est = 3.0;
+  const bpm = track.bpm || 0;
+  if (bpm > 0) {
+    if (bpm < 105) est -= 1.2;
+    else if (bpm < 118) est -= 0.7;
+    else if (bpm < 123) est -= 0.25;
+    else if (bpm >= 134) est += 1.2;
+    else if (bpm >= 128) est += 0.65;
+    else if (bpm >= 125) est += 0.25;
+  }
+
+  const meta = `${track.genre || ''} ${track.title || ''} ${track.comment || ''}`.toLowerCase();
+  if (/(ambient|chill|lounge|downtempo|dub|acoustic|intro|outro)/.test(meta)) est -= 1.0;
+  else if (/(deep|organic|afro|sunset|warm|melodic)/.test(meta)) est -= 0.35;
+  else if (/(hard|peak|acid|rave|psy|dnb|drum & bass|drum and bass|industrial|gabber|schranz)/.test(meta)) est += 1.0;
+  else if (/(techno|tech house|electro|trance|progressive|club|banger|mainstage)/.test(meta)) est += 0.45;
+
+  return Math.max(1, Math.min(5, Math.round(est)));
 }
 
 export function calculateAcousticState(
@@ -549,7 +568,7 @@ export function computeSetScorecard(
   };
 }
 
-function targetEnergyAt(index: number, total: number, curve: HarmonizeOptions['energyCurve']): number | null {
+export function targetEnergyAt(index: number, total: number, curve: HarmonizeOptions['energyCurve']): number | null {
   if (curve === 'keep' || total <= 1) return null;
   const t = index / (total - 1);
   if (curve === 'asc') return 1.5 + t * 3.5;
@@ -620,12 +639,12 @@ export function autoHarmonizeSetlist(
     const desiredE = targetEnergyAt(nextIdx, n, options.energyCurve);
     let energyScore = 0;
     if (desiredE !== null) {
-      energyScore = -Math.abs(eB - desiredE) * (options.strategy === 'energy' ? 16 : 9);
+      energyScore = -Math.abs(eB - desiredE) * (options.strategy === 'energy' ? 32 : 20);
     } else {
       energyScore = -Math.abs(eB - eA) * 3;
     }
 
-    const harmWeight = options.strategy === 'fluency' ? 1.55 : options.strategy === 'balanced' ? 1.15 : 0.9;
+    const harmWeight = options.strategy === 'fluency' ? 1.55 : options.strategy === 'balanced' ? 1.05 : 0.8;
     let total = rel.score * harmWeight - bpmPenalty + energyScore;
 
     if (options.spaceArtists && tB.artist && tB.artist !== '—' && tB.artist.toLowerCase() === prevArtist.toLowerCase()) {
@@ -649,15 +668,15 @@ export function autoHarmonizeSetlist(
   if (fixedFirst) {
     beams.push({ order: [fixedFirst], used: new Set([fixedFirst.uid]), score: 0 });
   } else {
-    // Seed beams with best starting candidates based on energy curve or BPM
+    // Seed beams with best starting candidates based on target start energy
+    const startTargetE = targetEnergyAt(0, n, options.energyCurve);
     const sortedStarts = [...pool].sort((a, b) => {
       const tA = trackMap.get(a.trackId)!;
       const tB = trackMap.get(b.trackId)!;
-      if (options.energyCurve === 'asc' || options.energyCurve === 'peak') {
-        return energyOf(tA) - energyOf(tB) || tA.bpm - tB.bpm;
-      }
-      if (options.energyCurve === 'desc') {
-        return energyOf(tB) - energyOf(tA) || tB.bpm - tA.bpm;
+      if (startTargetE !== null) {
+        const dA = Math.abs(energyOf(tA) - startTargetE);
+        const dB = Math.abs(energyOf(tB) - startTargetE);
+        if (dA !== dB) return dA - dB;
       }
       return tA.bpm - tB.bpm;
     });

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Sparkles, X } from 'lucide-react';
 import type {
   EnergyCurveMode,
@@ -9,22 +9,29 @@ import type {
   Track,
 } from '../types';
 import { autoHarmonizeSetlist, formatKey, getKeyColor } from '../lib/harmonicEngine';
+import { makeUid } from '../lib/djParsers';
+
+export type HarmonizerSource = 'selection' | 'filtered' | 'setlist';
 
 interface HarmonizerModalProps {
   isOpen: boolean;
   setlist: SetlistItem[];
+  selectedTracks?: Track[];
+  filteredTracks?: Track[];
   trackMap: Map<string, Track>;
   targetBpm: number;
   keyLock: boolean;
   notation: NotationMode;
   setupProfile?: 'traktor' | 'rekordbox' | 'cdj';
   onClose: () => void;
-  onApplyProposal: (items: SetlistItem[]) => void;
+  onApplyProposal: (items: SetlistItem[], energyCurve: EnergyCurveMode) => void;
 }
 
 export const HarmonizerModal: React.FC<HarmonizerModalProps> = ({
   isOpen,
   setlist,
+  selectedTracks = [],
+  filteredTracks = [],
   trackMap,
   targetBpm,
   keyLock,
@@ -33,14 +40,44 @@ export const HarmonizerModal: React.FC<HarmonizerModalProps> = ({
   onClose,
   onApplyProposal,
 }) => {
+  const [source, setSource] = useState<HarmonizerSource>('filtered');
   const [options, setOptions] = useState<HarmonizeOptions>({
     strategy: 'balanced',
     energyCurve: 'peak',
-    lockFirst: true,
+    lockFirst: false,
     lockLast: false,
     allowTranspose: false,
     spaceArtists: true,
   });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (selectedTracks.length >= 3) setSource('selection');
+    else if (filteredTracks.length >= 3) setSource('filtered');
+    else setSource('setlist');
+  }, [isOpen, selectedTracks.length, filteredTracks.length]);
+
+  const activeItems = useMemo<SetlistItem[]>(() => {
+    if (source === 'selection' && selectedTracks.length >= 3) {
+      return selectedTracks.map((t) => ({
+        uid: makeUid('harm'),
+        trackId: t.id,
+        transpose: 0,
+        tested: false,
+        customNote: '',
+      }));
+    }
+    if (source === 'filtered' && filteredTracks.length >= 3) {
+      return filteredTracks.map((t) => ({
+        uid: makeUid('harm'),
+        trackId: t.id,
+        transpose: 0,
+        tested: false,
+        customNote: '',
+      }));
+    }
+    return setlist;
+  }, [source, selectedTracks, filteredTracks, setlist]);
 
   const effectiveOptions = useMemo(
     () => (setupProfile === 'cdj' ? { ...options, allowTranspose: false } : options),
@@ -49,8 +86,8 @@ export const HarmonizerModal: React.FC<HarmonizerModalProps> = ({
 
   const proposal = useMemo(() => {
     if (!isOpen) return null;
-    return autoHarmonizeSetlist(setlist, trackMap, targetBpm, keyLock, effectiveOptions);
-  }, [isOpen, setlist, trackMap, targetBpm, keyLock, effectiveOptions]);
+    return autoHarmonizeSetlist(activeItems, trackMap, targetBpm, keyLock, effectiveOptions);
+  }, [isOpen, activeItems, trackMap, targetBpm, keyLock, effectiveOptions]);
 
   if (!isOpen || !proposal) return null;
 
@@ -63,7 +100,7 @@ export const HarmonizerModal: React.FC<HarmonizerModalProps> = ({
             <div>
               <h2 className="text-base font-display font-semibold text-slate-100">Auto-Harmonizador</h2>
               <p className="text-xs text-slate-400">
-                Reordena suas faixas automaticamente para máxima fluidez harmônica, ritmo de BPM e curva de energia
+                Harmoniza suas faixas pela Roda Harmônica e Curva de Energia e já envia pronto para a Jornada
               </p>
             </div>
           </div>
@@ -78,9 +115,50 @@ export const HarmonizerModal: React.FC<HarmonizerModalProps> = ({
         </div>
 
         <div className="p-5 overflow-y-auto space-y-4">
-          {setlist.length < 3 ? (
+          {/* Origem das Faixas */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">Origem:</span>
+            <button
+              type="button"
+              disabled={selectedTracks.length < 3}
+              onClick={() => setSource('selection')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer disabled:opacity-40 ${
+                source === 'selection'
+                  ? 'bg-emerald-500/20 border-emerald-400/45 text-emerald-200'
+                  : 'bg-[#141923] border-[#242d3f] text-slate-300'
+              }`}
+            >
+              Selecionadas ({selectedTracks.length})
+            </button>
+            <button
+              type="button"
+              disabled={filteredTracks.length < 3}
+              onClick={() => setSource('filtered')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer disabled:opacity-40 ${
+                source === 'filtered'
+                  ? 'bg-emerald-500/20 border-emerald-400/45 text-emerald-200'
+                  : 'bg-[#141923] border-[#242d3f] text-slate-300'
+              }`}
+            >
+              Biblioteca Filtrada ({filteredTracks.length})
+            </button>
+            <button
+              type="button"
+              disabled={setlist.length < 3}
+              onClick={() => setSource('setlist')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer disabled:opacity-40 ${
+                source === 'setlist'
+                  ? 'bg-emerald-500/20 border-emerald-400/45 text-emerald-200'
+                  : 'bg-[#141923] border-[#242d3f] text-slate-300'
+              }`}
+            >
+              Jornada Atual ({setlist.length})
+            </button>
+          </div>
+
+          {activeItems.length < 3 ? (
             <p className="text-sm text-slate-400 py-8 text-center">
-              Adicione pelo menos 3 faixas ao seu setlist para usar o Auto-Harmonizador.
+              Selecione ou carregue pelo menos 3 faixas para usar o Auto-Harmonizador.
             </p>
           ) : (
             <>
@@ -244,15 +322,15 @@ export const HarmonizerModal: React.FC<HarmonizerModalProps> = ({
           </button>
           <button
             type="button"
-            disabled={setlist.length < 3}
+            disabled={activeItems.length < 3}
             onClick={() => {
-              onApplyProposal(proposal.items);
+              onApplyProposal(proposal.items, effectiveOptions.energyCurve);
               onClose();
             }}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-semibold disabled:opacity-40 cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            Aplicar Ordem Otimizada
+            {source === 'setlist' ? 'Aplicar na Jornada' : 'Enviar Harmonizado p/ Jornada'}
           </button>
         </div>
       </div>

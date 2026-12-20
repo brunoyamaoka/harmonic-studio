@@ -16,7 +16,15 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
-import type { LocalAudioAttachment, NotationMode, SetScorecard, SetlistItem, SetupProfile, Track } from '../types';
+import type {
+  EnergyCurveMode,
+  LocalAudioAttachment,
+  NotationMode,
+  SetScorecard,
+  SetlistItem,
+  SetupProfile,
+  Track,
+} from '../types';
 import {
   calculateAcousticState,
   energyOf,
@@ -25,6 +33,7 @@ import {
   generateTransitionDiagnostics,
   getKeyColor,
   resolveTrackTraktorColor,
+  targetEnergyAt,
 } from '../lib/harmonicEngine';
 
 interface SetlistTimelineProps {
@@ -37,6 +46,7 @@ interface SetlistTimelineProps {
   notation: NotationMode;
   setupProfile: SetupProfile;
   audioMap: Record<string, LocalAudioAttachment>;
+  activeEnergyCurve?: EnergyCurveMode | null;
   onChangeSetTitle: (title: string) => void;
   onReorder: (fromIdx: number, toIdx: number) => void;
   onRemoveItem: (uid: string) => void;
@@ -52,7 +62,6 @@ interface SetlistTimelineProps {
   onExportCSV: () => void;
   onCopyDJScript: () => void;
   onSaveSnapshot: () => void;
-  onOpenHarmonizer: () => void;
   onOpenCreatorKit: () => void;
   onOpenVersions: () => void;
 }
@@ -67,6 +76,7 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
   notation,
   setupProfile,
   audioMap,
+  activeEnergyCurve = null,
   onChangeSetTitle,
   onReorder,
   onRemoveItem,
@@ -82,7 +92,6 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
   onExportCSV,
   onCopyDJScript,
   onSaveSnapshot,
-  onOpenHarmonizer,
   onOpenCreatorKit,
   onOpenVersions,
 }) => {
@@ -102,7 +111,7 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
     return () => document.removeEventListener('mousedown', onDocClick);
   }, []);
 
-  // Desenhar Curva de Energia
+  // Desenhar Curva de Energia (com linha-guia pontilhada da curva escolhida na harmonização)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -120,6 +129,7 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
     const arc = scorecard.energyArc;
     if (arc.length === 0) return;
 
+    // Linhas horizontais sutis de grade (E2, E3, E4)
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.1)';
     ctx.lineWidth = 1;
     [14, 28, 42].forEach((y) => {
@@ -131,15 +141,50 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
 
     const padX = 12;
     const spanX = Math.max(1, width - padX * 2);
-    const pts = arc.map((e, i) => ({
-      x: arc.length === 1 ? width / 2 : padX + (i / (arc.length - 1)) * spanX,
-      y: height - 8 - ((e - 1) / 4) * (height - 18),
+    const yForEnergy = (e: number) => height - 8 - ((Math.max(1, Math.min(5, e)) - 1) / 4) * (height - 18);
+
+    // Linha-guia pontilhada da curva escolhida na harmonização
+    if (activeEnergyCurve && activeEnergyCurve !== 'keep' && arc.length > 1) {
+      const steps = 40;
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      for (let s = 0; s <= steps; s++) {
+        const targetE = targetEnergyAt(s, steps + 1, activeEnergyCurve);
+        if (targetE === null) continue;
+        const x = padX + (s / steps) * spanX;
+        const y = yForEnergy(targetE);
+        if (s === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Para sets muito longos (> 48 faixas), suavizar por janelas para mostrar claramente os picos
+    let plotValues: number[] = arc;
+    if (arc.length > 48) {
+      const bins = 36;
+      plotValues = Array.from({ length: bins }, (_, b) => {
+        const start = Math.floor((b / bins) * arc.length);
+        const end = Math.max(start + 1, Math.floor(((b + 1) / bins) * arc.length));
+        let sum = 0;
+        for (let i = start; i < end; i++) sum += arc[i];
+        return sum / (end - start);
+      });
+    }
+
+    const pts = plotValues.map((e, i) => ({
+      x: plotValues.length === 1 ? width / 2 : padX + (i / (plotValues.length - 1)) * spanX,
+      y: yForEnergy(e),
     }));
 
     if (pts.length > 1) {
       const grad = ctx.createLinearGradient(0, 0, 0, height);
-      grad.addColorStop(0, 'rgba(56, 189, 248, 0.28)');
-      grad.addColorStop(1, 'rgba(56, 189, 248, 0.01)');
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0.30)');
+      grad.addColorStop(1, 'rgba(56, 189, 248, 0.02)');
 
       ctx.beginPath();
       ctx.moveTo(pts[0].x, height - 4);
@@ -156,16 +201,19 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
       ctx.stroke();
     }
 
-    pts.forEach((p) => {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
-      ctx.fillStyle = '#0e1118';
-      ctx.fill();
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-    });
-  }, [scorecard.energyArc]);
+    // Mostrar pontos individuais em sets menores (<= 24 faixas) para evitar poluição visual
+    if (arc.length <= 24) {
+      pts.forEach((p) => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+        ctx.fillStyle = '#0e1118';
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      });
+    }
+  }, [scorecard.energyArc, activeEnergyCurve]);
 
   const rows = useMemo(() => {
     return setlist
@@ -202,62 +250,39 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
           </span>
         </div>
 
-        {/* Chassis tátil de 3 zonas: Performance Pad | Memória & Utilidades | Transport Exportar */}
-        <div className="p-1.5 rounded-xl bg-[#0a0d13] border border-[#1d2433] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)_auto] gap-1.5 items-stretch">
-          {/* Zona 1: Performance Pad (Harmonizar) + Release Toolkit */}
-          <div className="flex flex-col gap-1.5 min-w-0">
-            <button
-              type="button"
-              onClick={onOpenHarmonizer}
-              title="Auto-Harmonizador e Curva de Energia"
-              className="relative h-[62px] px-2 rounded-lg bg-gradient-to-b from-[#171f2e] to-[#111621] hover:from-[#1c2638] hover:to-[#141b28] border border-[#283348] hover:border-emerald-400/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_2px_4px_rgba(0,0,0,0.35)] flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer group overflow-hidden"
-            >
-              {/* Barra LED superior estilo Performance Pad */}
-              <span
-                aria-hidden="true"
-                className="absolute top-0 inset-x-3 h-[2px] rounded-b-full bg-emerald-400/80 group-hover:bg-emerald-300 shadow-[0_0_8px_rgba(52,211,153,0.55)] transition-colors"
-              />
-              <Sparkles className="w-4 h-4 text-emerald-400 group-hover:scale-105 transition-transform shrink-0 mt-0.5" />
-              <span className="text-xs font-semibold tracking-tight text-slate-100 whitespace-nowrap leading-tight">
-                Harmonizar
-              </span>
-              <span className="text-[8.5px] font-mono uppercase tracking-[0.16em] text-slate-500 group-hover:text-emerald-300/80 transition-colors leading-none">
-                Auto-Mix
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenCreatorKit}
-              title="Release Toolkit (YouTube, Instagram, Cola de Cabine e Press Kit)"
-              className="h-7 px-2 rounded-lg bg-gradient-to-b from-[#161c27] to-[#111620] hover:from-[#1b2230] hover:to-[#151b27] border border-[#242e40] hover:border-violet-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] inline-flex items-center justify-center gap-1.5 text-slate-200 text-[11px] font-medium whitespace-nowrap transition-all cursor-pointer"
-            >
-              <Share2 className="w-3 h-3 text-violet-400 shrink-0" />
-              <span>Release Toolkit</span>
-            </button>
-          </div>
-
-          {/* Zona 2: Teclas de Memória & Controle estilo CDJ */}
-          <div className="flex flex-col gap-1.5 min-w-0">
+        {/* Chassis tátil de 2 zonas espaçosas: Controles CDJ (2×2) | Transport Exportar */}
+        <div className="p-2 rounded-xl bg-[#0a0d13] border border-[#1d2433] shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-2 items-stretch">
+          {/* Zona 1: Teclas de Controle estilo CDJ em grade 2×2 espaçosa */}
+          <div className="grid grid-cols-2 gap-1.5 min-w-0">
             <button
               type="button"
               onClick={onSaveSnapshot}
               disabled={rows.length === 0}
               title="Gravar checkpoint local desta versão do setlist"
-              className="h-7 px-2.5 rounded-lg bg-gradient-to-b from-[#161c27] to-[#111620] hover:from-[#1b2230] hover:to-[#151b27] border border-[#242e40] hover:border-sky-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] inline-flex items-center gap-2 text-[11px] font-medium text-slate-200 disabled:opacity-40 whitespace-nowrap transition-all cursor-pointer"
+              className="h-10 px-2.5 rounded-lg bg-gradient-to-b from-[#161c27] to-[#111620] hover:from-[#1b2230] hover:to-[#151b27] border border-[#242e40] hover:border-sky-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] inline-flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-200 disabled:opacity-40 whitespace-nowrap overflow-hidden transition-all cursor-pointer"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.75)] shrink-0" aria-hidden="true" />
-              <span>Gravar Versão</span>
+              <span className="truncate">Gravar Versão</span>
             </button>
 
             <button
               type="button"
               onClick={onOpenVersions}
               title="Ver e restaurar versões salvas (local e nuvem)"
-              className="h-7 px-2.5 rounded-lg bg-gradient-to-b from-[#161c27] to-[#111620] hover:from-[#1b2230] hover:to-[#151b27] border border-[#242e40] hover:border-cyan-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] inline-flex items-center gap-2 text-[11px] font-medium text-slate-200 whitespace-nowrap transition-all cursor-pointer"
+              className="h-10 px-2.5 rounded-lg bg-gradient-to-b from-[#161c27] to-[#111620] hover:from-[#1b2230] hover:to-[#151b27] border border-[#242e40] hover:border-cyan-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] inline-flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-200 whitespace-nowrap overflow-hidden transition-all cursor-pointer"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_6px_rgba(34,211,238,0.75)] shrink-0" aria-hidden="true" />
-              <span>Versões Salvas</span>
+              <span className="truncate">Versões Salvas</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenCreatorKit}
+              title="Release Toolkit (YouTube, Instagram, Cola de Cabine e Press Kit)"
+              className="h-10 px-2.5 rounded-lg bg-gradient-to-b from-[#161c27] to-[#111620] hover:from-[#1b2230] hover:to-[#151b27] border border-[#242e40] hover:border-violet-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] inline-flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-200 whitespace-nowrap overflow-hidden transition-all cursor-pointer"
+            >
+              <Share2 className="w-3 h-3 text-violet-400 shrink-0" />
+              <span className="truncate">Release Toolkit</span>
             </button>
 
             <button
@@ -266,15 +291,15 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
               disabled={rows.length === 0}
               title="Limpar setlist e recomeçar"
               aria-label="Limpar setlist"
-              className="h-7 px-2.5 rounded-lg bg-gradient-to-b from-[#161c27] to-[#111620] hover:from-rose-500/15 hover:to-rose-500/10 border border-[#242e40] hover:border-rose-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] inline-flex items-center gap-2 text-[11px] font-medium text-slate-300 hover:text-rose-200 disabled:opacity-40 whitespace-nowrap transition-all cursor-pointer"
+              className="h-10 px-2.5 rounded-lg bg-gradient-to-b from-[#161c27] to-[#111620] hover:from-rose-500/15 hover:to-rose-500/10 border border-[#242e40] hover:border-rose-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] inline-flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-300 hover:text-rose-200 disabled:opacity-40 whitespace-nowrap overflow-hidden transition-all cursor-pointer"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-rose-400/80 shadow-[0_0_6px_rgba(251,113,133,0.6)] shrink-0" aria-hidden="true" />
-              <span>Limpar</span>
+              <span className="truncate">Limpar</span>
             </button>
           </div>
 
-          {/* Zona 3: Transport Bay estilo CDJ-3000 (Anéis metálicos retroiluminados: Nuvem + PC) */}
-          <div className="col-span-2 sm:col-span-1 h-[96px] px-2.5 py-1.5 rounded-lg bg-[#0d1119] border border-[#1f2839] shadow-[inset_0_2px_8px_rgba(0,0,0,0.5)] flex flex-col justify-between shrink-0">
+          {/* Zona 2: Transport Bay estilo CDJ-3000 (Anéis metálicos retroiluminados: Nuvem + PC) */}
+          <div className="h-[86px] px-2.5 py-1.5 rounded-lg bg-[#0d1119] border border-[#1f2839] shadow-[inset_0_2px_8px_rgba(0,0,0,0.5)] flex flex-col justify-between shrink-0">
             <div className="flex items-center justify-center gap-1.5 pt-0.5">
               <span className="w-2 h-[1px] bg-slate-700" aria-hidden="true" />
               <span className="text-[9px] font-mono font-semibold uppercase tracking-[0.16em] text-slate-400 leading-none whitespace-nowrap">
@@ -405,28 +430,35 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
 
       {/* Placar & Curva de Energia */}
       <div className="px-4 py-3 border-b border-[#1f2533] bg-[#0e1118]/70 space-y-2.5">
-        <div className="grid grid-cols-4 gap-2 text-center">
-          <div className="p-2 rounded-lg bg-[#121620] border border-[#1f2636]">
-            <div className="text-[10px] uppercase tracking-wider text-slate-500">Fluidez</div>
-            <div className={`text-base font-mono font-bold tabular-nums ${fluencyColor}`}>
+        <div className="grid grid-cols-4 gap-1.5 text-center">
+          <div className="px-1.5 py-2 rounded-lg bg-[#121620] border border-[#1f2636] min-w-0 overflow-hidden">
+            <div className="text-[10px] uppercase tracking-wider text-slate-500 truncate">Fluidez</div>
+            <div className={`text-sm xl:text-base font-mono font-bold tabular-nums truncate ${fluencyColor}`}>
               {scorecard.fluency}%
             </div>
           </div>
-          <div className="p-2 rounded-lg bg-[#121620] border border-[#1f2636]">
-            <div className="text-[10px] uppercase tracking-wider text-slate-500">Faixas</div>
-            <div className="text-base font-mono font-bold text-slate-100 tabular-nums">
+          <div className="px-1.5 py-2 rounded-lg bg-[#121620] border border-[#1f2636] min-w-0 overflow-hidden">
+            <div className="text-[10px] uppercase tracking-wider text-slate-500 truncate">Faixas</div>
+            <div className="text-sm xl:text-base font-mono font-bold text-slate-100 tabular-nums truncate">
               {scorecard.totalTracks}
             </div>
           </div>
-          <div className="p-2 rounded-lg bg-[#121620] border border-[#1f2636]">
-            <div className="text-[10px] uppercase tracking-wider text-slate-500">Duração</div>
-            <div className="text-base font-mono font-bold text-slate-100 tabular-nums">
-              {formatDuration(scorecard.totalDurationSec)}
+          <div
+            className="px-1.5 py-2 rounded-lg bg-[#121620] border border-[#1f2636] min-w-0 overflow-hidden"
+            title={formatDuration(scorecard.totalDurationSec)}
+          >
+            <div className="text-[10px] uppercase tracking-wider text-slate-500 truncate">Duração</div>
+            <div className="text-sm xl:text-base font-mono font-bold text-slate-100 tabular-nums truncate">
+              {scorecard.totalDurationSec >= 3600
+                ? `${Math.floor(scorecard.totalDurationSec / 3600)}h ${String(
+                    Math.floor((scorecard.totalDurationSec % 3600) / 60)
+                  ).padStart(2, '0')}m`
+                : formatDuration(scorecard.totalDurationSec)}
             </div>
           </div>
-          <div className="p-2 rounded-lg bg-[#121620] border border-[#1f2636]">
-            <div className="text-[10px] uppercase tracking-wider text-slate-500">BPM Médio</div>
-            <div className="text-base font-mono font-bold text-slate-100 tabular-nums">
+          <div className="px-1.5 py-2 rounded-lg bg-[#121620] border border-[#1f2636] min-w-0 overflow-hidden">
+            <div className="text-[10px] uppercase tracking-wider text-slate-500 truncate">BPM Médio</div>
+            <div className="text-sm xl:text-base font-mono font-bold text-slate-100 tabular-nums truncate">
               {scorecard.avgBpm || '—'}
             </div>
           </div>

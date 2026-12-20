@@ -4,6 +4,7 @@ import { Disc3, Library, ListMusic, Undo2 } from 'lucide-react';
 import type {
   CloudLibraryPack,
   CurationOptions,
+  EnergyCurveMode,
   LocalAudioAttachment,
   NotationMode,
   Playlist,
@@ -154,6 +155,7 @@ export default function App() {
   }>({ open: false, exportedCount: 0, placeholderPathCount: 0 });
   const [aiScanOpen, setAiScanOpen] = useState(false);
   const [harmonizerOpen, setHarmonizerOpen] = useState(false);
+  const [activeEnergyCurve, setActiveEnergyCurve] = useState<EnergyCurveMode | null>(null);
   const [curationOpen, setCurationOpen] = useState(false);
   const [curationInitialSource, setCurationInitialSource] = useState<CurationOptions['source']>('filtered');
   const [creatorKitOpen, setCreatorKitOpen] = useState(false);
@@ -1025,6 +1027,7 @@ export default function App() {
               setCurationInitialSource(setlist.length > 0 ? 'setlist' : 'filtered');
               setCurationOpen(true);
             }}
+            onOpenHarmonizer={() => setHarmonizerOpen(true)}
             onChangeSetupProfile={handleChangeSetupProfile}
           />
         </div>
@@ -1135,7 +1138,7 @@ export default function App() {
                 .catch(() => showToast('Não foi possível acessar a área de transferência.'));
             }}
             onSaveSnapshot={() => void handleSaveSnapshot()}
-            onOpenHarmonizer={() => setHarmonizerOpen(true)}
+            activeEnergyCurve={activeEnergyCurve}
             onOpenCreatorKit={() => setCreatorKitOpen(true)}
             onOpenVersions={() => setVersionsOpen(true)}
           />
@@ -1224,16 +1227,21 @@ export default function App() {
       <HarmonizerModal
         isOpen={harmonizerOpen}
         setlist={setlist}
+        selectedTracks={Array.from(selectedTrackIds)
+          .map((id) => trackMap.get(id))
+          .filter((t): t is Track => Boolean(t))}
+        filteredTracks={filteredTracksForCuration}
         trackMap={trackMap}
         targetBpm={prefs.targetBpm}
         keyLock={prefs.keyLock}
         notation={prefs.notation}
         setupProfile={setupProfile}
         onClose={() => setHarmonizerOpen(false)}
-        onApplyProposal={(items) => {
+        onApplyProposal={(items, energyCurve) => {
           pushUndo(setlist);
           setSetlist(items);
-          showToast('Ordem otimizada aplicada ao setlist.', {
+          setActiveEnergyCurve(energyCurve);
+          showToast('Playlist harmonizada enviada para a Jornada.', {
             actionLabel: 'Desfazer',
             onAction: performUndo,
           });
