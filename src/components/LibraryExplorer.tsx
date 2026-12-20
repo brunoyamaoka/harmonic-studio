@@ -6,9 +6,11 @@ import {
   CheckSquare,
   ChevronLeft,
   ChevronRight,
+  Crosshair,
   Download,
   Edit3,
   FileAudio,
+  FolderSearch,
   Headphones,
   Loader2,
   Plus,
@@ -45,6 +47,12 @@ import {
 export type CompatFilter = 'ALL' | 'COMPAT_ALL' | 'COMPAT_GREEN' | 'EXACT_KEY';
 export type SortMode = 'COMPAT' | 'BPM_ASC' | 'BPM_DESC' | 'KEY_ASC' | 'ENERGY_DESC' | 'ARTIST_ASC';
 
+export interface BatchLinkProgress {
+  current: number;
+  total: number;
+  fileName: string;
+}
+
 interface LibraryExplorerProps {
   tracks: Track[];
   playlists: Playlist[];
@@ -63,6 +71,7 @@ interface LibraryExplorerProps {
   audioMap: Record<string, LocalAudioAttachment>;
   activeDeckTrackId: string | null;
   analyzingTrackIds: Set<string>;
+  batchLinkProgress: BatchLinkProgress | null;
   onChangeSearch: (q: string) => void;
   onChangePlaylist: (id: string) => void;
   onChangeCompat: (c: CompatFilter) => void;
@@ -79,9 +88,11 @@ interface LibraryExplorerProps {
   onUpdateTracksEnergy: (trackIds: string[], energy: number) => void;
   onToggleTracksVibe: (trackIds: string[], vibe: VibeTag) => void;
   onAutoTagVibes: (trackIds: string[]) => void;
+  onAutoCuesMix: (trackIds: string[]) => void;
   onAnalyzeTrackAudio: (trackId: string) => void;
   onOpenImportModal: () => void;
   onImportFiles: (files: FileList | File[]) => void;
+  onLinkAudioFolder: (files: FileList | File[]) => void;
   onAttachAudioForTrack: (trackId: string, file: File) => void;
   onOpenDeckForTrack: (trackId: string) => void;
   onCurateSelected: () => void;
@@ -135,6 +146,7 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
   audioMap,
   activeDeckTrackId,
   analyzingTrackIds,
+  batchLinkProgress,
   onChangeSearch,
   onChangePlaylist,
   onChangeCompat,
@@ -151,9 +163,11 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
   onUpdateTracksEnergy,
   onToggleTracksVibe,
   onAutoTagVibes,
+  onAutoCuesMix,
   onAnalyzeTrackAudio,
   onOpenImportModal,
   onImportFiles,
+  onLinkAudioFolder,
   onAttachAudioForTrack,
   onOpenDeckForTrack,
   onCurateSelected,
@@ -165,6 +179,7 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
   const [page, setPage] = useState(0);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const audioAttachInputRef = useRef<HTMLInputElement>(null);
+  const folderAttachInputRef = useRef<HTMLInputElement>(null);
   const [attachingTrackId, setAttachingTrackId] = useState<string | null>(null);
   const [energyPickerTrackId, setEnergyPickerTrackId] = useState<string | null>(null);
   const [vibePickerTrackId, setVibePickerTrackId] = useState<string | null>(null);
@@ -280,6 +295,23 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
         }}
       />
 
+      {/* Input oculto para vincular pasta de áudios em lote pelo path da playlist */}
+      <input
+        ref={folderAttachInputRef}
+        type="file"
+        multiple
+        accept="audio/*"
+        aria-label="Vincular pasta de áudios em lote"
+        className="hidden"
+        {...({ webkitdirectory: '', directory: '' } as React.InputHTMLAttributes<HTMLInputElement>)}
+        onChange={(e) => {
+          if (e.target.files && e.target.files.length > 0) {
+            onLinkAudioFolder(e.target.files);
+          }
+          e.target.value = '';
+        }}
+      />
+
       {/* Cabeçalho do Painel */}
       <div className="px-3.5 py-2.5 border-b border-[#1f2533] space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -339,6 +371,22 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
             <Download className="w-3.5 h-3.5 text-sky-400 shrink-0" />
             <span>Importar do PC</span>
           </button>
+          {tracks.length > 0 && (
+            <button
+              type="button"
+              disabled={Boolean(batchLinkProgress)}
+              onClick={() => folderAttachInputRef.current?.click()}
+              title="Escolher uma pasta local de músicas para vincular e analisar em lote pelo caminho (path) da playlist"
+              className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-sky-400/30 text-slate-200 text-xs font-medium disabled:opacity-50 whitespace-nowrap transition-colors cursor-pointer"
+            >
+              {batchLinkProgress ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400 shrink-0" />
+              ) : (
+                <FolderSearch className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+              )}
+              <span>Vincular Pasta</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenCuration}
@@ -382,6 +430,22 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Progresso de Vinculação e Análise em Lote */}
+      {batchLinkProgress && (
+        <div className="px-3.5 py-2 bg-sky-500/10 border-b border-sky-500/25 flex items-center justify-between gap-2 text-xs">
+          <span className="inline-flex items-center gap-2 text-sky-200 min-w-0">
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400 shrink-0" />
+            <span className="truncate">
+              Vinculando e analisando ({batchLinkProgress.current}/{batchLinkProgress.total}):{' '}
+              <strong className="font-medium text-slate-100">{batchLinkProgress.fileName}</strong>
+            </span>
+          </span>
+          <span className="font-mono text-[11px] text-sky-300 tabular-nums shrink-0">
+            {Math.round((batchLinkProgress.current / Math.max(1, batchLinkProgress.total)) * 100)}%
+          </span>
+        </div>
+      )}
 
       {/* Faixa de Aviso do Modo Demo com Limpeza em 1 Clique */}
       {demoCount > 0 && (
@@ -558,6 +622,15 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
               >
                 <Sparkles className="w-2.5 h-2.5" />
                 Auto-Vibe
+              </button>
+              <button
+                type="button"
+                onClick={() => onAutoCuesMix(Array.from(selectedTrackIds))}
+                title="Gerar Hot Cues de mixagem (Mix-In 1º Kick, Drop, Mix-Out, Fim Mix) nas faixas sem cues manuais"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-amber-400/35 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 text-[10px] font-semibold transition cursor-pointer"
+              >
+                <Crosshair className="w-2.5 h-2.5" />
+                Auto-Cues Mix
               </button>
             </div>
           </div>
