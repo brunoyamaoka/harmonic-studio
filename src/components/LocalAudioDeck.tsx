@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Gauge, Pause, Play, RotateCcw, X } from 'lucide-react';
+import { Activity, Gauge, Loader2, Pause, Play, RotateCcw, X } from 'lucide-react';
 import type { LocalAudioAttachment, NotationMode, Track } from '../types';
 import { formatDuration, formatKey, getKeyColor } from '../lib/harmonicEngine';
 
@@ -9,6 +9,8 @@ interface LocalAudioDeckProps {
   targetBpm: number;
   keyLock: boolean;
   notation: NotationMode;
+  isAnalyzing?: boolean;
+  onAnalyzeAudio?: (trackId: string) => void;
   onClose: () => void;
 }
 
@@ -18,6 +20,8 @@ export const LocalAudioDeck: React.FC<LocalAudioDeckProps> = ({
   targetBpm,
   keyLock,
   notation,
+  isAnalyzing = false,
+  onAnalyzeAudio,
   onClose,
 }) => {
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -177,6 +181,27 @@ export const LocalAudioDeck: React.FC<LocalAudioDeckProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
+          {onAnalyzeAudio && audio.file && (
+            <button
+              type="button"
+              disabled={isAnalyzing}
+              onClick={() => onAnalyzeAudio(track.id)}
+              title={
+                audio.analysis
+                  ? `Reanalisar áudio (RMS ${audio.analysis.rmsDb} dB · Graves ${Math.round(audio.analysis.bassRatio * 100)}% · Dinâmica ${Math.round(audio.analysis.dynamics * 100)}%)`
+                  : 'Analisar energia real (E1–E5) e sugerir Hot Cues estruturais'
+              }
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#252d3e] bg-[#11141b] hover:bg-[#1a2030] hover:border-sky-500/40 text-[11px] text-slate-300 hover:text-sky-200 disabled:opacity-50 transition-colors cursor-pointer"
+            >
+              {isAnalyzing ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400" />
+              ) : (
+                <Activity className="w-3.5 h-3.5 text-sky-400" />
+              )}
+              <span>{isAnalyzing ? 'Analisando...' : 'Analisar Áudio'}</span>
+            </button>
+          )}
+
           {track.bpm > 0 && (
             <button
               type="button"

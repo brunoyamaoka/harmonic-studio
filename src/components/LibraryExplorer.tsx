@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
+  Activity,
   ArrowRight,
   Camera,
   CheckSquare,
@@ -9,17 +10,27 @@ import {
   Edit3,
   FileAudio,
   Headphones,
+  Loader2,
   Plus,
   RotateCcw,
   Search,
   SlidersHorizontal,
   Sparkles,
   Square,
+  Tag,
   Trash2,
   Upload,
   X,
 } from 'lucide-react';
-import type { LocalAudioAttachment, NotationMode, Playlist, SetupProfile, Track } from '../types';
+import {
+  VIBE_TAGS,
+  type LocalAudioAttachment,
+  type NotationMode,
+  type Playlist,
+  type SetupProfile,
+  type Track,
+  type VibeTag,
+} from '../types';
 import {
   calculateAcousticState,
   energyOf,
@@ -51,6 +62,7 @@ interface LibraryExplorerProps {
   sortMode: SortMode;
   audioMap: Record<string, LocalAudioAttachment>;
   activeDeckTrackId: string | null;
+  analyzingTrackIds: Set<string>;
   onChangeSearch: (q: string) => void;
   onChangePlaylist: (id: string) => void;
   onChangeCompat: (c: CompatFilter) => void;
@@ -64,6 +76,9 @@ interface LibraryExplorerProps {
   onClearDemoTracks: () => void;
   onRestoreDemo: () => void;
   onEditTrack: (track: Track) => void;
+  onUpdateTracksEnergy: (trackIds: string[], energy: number) => void;
+  onToggleTracksVibe: (trackIds: string[], vibe: VibeTag) => void;
+  onAnalyzeTrackAudio: (trackId: string) => void;
   onOpenImportModal: () => void;
   onImportFiles: (files: FileList | File[]) => void;
   onAttachAudioForTrack: (trackId: string, file: File) => void;
@@ -80,6 +95,24 @@ const PROFILES: Array<{ value: SetupProfile; label: string; hint: string }> = [
   { value: 'rekordbox', label: 'rekordbox', hint: 'rekordbox / DDJ · Camelot + Hot Cues A–H + .xml' },
   { value: 'cdj', label: 'CDJ / XDJ', hint: 'Pioneer CDJ/XDJ (USB) · Camelot + Master Tempo (sem Stems/Key Shift)' },
 ];
+
+const ENERGY_LEVELS = [1, 2, 3, 4, 5] as const;
+
+const ENERGY_BADGE_CLASSES: Record<number, string> = {
+  1: 'bg-slate-500/15 border-slate-500/35 text-slate-300',
+  2: 'bg-sky-500/15 border-sky-500/35 text-sky-300',
+  3: 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300',
+  4: 'bg-amber-500/15 border-amber-500/35 text-amber-300',
+  5: 'bg-rose-500/15 border-rose-500/35 text-rose-300',
+};
+
+const VIBE_BADGE_CLASSES: Record<VibeTag, string> = {
+  'Warm-up': 'bg-sky-500/15 border-sky-400/35 text-sky-200',
+  Groove: 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200',
+  Vocal: 'bg-violet-500/15 border-violet-400/35 text-violet-200',
+  'Peak/Drop': 'bg-rose-500/15 border-rose-400/35 text-rose-200',
+  Reset: 'bg-amber-500/15 border-amber-400/35 text-amber-200',
+};
 
 const PAGE_SIZE = 150;
 
@@ -100,6 +133,7 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
   sortMode,
   audioMap,
   activeDeckTrackId,
+  analyzingTrackIds,
   onChangeSearch,
   onChangePlaylist,
   onChangeCompat,
@@ -113,6 +147,9 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
   onClearDemoTracks,
   onRestoreDemo,
   onEditTrack,
+  onUpdateTracksEnergy,
+  onToggleTracksVibe,
+  onAnalyzeTrackAudio,
   onOpenImportModal,
   onImportFiles,
   onAttachAudioForTrack,
@@ -127,6 +164,8 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const audioAttachInputRef = useRef<HTMLInputElement>(null);
   const [attachingTrackId, setAttachingTrackId] = useState<string | null>(null);
+  const [energyPickerTrackId, setEnergyPickerTrackId] = useState<string | null>(null);
+  const [vibePickerTrackId, setVibePickerTrackId] = useState<string | null>(null);
 
   const demoCount = useMemo(() => tracks.filter((t) => t.source === 'demo').length, [tracks]);
 
@@ -143,7 +182,7 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
     for (const track of tracks) {
       if (activePlaylistSet && !activePlaylistSet.has(track.id)) continue;
       if (q) {
-        const hay = `${track.title} ${track.artist} ${track.genre} ${track.label} ${track.comment} ${track.openKey || ''} ${formatKey(track.openKey, notation)}`.toLowerCase();
+        const hay = `${track.title} ${track.artist} ${track.genre} ${track.label} ${track.comment} ${(track.vibes || []).join(' ')} ${track.openKey || ''} ${formatKey(track.openKey, notation)}`.toLowerCase();
         if (!hay.includes(q)) continue;
       }
       const acoustic = calculateAcousticState(track, targetBpm, keyLock, 0);
@@ -441,41 +480,75 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
 
       {/* Barra de Seleção em Lote */}
       {selectedTrackIds.size > 0 && (
-        <div className="px-3.5 py-2 bg-sky-500/10 border-b border-sky-500/25 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-medium text-sky-300 tabular-nums">
-            {selectedTrackIds.size} faixa{selectedTrackIds.size === 1 ? '' : 's'} selecionada
-            {selectedTrackIds.size === 1 ? '' : 's'}
-          </span>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => onAddTracksToSet(Array.from(selectedTrackIds))}
-              className="min-h-[36px] sm:min-h-0 px-2.5 py-1 rounded-md bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
-            >
-              Transferir p/ Jornada
-            </button>
-            <button
-              type="button"
-              onClick={onCurateSelected}
-              className="min-h-[36px] sm:min-h-0 px-2.5 py-1 rounded-md bg-[#161b24] hover:bg-[#1f2636] border border-[#2a3346] text-slate-200 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
-            >
-              Smartlist
-            </button>
-            <button
-              type="button"
-              onClick={() => onDeleteTracks(Array.from(selectedTrackIds))}
-              className="min-h-[36px] sm:min-h-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-200 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
-            >
-              <Trash2 className="w-3 h-3" />
-              Remover
-            </button>
-            <button
-              type="button"
-              onClick={onClearSelection}
-              className="min-h-[36px] sm:min-h-0 px-2 py-1 text-xs text-slate-400 hover:text-slate-200 cursor-pointer"
-            >
-              Desmarcar
-            </button>
+        <div className="px-3.5 py-2 bg-sky-500/10 border-b border-sky-500/25 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium text-sky-300 tabular-nums">
+              {selectedTrackIds.size} faixa{selectedTrackIds.size === 1 ? '' : 's'} selecionada
+              {selectedTrackIds.size === 1 ? '' : 's'}
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onAddTracksToSet(Array.from(selectedTrackIds))}
+                className="min-h-[36px] sm:min-h-0 px-2.5 py-1 rounded-md bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
+              >
+                Transferir p/ Jornada
+              </button>
+              <button
+                type="button"
+                onClick={onCurateSelected}
+                className="min-h-[36px] sm:min-h-0 px-2.5 py-1 rounded-md bg-[#161b24] hover:bg-[#1f2636] border border-[#2a3346] text-slate-200 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
+              >
+                Smartlist
+              </button>
+              <button
+                type="button"
+                onClick={() => onDeleteTracks(Array.from(selectedTrackIds))}
+                className="min-h-[36px] sm:min-h-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-200 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3 h-3" />
+                Remover
+              </button>
+              <button
+                type="button"
+                onClick={onClearSelection}
+                className="min-h-[36px] sm:min-h-0 px-2 py-1 text-xs text-slate-400 hover:text-slate-200 cursor-pointer"
+              >
+                Desmarcar
+              </button>
+            </div>
+          </div>
+
+          {/* Edição em lote: Energia (E1–E5) + Vibe/Função */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1 border-t border-sky-500/15 text-[11px]">
+            <div className="flex items-center gap-1">
+              <span className="text-[10px] uppercase tracking-wider text-slate-400 mr-0.5">Energia:</span>
+              {ENERGY_LEVELS.map((lvl) => (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => onUpdateTracksEnergy(Array.from(selectedTrackIds), lvl)}
+                  title={`Definir E${lvl} para ${selectedTrackIds.size} faixa(s)`}
+                  className={`px-1.5 py-0.5 rounded border font-mono text-[10px] font-semibold hover:brightness-125 transition cursor-pointer ${ENERGY_BADGE_CLASSES[lvl]}`}
+                >
+                  E{lvl}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="text-[10px] uppercase tracking-wider text-slate-400 mr-0.5">Vibe:</span>
+              {VIBE_TAGS.map((vibe) => (
+                <button
+                  key={vibe}
+                  type="button"
+                  onClick={() => onToggleTracksVibe(Array.from(selectedTrackIds), vibe)}
+                  title={`Alternar tag "${vibe}" nas faixas selecionadas`}
+                  className={`px-1.5 py-0.5 rounded border text-[10px] font-medium hover:brightness-125 transition cursor-pointer ${VIBE_BADGE_CLASSES[vibe]}`}
+                >
+                  {vibe}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}
@@ -523,8 +596,13 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
                 const isSelected = selectedTrackIds.has(track.id);
                 const tc = resolveTrackTraktorColor(track);
                 const hasAudio = Boolean(audioMap[track.id]);
+                const isAnalyzing = analyzingTrackIds.has(track.id);
                 const isPlayingDeck = activeDeckTrackId === track.id;
                 const ek = acoustic.effectiveKey;
+                const trackEnergy = energyOf(track);
+                const trackVibes = track.vibes || [];
+                const isEnergyOpen = energyPickerTrackId === track.id;
+                const isVibeOpen = vibePickerTrackId === track.id;
                 const compatDotClass =
                   rel.zone === 'green'
                     ? 'bg-emerald-400'
@@ -574,7 +652,68 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
                           <span className="font-mono text-[11px] text-slate-200 tabular-nums px-1.5 py-0.5 rounded bg-[#141923] border border-[#232b3b]">
                             {track.bpm > 0 ? `${track.bpm.toFixed(1)} BPM` : '— BPM'}
                           </span>
-                          <span className="font-mono text-[11px] text-slate-400">E{energyOf(track)}</span>
+                          {isEnergyOpen ? (
+                            <span className="inline-flex items-center gap-0.5 bg-[#0e1118] border border-[#2a3346] rounded p-0.5">
+                              {ENERGY_LEVELS.map((lvl) => (
+                                <button
+                                  key={lvl}
+                                  type="button"
+                                  onClick={() => {
+                                    onUpdateTracksEnergy([track.id], lvl);
+                                    setEnergyPickerTrackId(null);
+                                  }}
+                                  className={`px-1.5 py-0.5 rounded font-mono text-[10px] font-bold cursor-pointer ${
+                                    trackEnergy === lvl
+                                      ? 'bg-sky-500 text-slate-950'
+                                      : 'text-slate-300 hover:bg-[#1c2333]'
+                                  }`}
+                                >
+                                  E{lvl}
+                                </button>
+                              ))}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setVibePickerTrackId(null);
+                                setEnergyPickerTrackId(track.id);
+                              }}
+                              title="Clique para ajustar Energia (E1–E5)"
+                              className={`px-1.5 py-0.5 rounded border font-mono text-[11px] font-semibold cursor-pointer ${ENERGY_BADGE_CLASSES[trackEnergy]}`}
+                            >
+                              E{trackEnergy}
+                            </button>
+                          )}
+                          {trackVibes.map((vibe) => (
+                            <button
+                              key={vibe}
+                              type="button"
+                              onClick={() => {
+                                setEnergyPickerTrackId(null);
+                                setVibePickerTrackId(isVibeOpen ? null : track.id);
+                              }}
+                              className={`px-1.5 py-0.5 rounded border text-[10px] font-medium cursor-pointer ${VIBE_BADGE_CLASSES[vibe]}`}
+                            >
+                              {vibe}
+                            </button>
+                          ))}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEnergyPickerTrackId(null);
+                              setVibePickerTrackId(isVibeOpen ? null : track.id);
+                            }}
+                            title="Tags de Vibe/Função"
+                            className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border text-[10px] cursor-pointer ${
+                              isVibeOpen
+                                ? 'bg-sky-500/20 border-sky-400/40 text-sky-200'
+                                : 'bg-[#141923] border-[#232b3b] text-slate-400 hover:text-slate-200'
+                            }`}
+                          >
+                            <Tag className="w-2.5 h-2.5" />
+                            {trackVibes.length === 0 ? 'Vibe' : ''}
+                          </button>
                           {track.playtime > 0 && (
                             <span className="font-mono text-[11px] text-slate-500">
                               {formatDuration(track.playtime)}
@@ -589,10 +728,47 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
                             </span>
                           )}
                         </div>
+                        {isVibeOpen && (
+                          <div className="flex flex-wrap items-center gap-1 mt-1.5 pt-1.5 border-t border-[#1f2533]">
+                            {VIBE_TAGS.map((vibe) => {
+                              const active = trackVibes.includes(vibe);
+                              return (
+                                <button
+                                  key={vibe}
+                                  type="button"
+                                  onClick={() => onToggleTracksVibe([track.id], vibe)}
+                                  className={`px-2 py-0.5 rounded border text-[10px] font-medium transition cursor-pointer ${
+                                    active
+                                      ? VIBE_BADGE_CLASSES[vibe]
+                                      : 'bg-[#111520] border-[#252d3e] text-slate-400 hover:text-slate-200'
+                                  }`}
+                                >
+                                  {vibe}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
                     </div>
 
                     <div className="flex items-center justify-end gap-1.5">
+                      {hasAudio && audioMap[track.id]?.file && (
+                        <button
+                          type="button"
+                          disabled={isAnalyzing}
+                          onClick={() => onAnalyzeTrackAudio(track.id)}
+                          aria-label={`Analisar áudio de ${track.title}`}
+                          className="min-h-[44px] px-2.5 inline-flex items-center justify-center gap-1 rounded-lg bg-[#131720] border border-[#222938] text-slate-300 hover:text-sky-200 text-xs disabled:opacity-50 cursor-pointer"
+                        >
+                          {isAnalyzing ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400" />
+                          ) : (
+                            <Activity className="w-3.5 h-3.5 text-sky-400" />
+                          )}
+                          <span>Analisar Áudio</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => (hasAudio ? onOpenDeckForTrack(track.id) : triggerAttachAudio(track.id))}
@@ -660,7 +836,7 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
                     <div>BPM</div>
                     <div className="text-[9px] font-normal normal-case tracking-normal text-slate-500">(pitch)</div>
                   </th>
-                  <th className="py-2 pl-1.5 pr-3 w-[98px] text-right">Ações</th>
+                  <th className="py-2 pl-1.5 pr-3 w-[116px] text-right">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#1a1f2c]">
@@ -668,8 +844,13 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
                   const isSelected = selectedTrackIds.has(track.id);
                   const tc = resolveTrackTraktorColor(track);
                   const hasAudio = Boolean(audioMap[track.id]);
+                  const isAnalyzing = analyzingTrackIds.has(track.id);
                   const isPlayingDeck = activeDeckTrackId === track.id;
                   const ek = acoustic.effectiveKey;
+                  const trackEnergy = energyOf(track);
+                  const trackVibes = track.vibes || [];
+                  const isEnergyOpen = energyPickerTrackId === track.id;
+                  const isVibeOpen = vibePickerTrackId === track.id;
 
                   const compatDotClass =
                     rel.zone === 'green'
@@ -709,12 +890,73 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
                             {track.title}
                           </span>
                         </div>
-                        <div className="text-xs text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0">
-                          <span className="truncate max-w-[160px] xl:max-w-[240px]">{track.artist}</span>
+                        <div className="text-xs text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0">
+                          <span className="truncate max-w-[150px] xl:max-w-[220px]">{track.artist}</span>
                           <span className="text-slate-600">·</span>
-                          <span className="font-mono text-[11px] text-slate-400" title="Nível de energia (1 a 5)">
-                            E{energyOf(track)}
-                          </span>
+                          {isEnergyOpen ? (
+                            <span className="inline-flex items-center gap-0.5 bg-[#0b0d11] border border-[#2a3346] rounded p-0.5">
+                              {ENERGY_LEVELS.map((lvl) => (
+                                <button
+                                  key={lvl}
+                                  type="button"
+                                  onClick={() => {
+                                    onUpdateTracksEnergy([track.id], lvl);
+                                    setEnergyPickerTrackId(null);
+                                  }}
+                                  className={`px-1 py-0.5 rounded font-mono text-[10px] font-bold leading-none cursor-pointer ${
+                                    trackEnergy === lvl
+                                      ? 'bg-sky-500 text-slate-950'
+                                      : 'text-slate-300 hover:bg-[#1c2333]'
+                                  }`}
+                                >
+                                  E{lvl}
+                                </button>
+                              ))}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setVibePickerTrackId(null);
+                                setEnergyPickerTrackId(track.id);
+                              }}
+                              title="Clique para ajustar Energia (E1–E5)"
+                              className={`px-1 py-0.5 rounded border font-mono text-[10px] font-semibold leading-none hover:brightness-125 transition cursor-pointer ${ENERGY_BADGE_CLASSES[trackEnergy]}`}
+                            >
+                              E{trackEnergy}
+                            </button>
+                          )}
+                          {trackVibes.map((vibe) => (
+                            <button
+                              key={vibe}
+                              type="button"
+                              onClick={() => {
+                                setEnergyPickerTrackId(null);
+                                setVibePickerTrackId(isVibeOpen ? null : track.id);
+                              }}
+                              title="Clique para editar tags de Vibe/Função"
+                              className={`px-1.5 py-0.5 rounded border text-[10px] font-medium leading-none hover:brightness-125 transition cursor-pointer ${VIBE_BADGE_CLASSES[vibe]}`}
+                            >
+                              {vibe}
+                            </button>
+                          ))}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEnergyPickerTrackId(null);
+                              setVibePickerTrackId(isVibeOpen ? null : track.id);
+                            }}
+                            title="Selecionar tags rápidas de Vibe/Função"
+                            aria-label={`Tags de vibe de ${track.title}`}
+                            className={`inline-flex items-center gap-0.5 px-1 py-0.5 rounded border text-[10px] leading-none transition cursor-pointer ${
+                              isVibeOpen
+                                ? 'bg-sky-500/20 border-sky-400/40 text-sky-200'
+                                : 'bg-transparent border-transparent text-slate-500 opacity-70 group-hover:opacity-100 hover:border-[#2a3346] hover:text-slate-200'
+                            }`}
+                          >
+                            <Tag className="w-2.5 h-2.5" />
+                            {trackVibes.length === 0 && <span className="hidden xl:inline">Vibe</span>}
+                          </button>
                           {track.playtime > 0 && (
                             <span className="font-mono text-[11px] text-slate-500 tabular-nums">
                               {formatDuration(track.playtime)}
@@ -742,6 +984,27 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
                             </span>
                           )}
                         </div>
+                        {isVibeOpen && (
+                          <div className="flex flex-wrap items-center gap-1 mt-1.5">
+                            {VIBE_TAGS.map((vibe) => {
+                              const active = trackVibes.includes(vibe);
+                              return (
+                                <button
+                                  key={vibe}
+                                  type="button"
+                                  onClick={() => onToggleTracksVibe([track.id], vibe)}
+                                  className={`px-1.5 py-0.5 rounded border text-[10px] font-medium transition cursor-pointer ${
+                                    active
+                                      ? VIBE_BADGE_CLASSES[vibe]
+                                      : 'bg-[#0e1118] border-[#252d3e] text-slate-400 hover:text-slate-200'
+                                  }`}
+                                >
+                                  {vibe}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
                         {acoustic.acousticWarning && (
                           <div className="text-[11px] text-amber-400/90 mt-1">{acoustic.acousticWarning}</div>
                         )}
@@ -804,6 +1067,22 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
 
                       <td className="py-2.5 pl-1.5 pr-3 align-top text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1">
+                          {hasAudio && audioMap[track.id]?.file && (
+                            <button
+                              type="button"
+                              disabled={isAnalyzing}
+                              onClick={() => onAnalyzeTrackAudio(track.id)}
+                              title="Analisar Áudio (Energia real E1–E5 + Hot Cues estruturais)"
+                              aria-label={`Analisar áudio de ${track.title}`}
+                              className="p-1.5 rounded-md bg-[#131720] border border-[#222938] text-slate-400 hover:text-sky-300 hover:border-sky-500/40 disabled:opacity-50 transition-colors cursor-pointer"
+                            >
+                              {isAnalyzing ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-400" />
+                              ) : (
+                                <Activity className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => (hasAudio ? onOpenDeckForTrack(track.id) : triggerAttachAudio(track.id))}

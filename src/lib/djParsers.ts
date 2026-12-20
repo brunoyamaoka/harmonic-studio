@@ -1,4 +1,4 @@
-import type { CuePoint, NotationMode, Playlist, SetVersion, SetlistItem, Track, TrackSource } from '../types';
+import type { CuePoint, NotationMode, Playlist, SetVersion, SetlistItem, Track, TrackSource, VibeTag } from '../types';
 import {
   OPEN_KEY_DATA,
   OPEN_KEY_TO_TRAKTOR_ID,
@@ -33,6 +33,27 @@ const CUE_LABEL_TO_ID: Record<string, number> = {
 
 export function makeUid(prefix = 'id'): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
+const VIBE_MATCHERS: Array<{ tag: VibeTag; re: RegExp }> = [
+  { tag: 'Warm-up', re: /\bwarm[\s-]?up\b/i },
+  { tag: 'Groove', re: /\bgroove\b/i },
+  { tag: 'Vocal', re: /\bvocal\b/i },
+  { tag: 'Peak/Drop', re: /\bpeak(?:\/drop)?\b/i },
+  { tag: 'Reset', re: /\breset\b/i },
+];
+
+export function formatVibeForComment(vibe: VibeTag): string {
+  return vibe === 'Peak/Drop' ? 'Peak' : vibe;
+}
+
+export function extractVibesFromComment(comment: string): VibeTag[] {
+  if (!comment) return [];
+  const found: VibeTag[] = [];
+  for (const { tag, re } of VIBE_MATCHERS) {
+    if (re.test(comment)) found.push(tag);
+  }
+  return found;
 }
 
 export function normPath(p: string): string {
@@ -196,7 +217,8 @@ export function parseTraktorNML(xmlText: string, fileName: string): ParsedLibrar
     });
     cues.sort((a, b) => a.startMs - b.startMs);
 
-    const em = comment.match(/E[:\s]?([1-5])/i);
+    const em = comment.match(/\bE[:\s]?([1-5])\b/i);
+    const vibes = extractVibesFromComment(comment);
     const id = `nml_${index}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
     const track: Track = {
       id,
@@ -211,6 +233,7 @@ export function parseTraktorNML(xmlText: string, fileName: string): ParsedLibrar
       playtime,
       stars,
       energy: em ? Number(em[1]) : stars || 3,
+      ...(vibes.length > 0 ? { vibes } : {}),
       isStem,
       fullPath,
       locKey,
@@ -316,7 +339,8 @@ export function parseRekordboxXML(xmlText: string, fileName: string): ParsedLibr
     });
     cues.sort((a, b) => a.startMs - b.startMs);
 
-    const em = comment.match(/E[:\s]?([1-5])/i);
+    const em = comment.match(/\bE[:\s]?([1-5])\b/i);
+    const vibes = extractVibesFromComment(comment);
     const id = `rb_${index}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
 
     parsed.push({
@@ -332,6 +356,7 @@ export function parseRekordboxXML(xmlText: string, fileName: string): ParsedLibr
       playtime,
       stars,
       energy: em ? Number(em[1]) : stars || 3,
+      ...(vibes.length > 0 ? { vibes } : {}),
       isStem: /\.stem\.(m4a|mp4)$/i.test(fullPath),
       fullPath,
       locKey: rawLocation,
@@ -688,16 +713,27 @@ export function buildEnrichedComment(
   notation: NotationMode = 'openkey'
 ): string {
   let base = String(track.comment || '').trim();
+  // Strip previously exported Harmonic Studio summary prefixes or legacy KEY:/E: tags
   base = base
+    .replace(/^(?:(?:1[0-2]|[1-9])[dmAB]\s*·\s*|[A-G][#b]?m?\s*·\s*)?E[1-5](?:\s*·\s*(?:Warm-up|Groove|Vocal|Peak(?:\/Drop)?|Reset)(?:\s*,\s*(?:Warm-up|Groove|Vocal|Peak(?:\/Drop)?|Reset))*)?(?:\s*\|\s*|$)/i, '')
     .replace(/\s*\|\s*(?:KEY|E|KEYADJ|NEXT|TRANS):[^|]*/gi, '')
+    .replace(/\s*\|\s*CLOSER\b/gi, '')
     .replace(/^(?:KEY|E|KEYADJ|NEXT|TRANS):[^|]*\|\s*/i, '')
     .replace(/^(?:KEY|E|KEYADJ|NEXT|TRANS):.*$/i, '')
+    .replace(/^CLOSER$/i, '')
     .trim();
 
-  const parts: string[] = [];
+  const summaryParts: string[] = [];
+  if (track.openKey) {
+    summaryParts.push(formatKey(track.openKey, notation));
+  }
+  summaryParts.push(`E${energyOf(track)}`);
+  if (track.vibes && track.vibes.length > 0) {
+    summaryParts.push(track.vibes.map(formatVibeForComment).join(', '));
+  }
+
+  const parts: string[] = [summaryParts.join(' · ')];
   if (base) parts.push(base);
-  parts.push(`KEY:${track.openKey ? formatKey(track.openKey, notation) : '?'}`);
-  parts.push(`E:${energyOf(track)}`);
   if (setItem?.transpose) {
     parts.push(`KEYADJ:${setItem.transpose > 0 ? '+' : ''}${setItem.transpose}st`);
   }

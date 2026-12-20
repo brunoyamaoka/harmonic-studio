@@ -23,6 +23,10 @@ export interface CuePoint {
   bar: number;
 }
 
+export type VibeTag = 'Warm-up' | 'Groove' | 'Vocal' | 'Peak/Drop' | 'Reset';
+
+export const VIBE_TAGS: VibeTag[] = ['Warm-up', 'Groove', 'Vocal', 'Peak/Drop', 'Reset'];
+
 export interface Track {
   id: string;
   title: string;
@@ -36,6 +40,7 @@ export interface Track {
   playtime: number; // seconds
   stars: number; // 0..5
   energy: number; // 1..5
+  vibes?: VibeTag[];
   isStem: boolean;
   fullPath: string;
   locKey: string;
@@ -206,12 +211,23 @@ export interface CurationResult {
   label: string;
 }
 
+export interface AudioAnalysisSummary {
+  energy: number;
+  rmsDb: number;
+  bassRatio: number;
+  dynamics: number;
+  analyzedAt: number;
+  fromCache?: boolean;
+}
+
 export interface LocalAudioAttachment {
   trackId: string;
   fileName: string;
+  file?: File;
   objectUrl: string;
   durationSec: number;
   peaks: number[];
+  analysis?: AudioAnalysisSummary;
 }
 
 export interface AiScannedRow {

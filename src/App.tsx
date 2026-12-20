@@ -12,6 +12,7 @@ import type {
   SetlistItem,
   SetupProfile,
   Track,
+  VibeTag,
   WorkspacePrefs,
 } from './types';
 import { DEMO_INITIAL_SETLIST, DEMO_PLAYLISTS, DEMO_TRACKS } from './lib/demoLibrary';
@@ -42,7 +43,8 @@ import {
   saveLocalPrefs,
   wipeLocalLibraryState,
 } from './lib/indexedDb';
-import { decodeAudioPeaks, playKeyTriad, playTransitionPair } from './lib/audioSynth';
+import { playKeyTriad, playTransitionPair } from './lib/audioSynth';
+import { decodeAndAnalyzeAudioFile } from './lib/audioAnalyzer';
 import { signInWithGoogle, signOutUser, subscribeToAuth } from './lib/firebase';
 import {
   createCloudVersionSnapshot,
@@ -138,6 +140,7 @@ export default function App() {
   // Deck de Áudio Local
   const [audioMap, setAudioMap] = useState<Record<string, LocalAudioAttachment>>({});
   const [activeDeckTrackId, setActiveDeckTrackId] = useState<string | null>(null);
+  const [analyzingTrackIds, setAnalyzingTrackIds] = useState<Set<string>>(new Set());
 
   // Firebase Auth & Nuvem
   const [user, setUser] = useState<User | null>(null);
@@ -592,10 +595,16 @@ export default function App() {
   );
 
   const attachAudioToTrack = useCallback(
-    async (trackId: string, file: File) => {
+    async (trackId: string, file: File, opts?: { bpmHint?: number; silent?: boolean }) => {
+      setAnalyzingTrackIds((prev) => new Set(prev).add(trackId));
       try {
+        const existingTrack = trackMap.get(trackId);
+        const bpm = existingTrack?.bpm || opts?.bpmHint || 0;
         const objectUrl = URL.createObjectURL(file);
-        const { durationSec, peaks } = await decodeAudioPeaks(file, 130);
+        const { durationSec, peaks, analysis, summary } = await decodeAndAnalyzeAudioFile(file, bpm, {
+          barCount: 130,
+        });
+
         setAudioMap((prev) => {
           if (prev[trackId]) URL.revokeObjectURL(prev[trackId].objectUrl);
           return {
@@ -603,21 +612,153 @@ export default function App() {
             [trackId]: {
               trackId,
               fileName: file.name,
+              file,
               objectUrl,
               durationSec,
               peaks,
+              analysis: summary,
             },
           };
         });
-        if (durationSec > 0) {
-          setTracks((prev) =>
-            prev.map((t) => (t.id === trackId && !t.playtime ? { ...t, playtime: Math.round(durationSec) } : t))
-          );
-        }
+
+        let cuesAddedCount = 0;
+        setTracks((prev) =>
+          prev.map((t) => {
+            if (t.id !== trackId) return t;
+            const shouldAddCues = t.cues.length === 0 && analysis.suggestedCues.length > 0;
+            if (shouldAddCues) cuesAddedCount = analysis.suggestedCues.length;
+            return {
+              ...t,
+              playtime: !t.playtime && durationSec > 0 ? Math.round(durationSec) : t.playtime,
+              energy: analysis.energy,
+              cues: shouldAddCues ? analysis.suggestedCues : t.cues,
+            };
+          })
+        );
+
         setActiveDeckTrackId(trackId);
-        showToast(`"${file.name}" pronto no Deck de Prévia com Cue Points.`);
+        if (!opts?.silent) {
+          const cuesMsg =
+            cuesAddedCount > 0 ? ` + ${cuesAddedCount} Hot Cues sugeridos` : '';
+          const cacheMsg = summary.fromCache ? ' (cache)' : '';
+          showToast(`"${file.name}" analisado: E${analysis.energy}${cuesMsg}${cacheMsg}.`);
+        }
+        return { durationSec, analysis, summary };
       } catch {
-        showToast(`Não foi possível decodificar o áudio "${file.name}".`);
+        if (!opts?.silent) {
+          showToast(`Não foi possível decodificar o áudio "${file.name}".`);
+        }
+        return null;
+      } finally {
+        setAnalyzingTrackIds((prev) => {
+          const next = new Set(prev);
+          next.delete(trackId);
+          return next;
+        });
+      }
+    },
+    [trackMap, showToast]
+  );
+
+  const handleAnalyzeTrackAudio = useCallback(
+    async (trackId: string) => {
+      const attachment = audioMap[trackId];
+      if (!attachment?.file) {
+        showToast('Anexe um arquivo de áudio local nesta faixa primeiro.');
+        return;
+      }
+      const existingTrack = trackMap.get(trackId);
+      setAnalyzingTrackIds((prev) => new Set(prev).add(trackId));
+      try {
+        const { durationSec, peaks, analysis, summary } = await decodeAndAnalyzeAudioFile(
+          attachment.file,
+          existingTrack?.bpm || 0,
+          { barCount: 130, forceReanalyze: true }
+        );
+        setAudioMap((prev) => {
+          const cur = prev[trackId];
+          if (!cur) return prev;
+          return {
+            ...prev,
+            [trackId]: {
+              ...cur,
+              durationSec: durationSec || cur.durationSec,
+              peaks: peaks.length > 0 ? peaks : cur.peaks,
+              analysis: summary,
+            },
+          };
+        });
+        let cuesApplied = 0;
+        setTracks((prev) =>
+          prev.map((t) => {
+            if (t.id !== trackId) return t;
+            const shouldAddCues = t.cues.length === 0 && analysis.suggestedCues.length > 0;
+            if (shouldAddCues) cuesApplied = analysis.suggestedCues.length;
+            return {
+              ...t,
+              playtime: !t.playtime && durationSec > 0 ? Math.round(durationSec) : t.playtime,
+              energy: analysis.energy,
+              cues: shouldAddCues ? analysis.suggestedCues : t.cues,
+            };
+          })
+        );
+        const cuesMsg =
+          cuesApplied > 0
+            ? ` + ${cuesApplied} Hot Cues sugeridos (Intro/Drop/Break/Outro)`
+            : ' (Hot Cues existentes preservados)';
+        showToast(`Áudio analisado: E${analysis.energy} · RMS ${analysis.rmsDb} dB${cuesMsg}.`);
+      } catch {
+        showToast(`Não foi possível analisar o áudio "${attachment.fileName}".`);
+      } finally {
+        setAnalyzingTrackIds((prev) => {
+          const next = new Set(prev);
+          next.delete(trackId);
+          return next;
+        });
+      }
+    },
+    [audioMap, trackMap, showToast]
+  );
+
+  const handleUpdateTracksEnergy = useCallback(
+    (trackIds: string[], energy: number) => {
+      const clamped = Math.min(5, Math.max(1, Math.round(energy)));
+      const idSet = new Set(trackIds);
+      if (idSet.size === 0) return;
+      setTracks((prev) => prev.map((t) => (idSet.has(t.id) ? { ...t, energy: clamped } : t)));
+      if (idSet.size > 1) {
+        showToast(`Energia E${clamped} aplicada em ${idSet.size} faixas.`);
+      }
+    },
+    [showToast]
+  );
+
+  const handleToggleTracksVibe = useCallback(
+    (trackIds: string[], vibe: VibeTag) => {
+      const idSet = new Set(trackIds);
+      if (idSet.size === 0) return;
+      let removedInBatch = false;
+      setTracks((prev) => {
+        const targets = prev.filter((t) => idSet.has(t.id));
+        const allHaveVibe = targets.length > 0 && targets.every((t) => (t.vibes || []).includes(vibe));
+        removedInBatch = allHaveVibe;
+        return prev.map((t) => {
+          if (!idSet.has(t.id)) return t;
+          const current = t.vibes || [];
+          const nextVibes = allHaveVibe
+            ? current.filter((v) => v !== vibe)
+            : current.includes(vibe)
+              ? current
+              : [...current, vibe];
+          return { ...t, vibes: nextVibes.length > 0 ? nextVibes : undefined };
+        });
+      });
+      if (idSet.size > 1) {
+        showToast(
+          removedInBatch
+            ? `Tag "${vibe}" removida de ${idSet.size} faixas.`
+            : `Tag "${vibe}" aplicada em ${idSet.size} faixas.`
+        );
       }
     },
     [showToast]
@@ -661,6 +802,7 @@ export default function App() {
 
       if (audioFiles.length > 0) {
         let matchedCount = 0;
+        let analyzedCount = 0;
         let lastMatchedId: string | null = null;
         const createdTracks: Track[] = [];
         const onlyDemo = tracks.length > 0 && tracks.every((t) => t.source === 'demo');
@@ -676,12 +818,15 @@ export default function App() {
           });
 
           if (found) {
-            await attachAudioToTrack(found.id, af);
+            const res = await attachAudioToTrack(found.id, af, { silent: audioFiles.length > 1 });
+            if (res) analyzedCount++;
             matchedCount++;
             lastMatchedId = found.id;
           } else {
             const parts = baseName.split(/\s+[-–—]\s+/);
             const newId = makeUid('aud');
+            const res = await attachAudioToTrack(newId, af, { silent: true });
+            if (res) analyzedCount++;
             const newTrack: Track = {
               id: newId,
               artist: parts.length >= 2 ? parts[0].trim() : 'Áudio Local',
@@ -692,17 +837,16 @@ export default function App() {
               genre: '',
               label: '',
               comment: '',
-              playtime: 0,
+              playtime: res && res.durationSec > 0 ? Math.round(res.durationSec) : 0,
               stars: 0,
-              energy: 3,
+              energy: res ? res.analysis.energy : 3,
               isStem: /\.stem\./i.test(af.name),
               fullPath: af.name,
               locKey: '',
-              cues: [],
+              cues: res ? res.analysis.suggestedCues : [],
               source: 'manual',
             };
             createdTracks.push(newTrack);
-            await attachAudioToTrack(newId, af);
             lastMatchedId = newId;
           }
         }
@@ -721,7 +865,7 @@ export default function App() {
         }
         if (lastMatchedId) setActiveDeckTrackId(lastMatchedId);
         showToast(
-          `${audioFiles.length} arquivo(s) de áudio anexado(s) (${matchedCount} vinculado(s) à biblioteca).`
+          `${audioFiles.length} áudio(s) carregado(s) (${matchedCount} vinculado(s), ${analyzedCount} analisado(s) com Energia + Hot Cues).`
         );
       }
     },
@@ -838,7 +982,7 @@ export default function App() {
     const q = searchQuery.trim().toLowerCase();
     return activePlaylistTracks.filter((t) => {
       if (q) {
-        const hay = `${t.title} ${t.artist} ${t.genre} ${t.label} ${t.comment} ${t.openKey || ''} ${formatKey(t.openKey, prefs.notation)}`.toLowerCase();
+        const hay = `${t.title} ${t.artist} ${t.genre} ${t.label} ${t.comment} ${(t.vibes || []).join(' ')} ${t.openKey || ''} ${formatKey(t.openKey, prefs.notation)}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       const acoustic = calculateAcousticState(t, prefs.targetBpm, prefs.keyLock, 0);
@@ -994,6 +1138,7 @@ export default function App() {
             sortMode={sortMode}
             audioMap={audioMap}
             activeDeckTrackId={activeDeckTrackId}
+            analyzingTrackIds={analyzingTrackIds}
             onChangeSearch={setSearchQuery}
             onChangePlaylist={setPlaylistFilter}
             onChangeCompat={setCompatFilter}
@@ -1014,6 +1159,9 @@ export default function App() {
             onClearDemoTracks={handleClearDemoTracks}
             onRestoreDemo={handleRestoreDemo}
             onEditTrack={setEditingTrack}
+            onUpdateTracksEnergy={handleUpdateTracksEnergy}
+            onToggleTracksVibe={handleToggleTracksVibe}
+            onAnalyzeTrackAudio={(trackId) => void handleAnalyzeTrackAudio(trackId)}
             onOpenImportModal={() => setImportModalOpen(true)}
             onImportFiles={(files) => void handleImportFiles(files)}
             onAttachAudioForTrack={(trackId, file) => void attachAudioToTrack(trackId, file)}
@@ -1153,6 +1301,8 @@ export default function App() {
           targetBpm={prefs.targetBpm}
           keyLock={prefs.keyLock}
           notation={prefs.notation}
+          isAnalyzing={analyzingTrackIds.has(activeDeckTrack.id)}
+          onAnalyzeAudio={(trackId) => void handleAnalyzeTrackAudio(trackId)}
           onClose={() => setActiveDeckTrackId(null)}
         />
       )}
