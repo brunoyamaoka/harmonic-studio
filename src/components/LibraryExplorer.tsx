@@ -281,16 +281,16 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
             type="button"
             onClick={onOpenAiScan}
             title="Ler print de playlist com IA"
-            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-300 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
+            className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#273044] text-slate-200 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
           >
-            <Camera className="w-3.5 h-3.5 shrink-0" />
+            <Camera className="w-3.5 h-3.5 text-sky-400 shrink-0" />
             <span>Ler Print (IA)</span>
           </button>
           <button
             type="button"
             onClick={onOpenImportModal}
             title="Importar biblioteca ou áudios do computador"
-            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#181e2a] hover:bg-[#222a3a] border border-[#2c364b] text-slate-100 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
+            className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#273044] text-slate-200 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
           >
             <Download className="w-3.5 h-3.5 text-sky-400 shrink-0" />
             <span>Importar do PC</span>
@@ -299,7 +299,7 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
             type="button"
             onClick={onOpenCuration}
             title="Gerar Smartlist equilibrada (anti-repetição de artista e tom)"
-            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#262e3f] text-slate-200 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
+            className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#273044] text-slate-200 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
           >
             <SlidersHorizontal className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span>Smartlist</span>

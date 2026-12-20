@@ -203,9 +203,9 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
             type="button"
             onClick={onOpenHarmonizer}
             title="Auto-Harmonizador e Curva de Energia"
-            className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-300 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
+            className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#273044] text-slate-200 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
           >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <Sparkles className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
             <span>Harmonizar</span>
           </button>
 
@@ -214,7 +214,7 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
             onClick={onSaveSnapshot}
             disabled={rows.length === 0}
             title="Salvar checkpoint local do setlist"
-            className="min-h-[40px] sm:min-h-0 px-2.5 py-1.5 rounded-lg bg-[#161b24] hover:bg-[#1f2636] border border-[#273044] text-xs font-medium text-slate-200 disabled:opacity-40 whitespace-nowrap transition-colors cursor-pointer"
+            className="h-8 px-2.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#273044] text-xs font-medium text-slate-200 disabled:opacity-40 whitespace-nowrap transition-colors cursor-pointer"
           >
             Salvar
           </button>
@@ -223,7 +223,7 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
             type="button"
             onClick={onOpenVersions}
             title="Versões salvas e sincronização na Nuvem"
-            className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#161b24] hover:bg-[#1f2636] border border-[#273044] text-xs font-medium text-slate-200 whitespace-nowrap transition-colors cursor-pointer"
+            className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#273044] text-xs font-medium text-slate-200 whitespace-nowrap transition-colors cursor-pointer"
           >
             <FolderArchive className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
             <span>Nuvem</span>
@@ -235,7 +235,7 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
               onClick={() => setExportOpen((o) => !o)}
               disabled={rows.length === 0}
               title="Exportar setlist para o computador / software de DJ"
-              className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold disabled:opacity-40 whitespace-nowrap transition-colors cursor-pointer"
+              className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold disabled:opacity-40 whitespace-nowrap transition-colors cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5" />
               Exportar
@@ -328,9 +328,9 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
             type="button"
             onClick={onOpenCreatorKit}
             title="Release Toolkit (YouTube, Instagram, Cola de Cabine e Press Kit)"
-            className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-violet-500/15 hover:bg-violet-500/25 border border-violet-400/30 text-violet-200 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
+            className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#273044] text-slate-200 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
           >
-            <Share2 className="w-3.5 h-3.5 shrink-0" />
+            <Share2 className="w-3.5 h-3.5 text-violet-400 shrink-0" />
             <span>Release Toolkit</span>
           </button>
 
@@ -340,7 +340,7 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
               onClick={onClearSetlist}
               title="Limpar setlist"
               aria-label="Limpar setlist"
-              className="min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center p-1.5 rounded-lg bg-[#161b24] hover:bg-rose-500/15 border border-[#273044] hover:border-rose-500/35 text-slate-400 hover:text-rose-300 transition-colors cursor-pointer"
+              className="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-[#161b24] hover:bg-rose-500/15 border border-[#273044] hover:border-rose-500/35 text-slate-400 hover:text-rose-300 transition-colors cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>

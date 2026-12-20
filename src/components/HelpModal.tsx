@@ -95,6 +95,33 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
             </p>
           </div>
 
+          {/* Mapa dos Botões do Estúdio */}
+          <div className="space-y-2 pt-1">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-sky-300">
+              Mapa dos Botões do Estúdio (o que cada botão faz)
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {[
+                { btn: 'Ler Print (IA)', desc: 'Cole (Ctrl+V) um print de playlist (Traktor, rekordbox, Spotify, Beatport) e a IA extrai faixas, BPM e Key.' },
+                { btn: 'Importar do PC', desc: 'Carrega arquivos .nml, .xml, .m3u8, .csv ou áudios (.mp3, .wav, .flac) direto do seu computador.' },
+                { btn: 'Smartlist', desc: 'Gera automaticamente uma lista equilibrada evitando repetir o mesmo artista ou tom em sequência.' },
+                { btn: 'Harmonizar', desc: 'Reordena seu setlist pela compatibilidade harmônica e aplica a Curva de Energia escolhida (Pico, Ondas, Warm-up, etc.).' },
+                { btn: 'Salvar / Nuvem', desc: 'Salvar cria um checkpoint local rápido; Nuvem abre o histórico de versões e sincronização online com sua conta Google.' },
+                { btn: 'Exportar', desc: 'Envia o set pronto para o PC em .nml (Traktor), .xml (rekordbox), .m3u8, .csv ou roteiro de texto.' },
+                { btn: 'Release Toolkit', desc: 'Gera tracklists com timestamps (YouTube/Mixcloud), legenda Instagram, Cola de Cabine, Press Kit e cards PNG.' },
+                { btn: 'Key Shift / Ouvir A+B', desc: 'Key Shift ajusta o tom (± semitons) em softwares compatíveis; Ouvir A+B toca os acordes de duas faixas juntas.' },
+              ].map((item) => (
+                <div
+                  key={item.btn}
+                  className="p-2.5 rounded-lg bg-[#0d1016] border border-[#1f2533] space-y-0.5"
+                >
+                  <div className="font-semibold text-sky-200 text-[11px]">{item.btn}</div>
+                  <p className="text-[11px] text-slate-400 leading-snug">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
           {/* Glossário para Iniciantes */}
           <div className="space-y-2 pt-1">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-sky-300">

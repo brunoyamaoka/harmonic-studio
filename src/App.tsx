@@ -113,9 +113,9 @@ export default function App() {
   const [introExpanded, setIntroExpanded] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem(INTRO_STORAGE_KEY);
-      return saved === null ? true : saved === 'true';
+      return saved === 'true';
     } catch {
-      return true;
+      return false;
     }
   });
 

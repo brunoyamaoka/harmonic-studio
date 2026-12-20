@@ -51,12 +51,12 @@ export const TopBar: React.FC<TopBarProps> = ({
             <Menu className="w-5 h-5" />
           </button>
 
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 via-cyan-400 to-indigo-500 flex items-center justify-center shadow-sm shadow-sky-500/20 shrink-0">
-            <Disc3 className="w-4.5 h-4.5 text-slate-950" strokeWidth={2.3} />
+          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-sky-400 via-cyan-400 to-indigo-500 flex items-center justify-center shadow-sm shadow-sky-500/20 shrink-0">
+            <Disc3 className="w-5 h-5 text-slate-950" strokeWidth={2.3} />
           </div>
           <div className="leading-tight min-w-0">
-            <div className="flex items-center gap-2">
-              <h1 className="font-display font-bold text-sm tracking-tight text-slate-100 whitespace-nowrap">
+            <div className="flex items-center gap-2.5">
+              <h1 className="font-display font-bold text-base sm:text-lg tracking-tight text-slate-100 whitespace-nowrap">
                 Harmonic Studio
               </h1>
               <span className="hidden 2xl:inline text-[11px] font-mono text-slate-400 whitespace-nowrap">

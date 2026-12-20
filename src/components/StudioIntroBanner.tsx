@@ -14,30 +14,30 @@ export const StudioIntroBanner: React.FC<StudioIntroBannerProps> = ({
 }) => {
   if (!expanded) {
     return (
-      <div className="px-3 lg:px-4 pt-3">
+      <div className="px-3 lg:px-4 pt-2.5">
         <div className="studio-surface rounded-xl px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 text-slate-300 min-w-0">
             <Compass className="w-4 h-4 text-sky-400 shrink-0" />
             <span className="truncate">
-              <strong className="text-slate-100">Harmonic Studio</strong> — roteiro Antes, Durante e Depois para preparar sets harmônicos.
+              Novo em mixagem harmônica ou acessando pela primeira vez?{' '}
+              <strong className="text-sky-200">Leia o Guia Antes</strong>
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={onOpenHelp}
-              className="inline-flex items-center gap-1 text-sky-300 hover:text-sky-200 font-semibold whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5" />
-              Guia e Glossário DJ
+              Leia o Guia Antes
             </button>
-            <span className="text-slate-600">·</span>
             <button
               type="button"
               onClick={onToggle}
-              className="inline-flex items-center gap-1 text-slate-300 hover:text-slate-100 font-medium whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-1 h-7 px-2 rounded-md text-slate-400 hover:text-slate-100 text-xs font-medium whitespace-nowrap cursor-pointer"
             >
-              Como usar (Antes / Depois)
+              Passo a passo
               <ChevronDown className="w-3.5 h-3.5" />
             </button>
           </div>
