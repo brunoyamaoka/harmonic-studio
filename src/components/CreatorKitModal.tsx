@@ -68,6 +68,33 @@ export const CreatorKitModal: React.FC<CreatorKitModalProps> = ({
     return `${setTitle || 'Novo Set'}${djName ? ` por ${djName}` : ''}\n${orderedTracks.length} faixas · ${formatDuration(scorecard.totalDurationSec)} · ${scorecard.fluency}% fluidez harmônica\n\nDestaques:\n${preview}\n\n${tags}`;
   }, [setTitle, djName, orderedTracks, scorecard, genres]);
 
+  const boothText = useMemo(() => {
+    const header = `COLA DE CABINE · ${setTitle || 'Set Harmônico'} (${orderedTracks.length} faixas · ${formatDuration(scorecard.totalDurationSec)})`;
+    const lines = setlist
+      .map((item, idx) => {
+        const t = trackMap.get(item.trackId);
+        if (!t) return null;
+        const k = formatKey(t.openKey, notation);
+        const firstCue = t.cues[0]
+          ? ` · Cue1: ${formatDuration(Math.round(t.cues[0].startMs / 1000))}${t.cues[0].name ? ` (${t.cues[0].name})` : ''}`
+          : '';
+        const note = item.customNote ? ` · Nota: ${item.customNote}` : '';
+        return `${String(idx + 1).padStart(2, '0')}. ${t.artist} - ${t.title} [${t.bpm ? t.bpm.toFixed(0) : '—'} BPM | ${k}]${firstCue}${note}`;
+      })
+      .filter(Boolean)
+      .join('\n');
+    return `${header}\n\n${lines}`;
+  }, [setTitle, orderedTracks.length, scorecard.totalDurationSec, setlist, trackMap, notation]);
+
+  const pressKitText = useMemo(() => {
+    const bpmRange =
+      scorecard.minBpm > 0 && scorecard.maxBpm > 0
+        ? `${Math.round(scorecard.minBpm)}–${Math.round(scorecard.maxBpm)} BPM`
+        : `${scorecard.avgBpm || '—'} BPM`;
+    const styleLine = genres.length > 0 ? genres.join(', ') : 'Eletrônica / Club';
+    return `${setTitle || 'Novo Set'}${djName ? ` — ${djName}` : ''}\nDuração: ${formatDuration(scorecard.totalDurationSec)} · ${orderedTracks.length} faixas · ${bpmRange}\nEstilos: ${styleLine} · Fluidez Harmônica: ${scorecard.fluency}%\n\nPreparado no Harmonic Studio com transições harmônicas e curva de energia planejada para pista.`;
+  }, [setTitle, djName, scorecard, orderedTracks.length, genres]);
+
   const copyBlock = async (key: string, text: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -158,9 +185,9 @@ export const CreatorKitModal: React.FC<CreatorKitModalProps> = ({
           <div className="flex items-center gap-2">
             <Share2 className="w-5 h-5 text-violet-400" />
             <div>
-              <h2 className="text-base font-display font-semibold text-slate-100">Kit Criador</h2>
+              <h2 className="text-base font-display font-semibold text-slate-100">Release Toolkit</h2>
               <p className="text-xs text-slate-400">
-                Tracklists com tempos para YouTube e Instagram, mais cards em PNG de alta resolução
+                Tracklists (YouTube/Mixcloud/Instagram), Cola de Cabine, Press Kit e cards PNG em alta resolução
               </p>
             </div>
           </div>
@@ -264,6 +291,48 @@ export const CreatorKitModal: React.FC<CreatorKitModalProps> = ({
                 readOnly
                 rows={9}
                 value={instagramText}
+                className="studio-input w-full rounded-xl p-3 text-[11px] font-mono"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-300">Cola de Cabine (BPM · Key · Cue1 · Nota)</span>
+                <button
+                  type="button"
+                  onClick={() => void copyBlock('booth', boothText)}
+                  className="inline-flex items-center gap-1 text-xs text-sky-400 hover:text-sky-300 cursor-pointer"
+                >
+                  {copiedKey === 'booth' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedKey === 'booth' ? 'Copiado' : 'Copiar'}
+                </button>
+              </div>
+              <textarea
+                readOnly
+                rows={7}
+                value={boothText}
+                className="studio-input w-full rounded-xl p-3 text-[11px] font-mono"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-300">Resumo Press Kit / Contratante</span>
+                <button
+                  type="button"
+                  onClick={() => void copyBlock('press', pressKitText)}
+                  className="inline-flex items-center gap-1 text-xs text-sky-400 hover:text-sky-300 cursor-pointer"
+                >
+                  {copiedKey === 'press' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedKey === 'press' ? 'Copiado' : 'Copiar'}
+                </button>
+              </div>
+              <textarea
+                readOnly
+                rows={7}
+                value={pressKitText}
                 className="studio-input w-full rounded-xl p-3 text-[11px] font-mono"
               />
             </div>

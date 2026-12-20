@@ -865,10 +865,6 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#0b0d11] text-slate-100 flex flex-col">
       <TopBar
-        setupProfile={setupProfile}
-        onChangeSetupProfile={handleChangeSetupProfile}
-        notation={prefs.notation}
-        onChangeNotation={(notation: NotationMode) => setPrefs((p) => ({ ...p, notation }))}
         soundEnabled={prefs.sound}
         onToggleSound={() => setPrefs((p) => ({ ...p, sound: !p.sound }))}
         user={user}
@@ -975,6 +971,7 @@ export default function App() {
               const ok = playKeyTriad(k, prefs.sound);
               if (!ok) showToast('Ative o som no topo para ouvir os acordes da roda harmônica.');
             }}
+            onChangeNotation={(notation: NotationMode) => setPrefs((p) => ({ ...p, notation }))}
           />
         </div>
 
@@ -1033,6 +1030,7 @@ export default function App() {
               setCurationInitialSource(setlist.length > 0 ? 'setlist' : 'filtered');
               setCurationOpen(true);
             }}
+            onChangeSetupProfile={handleChangeSetupProfile}
           />
         </div>
 

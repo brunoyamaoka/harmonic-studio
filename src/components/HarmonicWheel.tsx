@@ -26,7 +26,14 @@ interface HarmonicWheelProps {
   onToggleTraktorTint: () => void;
   onToggleJourney: () => void;
   onAuditionKey: (openKey: string) => void;
+  onChangeNotation: (n: NotationMode) => void;
 }
+
+const NOTATIONS: Array<{ value: NotationMode; short: string; hint: string }> = [
+  { value: 'openkey', short: 'Open Key', hint: 'Traktor (1m, 1d)' },
+  { value: 'camelot', short: 'Camelot', hint: 'rekordbox / Pioneer / Serato (8A, 8B)' },
+  { value: 'musical', short: 'Musical', hint: 'Notas clássicas (Am, C)' },
+];
 
 function polar(cx: number, cy: number, r: number, angleDeg: number) {
   const rad = ((angleDeg - 90) * Math.PI) / 180;
@@ -57,6 +64,7 @@ export const HarmonicWheel: React.FC<HarmonicWheelProps> = ({
   onToggleTraktorTint,
   onToggleJourney,
   onAuditionKey,
+  onChangeNotation,
 }) => {
   const cx = 160;
   const cy = 160;
@@ -149,36 +157,62 @@ export const HarmonicWheel: React.FC<HarmonicWheelProps> = ({
 
   return (
     <aside className="studio-surface rounded-xl flex flex-col overflow-hidden lg:min-h-[max(840px,calc(100vh-5.5rem))]">
-      <div className="px-4 py-3 border-b border-[#1f2533] flex items-center justify-between gap-2">
-        <div>
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
-            Roda Harmônica
-          </h2>
-          <p className="text-[11px] text-slate-500">Externo: Maior · Interno: Menor</p>
+      <div className="px-4 py-3 border-b border-[#1f2533] space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
+              Roda Harmônica
+            </h2>
+            <p className="text-[11px] text-slate-500">Externo: Maior · Interno: Menor</p>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onAuditionKey(selectedKey)}
+              title="Ouvir acorde deste tom"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-300 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
+            >
+              <Play className="w-3 h-3 fill-current" />
+              {formatKey(selectedKey, notation)}
+            </button>
+            <button
+              type="button"
+              onClick={onToggleJourney}
+              title="Mostrar trajeto do setlist sobre a roda"
+              aria-label="Mostrar trajeto do setlist sobre a roda"
+              className={`p-1.5 rounded-md border transition-colors cursor-pointer ${
+                showJourney
+                  ? 'bg-cyan-500/15 border-cyan-400/40 text-cyan-300'
+                  : 'bg-[#161b24] border-[#252d3d] text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Route className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => onAuditionKey(selectedKey)}
-            title="Ouvir acorde deste tom"
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-300 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
-          >
-            <Play className="w-3 h-3 fill-current" />
-            {formatKey(selectedKey, notation)}
-          </button>
-          <button
-            type="button"
-            onClick={onToggleJourney}
-            title="Mostrar trajeto do setlist sobre a roda"
-            aria-label="Mostrar trajeto do setlist sobre a roda"
-            className={`p-1.5 rounded-md border transition-colors cursor-pointer ${
-              showJourney
-                ? 'bg-cyan-500/15 border-cyan-400/40 text-cyan-300'
-                : 'bg-[#161b24] border-[#252d3d] text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <Route className="w-3.5 h-3.5" />
-          </button>
+
+        {/* Seletor de Notação da Roda (Open Key / Camelot / Musical) */}
+        <div
+          className="grid grid-cols-3 bg-[#0b0d11] border border-[#232938] rounded-lg p-0.5 gap-0.5"
+          role="group"
+          aria-label="Notação de tonalidade da roda"
+        >
+          {NOTATIONS.map((n) => (
+            <button
+              key={n.value}
+              type="button"
+              title={n.hint}
+              aria-pressed={notation === n.value}
+              onClick={() => onChangeNotation(n.value)}
+              className={`px-2 py-1 rounded-md text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                notation === n.value
+                  ? 'bg-[#1f2636] text-slate-100 border border-sky-400/30'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
+            >
+              {n.short}
+            </button>
+          ))}
         </div>
       </div>
 

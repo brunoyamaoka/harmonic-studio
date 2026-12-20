@@ -4,7 +4,6 @@ import {
   Check,
   ChevronDown,
   Copy,
-  Download,
   FolderArchive,
   GripVertical,
   Headphones,
@@ -14,6 +13,7 @@ import {
   Share2,
   Sparkles,
   Trash2,
+  Upload,
   Wand2,
   X,
 } from 'lucide-react';
@@ -211,32 +211,22 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
 
           <button
             type="button"
+            onClick={onSaveSnapshot}
+            disabled={rows.length === 0}
+            title="Salvar checkpoint local do setlist"
+            className="min-h-[40px] sm:min-h-0 px-2.5 py-1.5 rounded-lg bg-[#161b24] hover:bg-[#1f2636] border border-[#273044] text-xs font-medium text-slate-200 disabled:opacity-40 whitespace-nowrap transition-colors cursor-pointer"
+          >
+            Salvar
+          </button>
+
+          <button
+            type="button"
             onClick={onOpenVersions}
-            title="Versões & Nuvem"
+            title="Versões salvas e sincronização na Nuvem"
             className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#161b24] hover:bg-[#1f2636] border border-[#273044] text-xs font-medium text-slate-200 whitespace-nowrap transition-colors cursor-pointer"
           >
             <FolderArchive className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-            <span className="hidden xl:inline">Versões</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenCreatorKit}
-            title="Kit Criador"
-            className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#161b24] hover:bg-[#1f2636] border border-[#273044] text-xs font-medium text-slate-200 whitespace-nowrap transition-colors cursor-pointer"
-          >
-            <Share2 className="w-3.5 h-3.5 text-violet-400 shrink-0" />
-            <span className="hidden xl:inline">Kit</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onSaveSnapshot}
-            disabled={rows.length === 0}
-            className="min-h-[40px] sm:min-h-0 px-2.5 py-1.5 rounded-lg bg-[#161b24] hover:bg-[#1f2636] border border-[#273044] text-xs font-medium text-slate-200 disabled:opacity-40 whitespace-nowrap transition-colors cursor-pointer"
-          >
-            <span className="hidden xl:inline">Salvar Versão</span>
-            <span className="xl:hidden">Salvar</span>
+            <span>Nuvem</span>
           </button>
 
           <div className="relative" ref={exportMenuRef}>
@@ -244,9 +234,10 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
               type="button"
               onClick={() => setExportOpen((o) => !o)}
               disabled={rows.length === 0}
+              title="Exportar setlist para o computador / software de DJ"
               className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold disabled:opacity-40 whitespace-nowrap transition-colors cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5" />
+              <Upload className="w-3.5 h-3.5" />
               Exportar
               <ChevronDown className="w-3 h-3" />
             </button>
@@ -332,6 +323,16 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
               </div>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={onOpenCreatorKit}
+            title="Release Toolkit (YouTube, Instagram, Cola de Cabine e Press Kit)"
+            className="min-h-[40px] sm:min-h-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-violet-500/15 hover:bg-violet-500/25 border border-violet-400/30 text-violet-200 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
+          >
+            <Share2 className="w-3.5 h-3.5 shrink-0" />
+            <span>Release Toolkit</span>
+          </button>
 
           {rows.length > 0 && (
             <button
@@ -573,6 +574,36 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
                           {item.tested ? 'Testada' : 'Marcar testada'}
                         </button>
                       </div>
+
+                      {/* Cue Points importados da faixa (antes da anotação) */}
+                      {track.cues.length > 0 && (
+                        <div className="mt-2 flex flex-wrap items-center gap-1">
+                          {track.cues.slice(0, 4).map((cue, ci) => {
+                            const sec = Math.max(0, Math.round(cue.startMs / 1000));
+                            const label = cue.hotcue
+                              ? `HC ${setupProfile === 'traktor' ? cue.hotcue : String.fromCharCode(64 + cue.hotcue)}`
+                              : cue.typeLabel;
+                            return (
+                              <span
+                                key={`${track.id}-cue-${ci}`}
+                                title={`${label} em ${formatDuration(sec)}${cue.name ? ` — ${cue.name}` : ''}`}
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-400/25 text-[10px] font-mono text-sky-200"
+                              >
+                                <span className="font-semibold text-sky-300">{label}</span>
+                                <span className="text-slate-300">{formatDuration(sec)}</span>
+                                {cue.name && cue.name !== 'Cue' && (
+                                  <span className="text-slate-400 truncate max-w-[90px]">{cue.name}</span>
+                                )}
+                              </span>
+                            );
+                          })}
+                          {track.cues.length > 4 && (
+                            <span className="text-[10px] font-mono text-slate-500">
+                              +{track.cues.length - 4} cues
+                            </span>
+                          )}
+                        </div>
+                      )}
 
                       {/* Nota Pessoal do DJ */}
                       <input

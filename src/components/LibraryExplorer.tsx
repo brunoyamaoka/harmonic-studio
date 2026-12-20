@@ -4,6 +4,7 @@ import {
   CheckSquare,
   ChevronLeft,
   ChevronRight,
+  Download,
   Edit3,
   FileAudio,
   Headphones,
@@ -69,7 +70,14 @@ interface LibraryExplorerProps {
   onCurateSelected: () => void;
   onOpenAiScan: () => void;
   onOpenCuration: () => void;
+  onChangeSetupProfile: (profile: SetupProfile) => void;
 }
+
+const PROFILES: Array<{ value: SetupProfile; label: string; hint: string }> = [
+  { value: 'traktor', label: 'Traktor', hint: 'Traktor Pro 4 · Open Key + Stems + Key Shift + .nml' },
+  { value: 'rekordbox', label: 'rekordbox', hint: 'rekordbox / DDJ · Camelot + Hot Cues A–H + .xml' },
+  { value: 'cdj', label: 'CDJ / XDJ', hint: 'Pioneer CDJ/XDJ (USB) · Camelot + Master Tempo (sem Stems/Key Shift)' },
+];
 
 const PAGE_SIZE = 150;
 
@@ -110,6 +118,7 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
   onCurateSelected,
   onOpenAiScan,
   onOpenCuration,
+  onChangeSetupProfile,
 }) => {
   const [page, setPage] = useState(0);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
@@ -228,17 +237,43 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
       />
 
       {/* Cabeçalho do Painel */}
-      <div className="px-3.5 py-2.5 border-b border-[#1f2533] flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
-              Biblioteca de Faixas
-            </h2>
-            <span className="text-xs font-mono tabular-nums text-slate-400">
-              {enriched.length} / {tracks.length}
-            </span>
+      <div className="px-3.5 py-2.5 border-b border-[#1f2533] space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
+                Biblioteca de Faixas
+              </h2>
+              <span className="text-xs font-mono tabular-nums text-slate-400">
+                {enriched.length} / {tracks.length}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-500 truncate max-w-[260px]">{sourceName}</p>
           </div>
-          <p className="text-[11px] text-slate-500 truncate max-w-[260px]">{sourceName}</p>
+
+          {/* Perfil do Setup (Traktor / rekordbox / CDJ) */}
+          <div
+            className="flex items-center bg-[#0b0d11] border border-[#232938] rounded-lg p-0.5"
+            role="group"
+            aria-label="Perfil do equipamento DJ"
+          >
+            {PROFILES.map((p) => (
+              <button
+                key={p.value}
+                type="button"
+                title={p.hint}
+                aria-pressed={setupProfile === p.value}
+                onClick={() => onChangeSetupProfile(p.value)}
+                className={`px-2 py-1 rounded-md text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  setupProfile === p.value
+                    ? 'bg-sky-500/25 text-sky-200 border border-sky-400/35'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -253,20 +288,21 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
           </button>
           <button
             type="button"
-            onClick={onOpenCuration}
-            title="Curadoria Anti-Repetição"
-            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#262e3f] text-slate-200 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
+            onClick={onOpenImportModal}
+            title="Importar biblioteca ou áudios do computador"
+            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#181e2a] hover:bg-[#222a3a] border border-[#2c364b] text-slate-100 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span>Curadoria</span>
+            <Download className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+            <span>Importar do PC</span>
           </button>
           <button
             type="button"
-            onClick={onOpenImportModal}
-            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#181e2a] hover:bg-[#222a3a] border border-[#2c364b] text-slate-100 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
+            onClick={onOpenCuration}
+            title="Gerar Smartlist equilibrada (anti-repetição de artista e tom)"
+            className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#161b24] hover:bg-[#1e2533] border border-[#262e3f] text-slate-200 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer"
           >
-            <Upload className="w-3.5 h-3.5 text-sky-400" />
-            Importar
+            <SlidersHorizontal className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <span>Smartlist</span>
           </button>
         </div>
       </div>

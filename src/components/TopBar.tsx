@@ -12,13 +12,8 @@ import {
   X,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import type { NotationMode, SetupProfile } from '../types';
 
 interface TopBarProps {
-  setupProfile: SetupProfile;
-  onChangeSetupProfile: (profile: SetupProfile) => void;
-  notation: NotationMode;
-  onChangeNotation: (n: NotationMode) => void;
   soundEnabled: boolean;
   onToggleSound: () => void;
   user: User | null;
@@ -29,23 +24,7 @@ interface TopBarProps {
   onOpenHelp: () => void;
 }
 
-const NOTATIONS: Array<{ value: NotationMode; label: string; short: string; hint: string }> = [
-  { value: 'openkey', label: 'Open Key', short: 'Open', hint: 'Traktor (1m, 1d)' },
-  { value: 'camelot', label: 'Camelot', short: 'Cam', hint: 'rekordbox / Pioneer / Serato (8A, 8B)' },
-  { value: 'musical', label: 'Musical', short: 'Mus', hint: 'Notas clássicas (Am, C)' },
-];
-
-const PROFILES: Array<{ value: SetupProfile; label: string; hint: string }> = [
-  { value: 'traktor', label: 'Traktor', hint: 'Traktor Pro 4 · Open Key + Stems + Key Shift + .nml' },
-  { value: 'rekordbox', label: 'rekordbox', hint: 'rekordbox / DDJ · Camelot + Hot Cues A–H + .xml' },
-  { value: 'cdj', label: 'CDJ / XDJ', hint: 'Pioneer CDJ/XDJ (USB) · Camelot + Master Tempo (sem Stems/Key Shift)' },
-];
-
 export const TopBar: React.FC<TopBarProps> = ({
-  setupProfile,
-  onChangeSetupProfile,
-  notation,
-  onChangeNotation,
   soundEnabled,
   onToggleSound,
   user,
@@ -87,56 +66,8 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
         </div>
 
-        {/* Direita: Perfil do Setup, Notação de Key, Áudio e Conta */}
+        {/* Direita: Áudio, Conta e Guia */}
         <div className="flex items-center gap-1.5 shrink-0">
-          {/* Perfil do Setup (Traktor / rekordbox / CDJ) */}
-          <div
-            className="hidden md:flex items-center bg-[#0b0d11] border border-[#232938] rounded-lg p-0.5"
-            role="group"
-            aria-label="Perfil do equipamento DJ"
-          >
-            {PROFILES.map((p) => (
-              <button
-                key={p.value}
-                type="button"
-                title={p.hint}
-                aria-pressed={setupProfile === p.value}
-                onClick={() => onChangeSetupProfile(p.value)}
-                className={`px-1.5 2xl:px-2 py-1 rounded-md text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                  setupProfile === p.value
-                    ? 'bg-sky-500/25 text-sky-200 border border-sky-400/35'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Notação de Key */}
-          <div
-            className="hidden lg:flex items-center bg-[#0b0d11] border border-[#232938] rounded-lg p-0.5"
-            role="group"
-            aria-label="Notação de tonalidade"
-          >
-            {NOTATIONS.map((n) => (
-              <button
-                key={n.value}
-                type="button"
-                title={n.hint}
-                aria-pressed={notation === n.value}
-                onClick={() => onChangeNotation(n.value)}
-                className={`px-1.5 2xl:px-2 py-1 rounded-md text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                  notation === n.value
-                    ? 'bg-[#1f2636] text-slate-100'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <span className="hidden 2xl:inline">{n.label}</span>
-                <span className="2xl:hidden">{n.short}</span>
-              </button>
-            ))}
-          </div>
 
           <button
             type="button"
@@ -229,52 +160,6 @@ export const TopBar: React.FC<TopBarProps> = ({
               >
                 <X className="w-5 h-5" />
               </button>
-            </div>
-
-            {/* Perfil do Equipamento */}
-            <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Seu Equipamento / Software
-              </div>
-              <div className="grid grid-cols-3 gap-1.5">
-                {PROFILES.map((p) => (
-                  <button
-                    key={p.value}
-                    type="button"
-                    onClick={() => onChangeSetupProfile(p.value)}
-                    className={`min-h-[44px] px-2 py-2 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
-                      setupProfile === p.value
-                        ? 'bg-sky-500/20 border-sky-400/50 text-sky-200'
-                        : 'bg-[#141923] border-[#232b3b] text-slate-300'
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Notação de Tonalidade */}
-            <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Notação de Key (Tom)
-              </div>
-              <div className="grid grid-cols-3 gap-1.5">
-                {NOTATIONS.map((n) => (
-                  <button
-                    key={n.value}
-                    type="button"
-                    onClick={() => onChangeNotation(n.value)}
-                    className={`min-h-[44px] px-2 py-2 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
-                      notation === n.value
-                        ? 'bg-[#232c3f] border-sky-400/40 text-slate-100'
-                        : 'bg-[#141923] border-[#232b3b] text-slate-400'
-                    }`}
-                  >
-                    {n.label}
-                  </button>
-                ))}
-              </div>
             </div>
 
             {/* Áudio */}
