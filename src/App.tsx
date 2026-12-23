@@ -991,7 +991,7 @@ export default function App() {
       const allFiles = Array.from(fileList);
       const audioFiles = allFiles.filter((f) => f.type.startsWith('audio/') || AUDIO_EXT_RE.test(f.name));
       if (audioFiles.length === 0) {
-        showToast('Nenhum arquivo de áudio (.mp3, .wav, .flac, .m4a) encontrado nesta pasta.');
+        showToast('Nenhum arquivo de áudio (.mp3, .wav, .flac, .m4a, .aiff, .ogg) encontrado nesta pasta.');
         return;
       }
 

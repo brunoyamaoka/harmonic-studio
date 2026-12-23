@@ -130,12 +130,42 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
                 </p>
               </div>
               <div className="p-3 rounded-xl bg-[#0d1016] border border-[#1f2533] space-y-1">
-                <h4 className="text-slate-100 font-semibold">Prévia de Áudio & Cues</h4>
+                <h4 className="text-slate-100 font-semibold">Prévia de Áudio, Tags & Análise</h4>
                 <p className="text-[11px] text-slate-400">
-                  Arraste <span className="font-mono text-sky-300">.mp3, .wav, .flac ou .m4a</span> na Biblioteca para ver a forma de onda e testar seus Cue Points no BPM alvo.
+                  Arraste <span className="font-mono text-sky-300">.mp3, .wav, .flac, .m4a, .aiff ou .ogg</span> na Biblioteca. O estúdio lê suas tags automaticamente e, se faltar BPM, detecta na faixa <span className="text-slate-200">125–155 BPM</span> (Psytrance) com <span className="text-slate-200">offset do 1º beat</span>, Key, Energia e 4 Hot Cues.
                 </p>
               </div>
             </div>
+          </div>
+
+          {/* Jornadas por Equipamento */}
+          <div className="space-y-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-sky-300">
+              Qual jornada é a sua? (Traktor · rekordbox · CDJ/XDJ)
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+              <div className="p-3 rounded-xl bg-[#0d1016] border border-[#1f2533] space-y-1">
+                <h4 className="text-slate-100 font-semibold">Traktor Pro</h4>
+                <p className="text-[11px] text-slate-400">
+                  Usa <span className="text-slate-200">Open Key</span> (<span className="font-mono">1m/1d</span>), Cues numéricos (<span className="font-mono">HC 1–8</span>), <span className="text-slate-200">Stems</span> e <span className="text-slate-200">Transpose (±st)</span>. Importe <span className="font-mono text-sky-300">collection.nml</span> para reexportar em <span className="font-mono">.nml</span> com caminhos reais.
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#0d1016] border border-[#1f2533] space-y-1">
+                <h4 className="text-slate-100 font-semibold">rekordbox (6 / 7)</h4>
+                <p className="text-[11px] text-slate-400">
+                  Usa <span className="text-slate-200">Camelot</span> (<span className="font-mono">8A/8B</span>), Hot Cues <span className="font-mono">A–H</span>, Stems e Transpose. Exporte <span className="font-mono text-sky-300">rekordbox.xml</span> antes; na volta, ative a aba <em>rekordbox xml</em> nas Preferências e use <em>Importar Playlist</em>.
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#0d1016] border border-[#1f2533] space-y-1">
+                <h4 className="text-slate-100 font-semibold">CDJ / XDJ (Pendrive)</h4>
+                <p className="text-[11px] text-slate-400">
+                  Espelha o hardware: <span className="text-slate-200">Stems</span> e <span className="text-slate-200">Transpose</span> ficam bloqueados no Harmonizer. Exporte em <span className="font-mono text-sky-300">.xml</span>, importe no rekordbox e envie ao pendrive via <em>Sync Manager</em> (FAT32/exFAT).
+                </p>
+              </div>
+            </div>
+            <p className="text-[11px] text-amber-200/90 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2">
+              <strong>Regra de ouro:</strong> se pretende reexportar o set para Traktor ou rekordbox/CDJ, importe primeiro seu <span className="font-mono">.nml</span> ou <span className="font-mono">.xml</span>. Áudios arrastados direto ou vindos de Print (IA) não expõem o caminho real da pasta no navegador (o rekordbox pedirá <em>Auto Relocate</em> e o <span className="font-mono">.nml</span> exige caminho real).
+            </p>
           </div>
 
           {/* Mapa dos Botões do Estúdio */}

@@ -137,6 +137,9 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                   Selecione ou solte esse arquivo <span className="font-mono text-slate-100">.xml</span> abaixo. Seus caminhos reais de áudio, BPM, Key (Camelot), cores, playlists e Hot Cues (A–H) serão preservados!
                 </li>
               </ol>
+              <p className="text-[11px] text-slate-400 pt-1">
+                No perfil <strong className="text-slate-200">CDJ / XDJ</strong>, <em>Transpose</em> e <em>Stems</em> ficam desabilitados para espelhar o hardware na cabine.
+              </p>
             </div>
           )}
 
@@ -166,7 +169,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                 Áudio local, VirtualDJ, Serato, M3U8, CSV ou Backup:
               </div>
               <p className="text-slate-300 leading-relaxed">
-                Envie arquivos de áudio (<span className="font-mono">.mp3, .wav, .flac, .m4a</span>) para ouvir no Deck de Prévia, playlists <span className="font-mono">.m3u8</span>, planilhas <span className="font-mono">.csv</span>, <span className="font-mono">database.xml</span> do VirtualDJ ou backups <span className="font-mono">.json</span> do Harmonic Studio.
+                Envie arquivos de áudio (<span className="font-mono">.mp3, .wav, .flac, .m4a, .aiff, .ogg</span>) para leitura automática de tags, detecção de BPM (125–155 Psytrance) com offset do 1º beat, Key, Energia e Hot Cues — ou importe playlists <span className="font-mono">.m3u8</span>, planilhas <span className="font-mono">.csv</span>, <span className="font-mono">database.xml</span> do VirtualDJ e backups <span className="font-mono">.json</span>.
               </p>
               <button
                 type="button"
