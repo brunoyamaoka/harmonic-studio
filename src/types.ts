@@ -219,6 +219,7 @@ export interface AudioAnalysisSummary {
   dynamics: number;
   vocalRatio?: number;
   detectedBpm?: number;
+  firstBeatOffsetSec?: number;
   detectedOpenKey?: string | null;
   analyzedAt: number;
   fromCache?: boolean;

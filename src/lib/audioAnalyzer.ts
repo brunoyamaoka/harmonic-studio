@@ -1,6 +1,7 @@
+import { guess as guessBeatAndOffset } from 'web-audio-beat-detector';
 import type { AudioAnalysisSummary, CuePoint, Track, VibeTag } from '../types';
 
-const ANALYSIS_CACHE_KEY = 'harmonic_studio_audio_analysis_cache_v3';
+const ANALYSIS_CACHE_KEY = 'harmonic_studio_audio_analysis_cache_v4';
 const MAX_CACHE_ENTRIES = 250;
 
 export interface CachedAudioAnalysis {
@@ -10,6 +11,7 @@ export interface CachedAudioAnalysis {
   dynamics: number;
   vocalRatio: number;
   detectedBpm: number;
+  firstBeatOffsetSec?: number;
   detectedOpenKey: string | null;
   suggestedCues: CuePoint[];
   analyzedAt: number;
@@ -107,10 +109,11 @@ function makeCue(name: string, startSec: number, hotcue: number, bpm: number): C
   };
 }
 
-function snapToPhrase(sec: number, bpm: number, durationSec: number): number {
+function snapToPhrase(sec: number, bpm: number, durationSec: number, beatOffsetSec = 0): number {
   if (bpm <= 0 || bpm < 60 || bpm > 220) return clamp(sec, 0, Math.max(0, durationSec - 1));
   const barSec = (60 / bpm) * 4;
-  const snapped = Math.round(sec / barSec) * barSec;
+  const anchor = beatOffsetSec > 0 && beatOffsetSec < barSec * 4 ? beatOffsetSec : 0;
+  const snapped = anchor + Math.round((sec - anchor) / barSec) * barSec;
   return clamp(snapped, 0, Math.max(0, durationSec - 1));
 }
 
@@ -121,6 +124,37 @@ const MINOR_PC_TO_OPENKEY = ['10m', '5m', '12m', '7m', '2m', '9m', '4m', '11m', 
 // Krumhansl-Schmuckler tonal profiles (C..B)
 const KS_MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
 const KS_MINOR = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+
+/**
+ * Fallback BPM & 1st-beat offset detection using web-audio-beat-detector (MIT),
+ * constrained to 125–155 BPM for Psytrance / Progressive / Full-On accuracy.
+ */
+export async function detectBpmWithBeatDetector(
+  buffer: AudioBuffer
+): Promise<{ bpm: number; offsetSec: number } | null> {
+  if (buffer.duration < 10) return null;
+  try {
+    const windowDuration = Math.min(buffer.duration, 120);
+    const result = await guessBeatAndOffset(buffer, 0, windowDuration, {
+      minTempo: 125,
+      maxTempo: 155,
+    });
+    if (
+      result &&
+      Number.isFinite(result.bpm) &&
+      result.bpm >= 125 &&
+      result.bpm <= 155
+    ) {
+      return {
+        bpm: Number(result.bpm.toFixed(1)),
+        offsetSec: Number(Math.max(0, result.offset || 0).toFixed(3)),
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Estimates BPM from an AudioBuffer using onset-flux autocorrelation on the active core (20%–70%).
@@ -343,7 +377,7 @@ export function detectKeyFromBuffer(buffer: AudioBuffer): string | null {
 export function analyzeAudioBuffer(
   buffer: AudioBuffer,
   bpm = 0,
-  opts?: { detectBpm?: boolean; detectKey?: boolean }
+  opts?: { detectBpm?: boolean; detectKey?: boolean; firstBeatOffsetSec?: number }
 ): CachedAudioAnalysis {
   const sampleRate = buffer.sampleRate || 44100;
   const durationSec = buffer.duration || 0;
@@ -483,8 +517,16 @@ export function analyzeAudioBuffer(
   const detectedBpm = opts?.detectBpm !== false && bpm <= 0 ? detectBpmFromBuffer(buffer) : bpm;
   const effectiveBpm = bpm > 0 ? bpm : detectedBpm;
   const detectedOpenKey = opts?.detectKey !== false ? detectKeyFromBuffer(buffer) : null;
+  const firstBeatOffsetSec = opts?.firstBeatOffsetSec;
 
-  const suggestedCues = detectStructuralCues(frameRms, frameBass, frameSec, durationSec, effectiveBpm);
+  const suggestedCues = detectStructuralCues(
+    frameRms,
+    frameBass,
+    frameSec,
+    durationSec,
+    effectiveBpm,
+    firstBeatOffsetSec ?? 0
+  );
 
   return {
     energy,
@@ -493,6 +535,7 @@ export function analyzeAudioBuffer(
     dynamics,
     vocalRatio: Number(meanVocalRatio.toFixed(2)),
     detectedBpm,
+    firstBeatOffsetSec,
     detectedOpenKey,
     suggestedCues,
     analyzedAt: Date.now(),
@@ -511,11 +554,12 @@ function detectStructuralCues(
   frameBass: number[],
   frameSec: number,
   durationSec: number,
-  bpm: number
+  bpm: number,
+  beatOffsetSec = 0
 ): CuePoint[] {
   const n = frameRms.length;
   if (n < 12 || durationSec < 20) {
-    return [makeCue('Mix-In (1º Kick)', 0, 1, bpm)];
+    return [makeCue('Mix-In (1º Kick)', beatOffsetSec, 1, bpm)];
   }
 
   const raw = frameRms.map((r, i) => r * 0.65 + frameBass[i] * 0.35);
@@ -556,7 +600,7 @@ function detectStructuralCues(
       }
     }
   }
-  const mixInSec = snapToPhrase(mixInIdx * frameSec, bpm, durationSec);
+  const mixInSec = snapToPhrase(mixInIdx * frameSec, bpm, durationSec, beatOffsetSec);
 
   // 2. Drop: biggest upward energy + bass jump between mixIn + 8s and 62% of track
   const dropStart = Math.max(mixInIdx + Math.round(8 / frameSec), Math.floor(n * 0.12));
@@ -575,7 +619,7 @@ function detectStructuralCues(
       bestDropIdx = i;
     }
   }
-  const dropSec = snapToPhrase(bestDropIdx * frameSec, bpm, durationSec);
+  const dropSec = snapToPhrase(bestDropIdx * frameSec, bpm, durationSec, beatOffsetSec);
 
   // 4. Fim Mix (Limite): last safe point where bass/energy drops permanently in last 32%
   const endScanStart = Math.floor(n * 0.68);
@@ -592,12 +636,12 @@ function detectStructuralCues(
   const barSec = bpm >= 60 && bpm <= 220 ? (60 / bpm) * 4 : 1.85;
   const fimMixSecRaw =
     fimMixIdx >= 0 ? fimMixIdx * frameSec : Math.max(durationSec * 0.84, durationSec - barSec * 8);
-  const fimMixSec = snapToPhrase(clamp(fimMixSecRaw, durationSec * 0.72, durationSec - 6), bpm, durationSec);
+  const fimMixSec = snapToPhrase(clamp(fimMixSecRaw, durationSec * 0.72, durationSec - 6), bpm, durationSec, beatOffsetSec);
 
   // 3. Mix-Out (Play Próx.): 16 or 32 bars before Fim Mix (optimal mixing window)
   const targetPhraseWindowSec = durationSec >= 210 ? barSec * 32 : barSec * 16;
   const idealMixOutSec = clamp(fimMixSec - targetPhraseWindowSec, Math.max(dropSec + 16, durationSec * 0.56), fimMixSec - 12);
-  const mixOutSec = snapToPhrase(idealMixOutSec, bpm, durationSec);
+  const mixOutSec = snapToPhrase(idealMixOutSec, bpm, durationSec, beatOffsetSec);
 
   const rawCues: Array<{ name: string; sec: number }> = [
     { name: 'Mix-In (1º Kick)', sec: mixInSec },
@@ -826,6 +870,7 @@ export async function decodeAndAnalyzeAudioFile(
         dynamics: cached.dynamics,
         vocalRatio: cached.vocalRatio,
         detectedBpm: cached.detectedBpm,
+        firstBeatOffsetSec: cached.firstBeatOffsetSec,
         detectedOpenKey: cached.detectedOpenKey,
         analyzedAt: cached.analyzedAt,
         fromCache: true,
@@ -833,9 +878,17 @@ export async function decodeAndAnalyzeAudioFile(
     };
   }
 
-  const analysis = analyzeAudioBuffer(decoded, bpm, {
-    detectBpm: options?.needsBpm ?? bpm <= 0,
+  const wantsBpm = options?.needsBpm ?? bpm <= 0;
+  let beatGuess: { bpm: number; offsetSec: number } | null = null;
+  if (wantsBpm) {
+    beatGuess = await detectBpmWithBeatDetector(decoded);
+  }
+
+  const resolvedBpm = bpm > 0 ? bpm : beatGuess?.bpm ?? 0;
+  const analysis = analyzeAudioBuffer(decoded, resolvedBpm, {
+    detectBpm: wantsBpm && !beatGuess,
     detectKey: options?.needsKey ?? true,
+    firstBeatOffsetSec: beatGuess?.offsetSec,
   });
   cache[cacheKey] = analysis;
   saveAnalysisCache(cache);
@@ -851,6 +904,7 @@ export async function decodeAndAnalyzeAudioFile(
       dynamics: analysis.dynamics,
       vocalRatio: analysis.vocalRatio,
       detectedBpm: analysis.detectedBpm,
+      firstBeatOffsetSec: analysis.firstBeatOffsetSec,
       detectedOpenKey: analysis.detectedOpenKey,
       analyzedAt: analysis.analyzedAt,
       fromCache: false,
