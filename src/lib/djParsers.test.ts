@@ -183,4 +183,51 @@ describe('djParsers — Traktor NML & Rekordbox XML Cue Export', () => {
     const parsedGrids = parsed.tracks[0].cues.filter((c) => c.typeLabel === 'Grid');
     expect(parsedGrids).toHaveLength(1);
   });
+
+  it('preserves Traktor analysis metadata (AUDIO_ID, BITRATE, FLAGS, VOLUMEID, LOUDNESS) across NML round-trip', () => {
+    const sourceNml = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<NML VERSION="19">
+<HEAD COMPANY="www.native-instruments.com" PROGRAM="Traktor"/>
+<COLLECTION ENTRIES="1">
+<ENTRY TITLE="Pretty Trippy" ARTIST="AMD" AUDIO_ID="AQABAgMEBQYHCA==" LOCK="1" LOCK_MODIFICATION_TIME="2026-12-01T10:00:00">
+<LOCATION DIR="/:FULLON/:" FILE="AMD - Pretty Trippy.flac" VOLUME="M:" VOLUMEID="ABCD1234"/>
+<INFO BITRATE="1012000" FILESIZE="72340" FLAGS="12" PLAYTIME="576" PLAYTIME_FLOAT="576.123456" GENRE="Psychedelic" COMMENT="00 Energy"/>
+<TEMPO BPM="145.000000" BPM_QUALITY="100.000000"/>
+<LOUDNESS PEAK_DB="-0.214" PERCEIVED_DB="-6.512" ANALYZED_DB="-6.401"/>
+<MUSICAL_KEY VALUE="15"/>
+<CUE_V2 NAME="AutoGrid" DISP_ORDER="0" TYPE="4" HOTCUE="-1" START="990.911" LEN="0.000000"/>
+</ENTRY>
+</COLLECTION>
+<PLAYLISTS></PLAYLISTS>
+</NML>`;
+
+    const parsed = parseTraktorNML(sourceNml, 'collection.nml');
+    expect(parsed.tracks).toHaveLength(1);
+    const track = parsed.tracks[0];
+    expect(track.traktorMeta?.audioId).toBe('AQABAgMEBQYHCA==');
+    expect(track.traktorMeta?.bitrate).toBe(1012000);
+    expect(track.traktorMeta?.flags).toBe(12);
+    expect(track.traktorMeta?.volumeId).toBe('ABCD1234');
+    expect(track.traktorMeta?.loudness?.peakDb).toBe('-0.214');
+
+    const { xml } = buildTraktorNMLXml(
+      [{ uid: 's1', trackId: track.id, customNote: '', transpose: 0, tested: true }],
+      new Map([[track.id, track]]),
+      'Roundtrip Set'
+    );
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const entry = doc.querySelector('COLLECTION > ENTRY');
+    expect(entry?.getAttribute('AUDIO_ID')).toBe('AQABAgMEBQYHCA==');
+    expect(entry?.getAttribute('LOCK')).toBe('1');
+    expect(entry?.querySelector('LOCATION')?.getAttribute('VOLUMEID')).toBe('ABCD1234');
+    const info = entry?.querySelector('INFO');
+    expect(info?.getAttribute('BITRATE')).toBe('1012000');
+    expect(info?.getAttribute('FILESIZE')).toBe('72340');
+    expect(info?.getAttribute('FLAGS')).toBe('12');
+    expect(info?.getAttribute('PLAYTIME_FLOAT')).toBe('576.123456');
+    const loudness = entry?.querySelector('LOUDNESS');
+    expect(loudness?.getAttribute('PEAK_DB')).toBe('-0.214');
+    expect(loudness?.getAttribute('PERCEIVED_DB')).toBe('-6.512');
+    expect(loudness?.getAttribute('ANALYZED_DB')).toBe('-6.401');
+  });
 });

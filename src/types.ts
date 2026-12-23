@@ -28,6 +28,28 @@ export type VibeTag = 'Warm-up' | 'Groove' | 'Vocal' | 'Peak/Drop' | 'Reset';
 
 export const VIBE_TAGS: VibeTag[] = ['Warm-up', 'Groove', 'Vocal', 'Peak/Drop', 'Reset'];
 
+export interface TraktorMeta {
+  audioId?: string;
+  lock?: string;
+  lockModTime?: string;
+  volumeId?: string;
+  bitrate?: number;
+  filesize?: number;
+  flags?: number;
+  playtimeFloat?: string;
+  importDate?: string;
+  lastPlayed?: string;
+  playcount?: number;
+  releaseDate?: string;
+  coverArtId?: string;
+  bpmQuality?: string;
+  loudness?: {
+    peakDb?: string;
+    perceivedDb?: string;
+    analyzedDb?: string;
+  };
+}
+
 export interface Track {
   id: string;
   title: string;
@@ -47,6 +69,7 @@ export interface Track {
   locKey: string;
   cues: CuePoint[];
   source: TrackSource;
+  traktorMeta?: TraktorMeta;
 }
 
 export interface Playlist {

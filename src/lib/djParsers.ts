@@ -1,4 +1,4 @@
-import type { CuePoint, NotationMode, Playlist, SetVersion, SetlistItem, Track, TrackSource, VibeTag } from '../types';
+import type { CuePoint, NotationMode, Playlist, SetVersion, SetlistItem, Track, TrackSource, TraktorMeta, VibeTag } from '../types';
 import {
   OPEN_KEY_DATA,
   OPEN_KEY_TO_TRAKTOR_ID,
@@ -222,6 +222,44 @@ export function parseTraktorNML(xmlText: string, fileName: string): ParsedLibrar
     const em = comment.match(/\bE[:\s]?([1-5])\b/i);
     const vibes = extractVibesFromComment(comment);
     const id = `nml_${index}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+    const loudnessEl = entry.querySelector('LOUDNESS');
+    const traktorMeta: TraktorMeta = {};
+    const audioId = entry.getAttribute('AUDIO_ID');
+    if (audioId) traktorMeta.audioId = audioId;
+    const lockAttr = entry.getAttribute('LOCK');
+    if (lockAttr) traktorMeta.lock = lockAttr;
+    const lockModTime = entry.getAttribute('LOCK_MODIFICATION_TIME');
+    if (lockModTime) traktorMeta.lockModTime = lockModTime;
+    const volumeId = loc?.getAttribute('VOLUMEID');
+    if (volumeId) traktorMeta.volumeId = volumeId;
+    const bitrateAttr = info?.getAttribute('BITRATE');
+    if (bitrateAttr && !Number.isNaN(parseInt(bitrateAttr, 10))) traktorMeta.bitrate = parseInt(bitrateAttr, 10);
+    const filesizeAttr = info?.getAttribute('FILESIZE');
+    if (filesizeAttr && !Number.isNaN(parseInt(filesizeAttr, 10))) traktorMeta.filesize = parseInt(filesizeAttr, 10);
+    const flagsAttr = info?.getAttribute('FLAGS');
+    if (flagsAttr && !Number.isNaN(parseInt(flagsAttr, 10))) traktorMeta.flags = parseInt(flagsAttr, 10);
+    const playtimeFloat = info?.getAttribute('PLAYTIME_FLOAT');
+    if (playtimeFloat) traktorMeta.playtimeFloat = playtimeFloat;
+    const importDate = info?.getAttribute('IMPORT_DATE');
+    if (importDate) traktorMeta.importDate = importDate;
+    const lastPlayed = info?.getAttribute('LAST_PLAYED');
+    if (lastPlayed) traktorMeta.lastPlayed = lastPlayed;
+    const playcountAttr = info?.getAttribute('PLAYCOUNT');
+    if (playcountAttr && !Number.isNaN(parseInt(playcountAttr, 10))) traktorMeta.playcount = parseInt(playcountAttr, 10);
+    const releaseDate = info?.getAttribute('RELEASE_DATE');
+    if (releaseDate) traktorMeta.releaseDate = releaseDate;
+    const coverArtId = info?.getAttribute('COVERARTID');
+    if (coverArtId) traktorMeta.coverArtId = coverArtId;
+    const bpmQuality = tempo?.getAttribute('BPM_QUALITY');
+    if (bpmQuality) traktorMeta.bpmQuality = bpmQuality;
+    if (loudnessEl) {
+      traktorMeta.loudness = {
+        ...(loudnessEl.getAttribute('PEAK_DB') ? { peakDb: loudnessEl.getAttribute('PEAK_DB')! } : {}),
+        ...(loudnessEl.getAttribute('PERCEIVED_DB') ? { perceivedDb: loudnessEl.getAttribute('PERCEIVED_DB')! } : {}),
+        ...(loudnessEl.getAttribute('ANALYZED_DB') ? { analyzedDb: loudnessEl.getAttribute('ANALYZED_DB')! } : {}),
+      };
+    }
+
     const track: Track = {
       id,
       title,
@@ -241,6 +279,7 @@ export function parseTraktorNML(xmlText: string, fileName: string): ParsedLibrar
       locKey,
       cues,
       source: 'nml',
+      ...(Object.keys(traktorMeta).length > 0 ? { traktorMeta } : {}),
     };
     parsed.push(track);
     if (locKey) locMap.set(locKey, id);
@@ -830,14 +869,45 @@ export function buildTraktorNMLXml(
   xml += `<COLLECTION ENTRIES="${entries.size}">\n`;
 
   entries.forEach(({ track, loc, colorCode, comment }) => {
-    xml += `<ENTRY TITLE="${xmlEsc(track.title)}" ARTIST="${xmlEsc(track.artist)}">\n`;
-    xml += `<LOCATION DIR="${xmlEsc(loc.dir)}" FILE="${xmlEsc(loc.file)}" VOLUME="${xmlEsc(loc.volume)}"/>\n`;
-    if (track.bpm) xml += `<TEMPO BPM="${track.bpm}" BPM_QUALITY="100"/>\n`;
+    const tm = track.traktorMeta;
+    const entryAttrs: string[] = [];
+    if (tm?.audioId) entryAttrs.push(`AUDIO_ID="${xmlEsc(tm.audioId)}"`);
+    if (tm?.lock) entryAttrs.push(`LOCK="${xmlEsc(tm.lock)}"`);
+    if (tm?.lockModTime) entryAttrs.push(`LOCK_MODIFICATION_TIME="${xmlEsc(tm.lockModTime)}"`);
+    const extraEntryAttrs = entryAttrs.length > 0 ? ` ${entryAttrs.join(' ')}` : '';
+    xml += `<ENTRY TITLE="${xmlEsc(track.title)}" ARTIST="${xmlEsc(track.artist)}"${extraEntryAttrs}>\n`;
+
+    const volIdAttr = tm?.volumeId ? ` VOLUMEID="${xmlEsc(tm.volumeId)}"` : '';
+    xml += `<LOCATION DIR="${xmlEsc(loc.dir)}" FILE="${xmlEsc(loc.file)}" VOLUME="${xmlEsc(loc.volume)}"${volIdAttr}/>\n`;
+
+    const infoAttrs: string[] = [];
+    if (tm?.bitrate != null) infoAttrs.push(`BITRATE="${tm.bitrate}"`);
+    if (tm?.coverArtId) infoAttrs.push(`COVERARTID="${xmlEsc(tm.coverArtId)}"`);
+    if (tm?.filesize != null) infoAttrs.push(`FILESIZE="${tm.filesize}"`);
+    if (tm?.flags != null) infoAttrs.push(`FLAGS="${tm.flags}"`);
+    if (tm?.importDate) infoAttrs.push(`IMPORT_DATE="${xmlEsc(tm.importDate)}"`);
+    if (tm?.lastPlayed) infoAttrs.push(`LAST_PLAYED="${xmlEsc(tm.lastPlayed)}"`);
+    if (tm?.playcount != null) infoAttrs.push(`PLAYCOUNT="${tm.playcount}"`);
+    if (tm?.playtimeFloat) infoAttrs.push(`PLAYTIME_FLOAT="${xmlEsc(tm.playtimeFloat)}"`);
+    if (tm?.releaseDate) infoAttrs.push(`RELEASE_DATE="${xmlEsc(tm.releaseDate)}"`);
+    const extraInfoAttrs = infoAttrs.length > 0 ? ` ${infoAttrs.join(' ')}` : '';
+    const colorAttr = colorCode >= 1 && colorCode <= 7 ? ` COLOR="${colorCode}"` : '';
+    xml += `<INFO PLAYTIME="${track.playtime || 0}"${colorAttr}${extraInfoAttrs} GENRE="${xmlEsc(track.genre || '')}" COMMENT="${xmlEsc(comment)}"/>\n`;
+
+    if (track.bpm) {
+      const q = tm?.bpmQuality || '100.000000';
+      xml += `<TEMPO BPM="${track.bpm}" BPM_QUALITY="${xmlEsc(q)}"/>\n`;
+    }
+    if (tm?.loudness && (tm.loudness.peakDb || tm.loudness.perceivedDb || tm.loudness.analyzedDb)) {
+      const lAttrs: string[] = [];
+      if (tm.loudness.peakDb) lAttrs.push(`PEAK_DB="${xmlEsc(tm.loudness.peakDb)}"`);
+      if (tm.loudness.perceivedDb) lAttrs.push(`PERCEIVED_DB="${xmlEsc(tm.loudness.perceivedDb)}"`);
+      if (tm.loudness.analyzedDb) lAttrs.push(`ANALYZED_DB="${xmlEsc(tm.loudness.analyzedDb)}"`);
+      xml += `<LOUDNESS ${lAttrs.join(' ')}/>\n`;
+    }
     if (track.openKey && OPEN_KEY_TO_TRAKTOR_ID[track.openKey] !== undefined) {
       xml += `<MUSICAL_KEY VALUE="${OPEN_KEY_TO_TRAKTOR_ID[track.openKey]}"/>\n`;
     }
-    const colorAttr = colorCode >= 1 && colorCode <= 7 ? ` COLOR="${colorCode}"` : '';
-    xml += `<INFO PLAYTIME="${track.playtime || 0}"${colorAttr} GENRE="${xmlEsc(track.genre || '')}" COMMENT="${xmlEsc(comment)}"/>\n`;
     const emittedGridMs: number[] = [];
     let dispOrder = 0;
     track.cues.forEach((c) => {
