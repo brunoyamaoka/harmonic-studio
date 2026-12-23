@@ -659,7 +659,12 @@ export function detectKeyFromBuffer(buffer: AudioBuffer): string | null {
 export function analyzeAudioBuffer(
   buffer: AudioBuffer,
   bpm = 0,
-  opts?: { detectBpm?: boolean; detectKey?: boolean; firstBeatOffsetSec?: number }
+  opts?: {
+    detectBpm?: boolean;
+    detectKey?: boolean;
+    firstBeatOffsetSec?: number;
+    gridAnchorSec?: number;
+  }
 ): CachedAudioAnalysis {
   const sampleRate = buffer.sampleRate || 44100;
   const durationSec = buffer.duration || 0;
@@ -825,6 +830,11 @@ export function analyzeAudioBuffer(
     durationSec
   );
 
+  const gridAnchorSec =
+    typeof opts?.gridAnchorSec === 'number' && Number.isFinite(opts.gridAnchorSec) && opts.gridAnchorSec >= 0
+      ? opts.gridAnchorSec
+      : undefined;
+
   const suggestedCues = detectStructuralCues(
     frameRms,
     frameBass,
@@ -832,7 +842,8 @@ export function analyzeAudioBuffer(
     durationSec,
     effectiveBpm,
     firstBeatOffsetSec,
-    firstKickSec
+    firstKickSec,
+    gridAnchorSec
   );
 
   return {
@@ -852,7 +863,7 @@ export function analyzeAudioBuffer(
 /**
  * Detects 4 mixing-focused structural Hot Cues from Web Audio 10 ms kick transients + 0.5 s RMS/bass frames:
  * #1 Mix-In (1º Kick) — first real beat-locked kick/downbeat (handles quiet/filtered Psytrance & Full-On intros)
- * #2 Drop — main groove / rolling bassline entry snapped to bar grid anchored at 1º Kick
+ * #2 Drop — 1st strong rolling bassline entry (prefers opening 10%–38% before falling back to mid-track 38%–62%)
  * #3 Mix-Out (Play Próx.) — optimal 16–32 bar transition entry point in final third
  * #4 Fim Mix (Limite) — last safe point before bass/energy fades out
  */
@@ -863,11 +874,18 @@ function detectStructuralCues(
   durationSec: number,
   bpm: number,
   beatOffsetSec = 0,
-  firstKickSec: number | null = null
+  firstKickSec: number | null = null,
+  gridAnchorSec?: number
 ): CuePoint[] {
   const n = frameRms.length;
+  const barAnchor =
+    typeof gridAnchorSec === 'number' && Number.isFinite(gridAnchorSec) && gridAnchorSec >= 0
+      ? gridAnchorSec
+      : undefined;
+  const effectiveBeatAnchor = barAnchor ?? beatOffsetSec;
+
   if (n < 12 || durationSec < 20) {
-    return [makeCue('Mix-In (1º Kick)', firstKickSec ?? beatOffsetSec, 1, bpm, beatOffsetSec)];
+    return [makeCue('Mix-In (1º Kick)', firstKickSec ?? effectiveBeatAnchor, 1, bpm, effectiveBeatAnchor)];
   }
 
   const raw = frameRms.map((r, i) => r * 0.65 + frameBass[i] * 0.35);
@@ -888,13 +906,23 @@ function detectStructuralCues(
   };
 
   const barSec = bpm >= 60 && bpm <= 220 ? (60 / bpm) * 4 : 1.85;
+  const beatSec = barSec / 4;
 
   // 1. Mix-In (1º Kick): prefer high-resolution 10 ms periodic kick transient detection
   let mixInSec: number;
-  let phraseAnchorSec = beatOffsetSec;
+  let phraseAnchorSec = effectiveBeatAnchor;
   if (firstKickSec !== null && Number.isFinite(firstKickSec) && firstKickSec >= 0) {
-    mixInSec = clamp(firstKickSec, 0, Math.max(0, durationSec - 1));
-    phraseAnchorSec = mixInSec;
+    let rawMixIn = firstKickSec;
+    if (barAnchor !== undefined && bpm >= 60 && bpm <= 220) {
+      // Snap to the exact nearest beat of Traktor's AutoGrid so Mix-In stays locked to Beat 1..4 of the existing grid
+      const beatOffset = barAnchor % beatSec;
+      const snappedBeat = beatOffset + Math.round((rawMixIn - beatOffset) / beatSec) * beatSec;
+      rawMixIn = Math.max(0, snappedBeat);
+      phraseAnchorSec = barAnchor;
+    } else {
+      phraseAnchorSec = rawMixIn;
+    }
+    mixInSec = clamp(rawMixIn, 0, Math.max(0, durationSec - 1));
   } else {
     let mixInIdx = -1;
     const searchKickEnd = Math.floor(n * 0.35);
@@ -915,29 +943,47 @@ function detectStructuralCues(
         }
       }
     }
-    mixInSec = snapToPhrase(mixInIdx * frameSec, bpm, durationSec, beatOffsetSec);
-    phraseAnchorSec = mixInSec;
+    mixInSec = snapToPhrase(mixInIdx * frameSec, bpm, durationSec, effectiveBeatAnchor);
+    phraseAnchorSec = barAnchor ?? mixInSec;
   }
 
   const mixInIdx = clamp(Math.floor(mixInSec / frameSec), 0, n - 1);
 
-  // 2. Drop: biggest upward rolling-bassline + energy jump after at least 4 bars from Mix-In, up to 62%
-  const dropStart = Math.max(mixInIdx + Math.round((barSec * 4) / frameSec), Math.floor(n * 0.1));
-  const dropEnd = Math.min(n - 16, Math.floor(n * 0.62));
-  let bestDropIdx = Math.max(dropStart, Math.floor(n * 0.25));
-  let bestDropScore = -Infinity;
+  // 2. Drop: prefer the FIRST strong rolling-bassline + energy jump (10%–38% of track)
+  //    so mid-track breakdowns (40%–62%) don't hijack Cue #2 on long Full-On Psytrance tracks.
+  const dropStart = Math.max(mixInIdx + Math.round((barSec * 4) / frameSec), Math.floor(n * 0.08));
+  const primaryDropEnd = Math.min(n - 16, Math.floor(n * 0.38));
+  const fallbackDropEnd = Math.min(n - 16, Math.floor(n * 0.62));
 
-  for (let i = dropStart; i < dropEnd; i++) {
-    const prevAvg = windowAvg(norm, i - 12, i);
-    const nextAvg = windowAvg(norm, i, i + 16);
-    const prevBass = windowAvg(normBass, i - 12, i);
-    const bassAfter = windowAvg(normBass, i, i + 16);
-    const rmsJump = nextAvg - prevAvg;
-    const bassJump = bassAfter - prevBass;
-    const score = rmsJump * 1.15 + bassJump * 1.45 + nextAvg * 0.45 + bassAfter * 0.65;
-    if (score > bestDropScore && nextAvg >= 0.52 && bassAfter >= 0.48) {
-      bestDropScore = score;
-      bestDropIdx = i;
+  const findBestDrop = (start: number, end: number): { idx: number; score: number } => {
+    let bestIdx = -1;
+    let bestScore = -Infinity;
+    for (let i = start; i < end; i++) {
+      const prevAvg = windowAvg(norm, i - 12, i);
+      const nextAvg = windowAvg(norm, i, i + 16);
+      const prevBass = windowAvg(normBass, i - 12, i);
+      const bassAfter = windowAvg(normBass, i, i + 16);
+      const rmsJump = nextAvg - prevAvg;
+      const bassJump = bassAfter - prevBass;
+      const score = rmsJump * 1.15 + bassJump * 1.45 + nextAvg * 0.45 + bassAfter * 0.65;
+      if (score > bestScore && nextAvg >= 0.52 && bassAfter >= 0.48) {
+        bestScore = score;
+        bestIdx = i;
+      }
+    }
+    return { idx: bestIdx, score: bestScore };
+  };
+
+  const primaryDrop = findBestDrop(dropStart, primaryDropEnd);
+  let bestDropIdx = primaryDrop.idx;
+  if (bestDropIdx < 0) {
+    const fallbackDrop = findBestDrop(Math.max(dropStart, primaryDropEnd), fallbackDropEnd);
+    bestDropIdx = fallbackDrop.idx >= 0 ? fallbackDrop.idx : Math.max(dropStart, Math.floor(n * 0.25));
+  } else {
+    // Also guard against a tiny false bump in the first third if a dramatically stronger drop exists right after
+    const fallbackDrop = findBestDrop(primaryDropEnd, fallbackDropEnd);
+    if (fallbackDrop.idx >= 0 && fallbackDrop.score > primaryDrop.score * 1.85 && primaryDrop.score < 1.2) {
+      bestDropIdx = fallbackDrop.idx;
     }
   }
   const dropSec = snapToPhrase(bestDropIdx * frameSec, bpm, durationSec, phraseAnchorSec);
@@ -983,7 +1029,7 @@ function detectStructuralCues(
   for (const c of rawCues) {
     const last = filtered[filtered.length - 1];
     if (last && Math.abs(c.sec - last.startMs / 1000) < 8) continue;
-    filtered.push(makeCue(c.name, c.sec, filtered.length + 1, bpm, beatOffsetSec));
+    filtered.push(makeCue(c.name, c.sec, filtered.length + 1, bpm, effectiveBeatAnchor));
   }
 
   return filtered;
@@ -1047,13 +1093,25 @@ export function hasManualHotCues(cues: CuePoint[]): boolean {
   return cues.some((c) => !c.autoGenerated && !isGridCue(c));
 }
 
+export function getTrackGridAnchorSec(cues: CuePoint[] | undefined): number | undefined {
+  if (!cues || cues.length === 0) return undefined;
+  const grid = cues.find((c) => isGridCue(c));
+  if (!grid || !Number.isFinite(grid.startMs) || grid.startMs < 0) return undefined;
+  return grid.startMs / 1000;
+}
+
 /**
- * Preserves any existing beatgrid markers (e.g. Traktor AutoGrid) while replacing/adding
- * auto-generated Mix-In/Mix-Out Hot Cues (never overwriting manual Hot Cues).
+ * Preserves any existing beatgrid markers (e.g. Traktor AutoGrid), deduplicated within 10 ms,
+ * while replacing/adding auto-generated Mix-In/Mix-Out Hot Cues (never overwriting manual Hot Cues).
  */
 export function mergeAutoMixCues(existingCues: CuePoint[], newAutoCues: CuePoint[]): CuePoint[] {
   if (newAutoCues.length === 0) return existingCues;
-  const preservedGrids = existingCues.filter((c) => isGridCue(c));
+  const preservedGrids: CuePoint[] = [];
+  for (const c of existingCues) {
+    if (!isGridCue(c)) continue;
+    if (preservedGrids.some((g) => Math.abs(g.startMs - c.startMs) <= 10)) continue;
+    preservedGrids.push(c);
+  }
   return [...preservedGrids, ...newAutoCues].sort((a, b) => a.startMs - b.startMs);
 }
 
@@ -1145,6 +1203,7 @@ export async function decodeAndAnalyzeAudioFile(
     forceReanalyze?: boolean;
     needsBpm?: boolean;
     needsKey?: boolean;
+    gridAnchorSec?: number;
   }
 ): Promise<DecodedAudioAnalysis> {
   const barCount = options?.barCount ?? 130;
@@ -1218,6 +1277,7 @@ export async function decodeAndAnalyzeAudioFile(
     detectBpm: wantsBpm && !beatGuess,
     detectKey: options?.needsKey ?? true,
     firstBeatOffsetSec: beatGuess?.offsetSec,
+    gridAnchorSec: options?.gridAnchorSec,
   });
   cache[cacheKey] = analysis;
   saveAnalysisCache(cache);

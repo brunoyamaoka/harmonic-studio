@@ -48,6 +48,7 @@ import { playKeyTriad, playTransitionPair } from './lib/audioSynth';
 import {
   decodeAndAnalyzeAudioFile,
   estimatePhraseMixCues,
+  getTrackGridAnchorSec,
   hasManualHotCues,
   mergeAutoMixCues,
   suggestAutoVibeTags,
@@ -749,6 +750,7 @@ export default function App() {
         const knownBpm = existingTrack?.bpm || tags.bpm || 0;
         const knownKey = existingTrack?.openKey || tags.openKey || null;
 
+        const gridAnchorSec = getTrackGridAnchorSec(existingTrack?.cues);
         const { durationSec, peaks, analysis, summary } = await decodeAndAnalyzeAudioFile(
           attachment.file,
           knownBpm,
@@ -757,6 +759,7 @@ export default function App() {
             forceReanalyze: true,
             needsBpm: knownBpm <= 0,
             needsKey: !knownKey,
+            gridAnchorSec,
           }
         );
 

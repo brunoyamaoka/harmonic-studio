@@ -312,11 +312,38 @@ describe('audioAnalyzer — Psytrance / Full-On Beatgrid & Structural Hot Cues',
     };
 
     expect(hasManualHotCues([gridCue, oldAuto])).toBe(false);
-    const merged = mergeAutoMixCues([gridCue, oldAuto], [newAuto]);
+    const merged = mergeAutoMixCues([gridCue, { ...gridCue, startMs: 215.5 }, oldAuto], [newAuto]);
     expect(merged).toHaveLength(2);
     expect(merged[0].name).toBe('AutoGrid');
     expect(merged[0].hotcue).toBeNull();
     expect(merged[1].startMs).toBe(13736);
     expect(merged[1].hotcue).toBe(1);
+  });
+
+  it('anchors bar-level cues to an existing Traktor AutoGrid even when the first kick starts on beat 2 of the bar', () => {
+    const track = synthesizeFullOnTrack({ bpm: 145, offsetSec: 0.145, introKickAmp: 0.25 });
+    const beatSec = 60 / track.bpm;
+    const barSec = beatSec * 4;
+    // Simulate Traktor AutoGrid placed 1 beat earlier than the first intro kick (so Mix-In is on beat 2 of the bar)
+    const traktorGridSec = Math.max(0, track.firstKickSec - beatSec);
+
+    const analysis = analyzeAudioBuffer(track.buffer, track.bpm, {
+      detectBpm: false,
+      detectKey: false,
+      gridAnchorSec: traktorGridSec,
+    });
+
+    const drop = analysis.suggestedCues.find((c) => c.name === 'Drop');
+    const mixOut = analysis.suggestedCues.find((c) => c.name === 'Mix-Out (Play Próx.)');
+    const fimMix = analysis.suggestedCues.find((c) => c.name === 'Fim Mix (Limite)');
+    expect(drop).toBeDefined();
+    expect(mixOut).toBeDefined();
+    expect(fimMix).toBeDefined();
+
+    // All phrase cues must align to integer bars relative to Traktor's AutoGrid
+    for (const cue of [drop!, mixOut!, fimMix!]) {
+      const barsFromGrid = (cue.startMs / 1000 - traktorGridSec) / barSec;
+      expect(Math.abs(barsFromGrid - Math.round(barsFromGrid))).toBeLessThan(0.05);
+    }
   });
 });

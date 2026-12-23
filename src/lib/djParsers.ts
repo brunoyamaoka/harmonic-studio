@@ -838,14 +838,20 @@ export function buildTraktorNMLXml(
     }
     const colorAttr = colorCode >= 1 && colorCode <= 7 ? ` COLOR="${colorCode}"` : '';
     xml += `<INFO PLAYTIME="${track.playtime || 0}"${colorAttr} GENRE="${xmlEsc(track.genre || '')}" COMMENT="${xmlEsc(comment)}"/>\n`;
-    track.cues.forEach((c, ci) => {
+    const emittedGridMs: number[] = [];
+    let dispOrder = 0;
+    track.cues.forEach((c) => {
       const start = c.startMs || (c.beat ? (c.beat * 60000) / (track.bpm || 120) : 0);
       const isGrid = c.typeLabel === 'Grid' || /^autogrid$/i.test((c.name || '').trim());
+      if (isGrid) {
+        if (emittedGridMs.some((ms) => Math.abs(ms - start) <= 10)) return;
+        emittedGridMs.push(start);
+      }
       const tid = isGrid ? 4 : (CUE_LABEL_TO_ID[c.typeLabel] ?? 0);
       // Grid markers and unassigned cues MUST use HOTCUE="-1" in Traktor NML so they do not collide with Hot Cue 1 (HOTCUE="0")
       const hotcueIdx = !isGrid && c.hotcue != null && c.hotcue >= 1 ? c.hotcue - 1 : -1;
       const lenMs = c.typeLabel === 'Loop' && c.endMs && c.endMs > start ? c.endMs - start : 0;
-      xml += `<CUE_V2 NAME="${xmlEsc(c.name)}" DISP_ORDER="${ci}" TYPE="${tid}" HOTCUE="${hotcueIdx}" START="${start.toFixed(3)}" LEN="${lenMs.toFixed(6)}"/>\n`;
+      xml += `<CUE_V2 NAME="${xmlEsc(c.name)}" DISP_ORDER="${dispOrder++}" TYPE="${tid}" HOTCUE="${hotcueIdx}" START="${start.toFixed(3)}" LEN="${lenMs.toFixed(6)}"/>\n`;
     });
     xml += '</ENTRY>\n';
   });

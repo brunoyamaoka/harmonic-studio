@@ -150,4 +150,37 @@ describe('djParsers — Traktor NML & Rekordbox XML Cue Export', () => {
     expect(reparsed.tracks[0].cues.find((c) => c.name === 'Mix-In (1º Kick)')?.hotcue).toBe(1);
     expect(reparsed.tracks[0].cues.find((c) => c.name === 'Memory Marker')?.hotcue).toBeNull();
   });
+
+  it('deduplicates repeated Traktor AutoGrid cues within 10 ms on export and parse', () => {
+    const track = makeTrackWithGridAndHotCues();
+    track.cues.unshift({
+      name: 'AutoGrid',
+      startMs: 124.2,
+      typeLabel: 'Grid',
+      hotcue: null,
+      beat: 0,
+      bar: 1,
+    });
+    const setlist: SetlistItem[] = [
+      { uid: 's1', trackId: track.id, customNote: '', transpose: 0, tested: true },
+    ];
+    const trackMap = new Map<string, Track>([[track.id, track]]);
+
+    const { xml } = buildTraktorNMLXml(setlist, trackMap, 'Dedupe Test');
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const grids = Array.from(doc.querySelectorAll('COLLECTION > ENTRY > CUE_V2')).filter(
+      (n) => n.getAttribute('TYPE') === '4'
+    );
+    expect(grids).toHaveLength(1);
+    expect(grids[0].getAttribute('HOTCUE')).toBe('-1');
+
+    // Also test parseTraktorNML deduplication on raw XML with duplicate AutoGrid
+    const dupXml = xml.replace(
+      '</INFO>',
+      '</INFO>\n<CUE_V2 NAME="AutoGrid" DISP_ORDER="0" TYPE="4" HOTCUE="-1" START="124.000" LEN="0.000000"/>'
+    );
+    const parsed = parseTraktorNML(dupXml, 'dup.nml');
+    const parsedGrids = parsed.tracks[0].cues.filter((c) => c.typeLabel === 'Grid');
+    expect(parsedGrids).toHaveLength(1);
+  });
 });
