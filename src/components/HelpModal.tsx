@@ -130,12 +130,61 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
                 </p>
               </div>
               <div className="p-3 rounded-xl bg-[#0d1016] border border-[#1f2533] space-y-1">
-                <h4 className="text-slate-100 font-semibold">Prévia de Áudio, Tags & Análise</h4>
+                <h4 className="text-slate-100 font-semibold">Prévia de Áudio, Tags & IA</h4>
                 <p className="text-[11px] text-slate-400">
-                  Arraste <span className="font-mono text-sky-300">.mp3, .wav, .flac, .m4a, .aiff ou .ogg</span> na Biblioteca. O estúdio lê suas tags automaticamente e, se faltar BPM, detecta na faixa <span className="text-slate-200">125–155 BPM</span> (Psytrance) com <span className="text-slate-200">offset do 1º beat</span>, Key, Energia e 4 Hot Cues.
+                  Vincule <span className="font-mono text-sky-300">.mp3, .wav, .flac, .m4a, .aiff ou .ogg</span>. O estúdio detecta <span className="text-slate-200">1º Kick, Drop, Mix-Out e Fim Mix</span> travados no seu <span className="text-slate-200">AutoGrid</span> (sem sobrescrever cues manuais) e oferece o botão <span className="text-violet-300">IA Subgênero</span> no deck.
                 </p>
               </div>
             </div>
+          </div>
+
+          {/* Guia para Iniciantes & Bibliotecas Grandes (Traktor 3.000+ faixas) */}
+          <div className="space-y-2.5 p-3.5 rounded-xl bg-sky-500/5 border border-sky-500/20">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-sky-300">
+                Fluxo Recomendado para Iniciantes &amp; Bibliotecas Grandes (3.000+ faixas)
+              </h3>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-200 border border-sky-500/30">
+                Analise no Traktor antes
+              </span>
+            </div>
+
+            <p className="text-[11px] text-slate-300">
+              <strong>Preciso analisar no Traktor antes?</strong> Sim! Rode <span className="font-mono text-sky-200">Analyze (Async)</span> no Traktor antes de exportar o <span className="font-mono text-sky-200">.nml</span>. O Harmonic Studio preserva <span className="font-mono text-slate-200">AUDIO_ID</span>, <span className="font-mono text-slate-200">BITRATE</span>, <span className="font-mono text-slate-200">FLAGS</span> e <span className="font-mono text-slate-200">LOUDNESS</span> no round-trip para que suas faixas continuem marcadas como analisadas ao voltar para o Traktor.
+            </p>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <div className="p-2.5 rounded-lg bg-[#0d1016] border border-[#1f2533]">
+                <div className="text-[11px] font-semibold text-slate-100">1. Metadados (.nml / .xml)</div>
+                <div className="text-[11px] font-mono text-sky-300 mt-0.5">150 a 1.000 faixas</div>
+                <p className="text-[10px] text-slate-400 mt-0.5">
+                  Aceita até a coleção inteira (3.000+). Para montar um set focado, uma playlist temática (150–400 faixas) é o ponto doce.
+                </p>
+              </div>
+              <div className="p-2.5 rounded-lg bg-[#0d1016] border border-[#1f2533]">
+                <div className="text-[11px] font-semibold text-slate-100">2. Vincular Pasta (áudio real)</div>
+                <div className="text-[11px] font-mono text-emerald-300 mt-0.5">15 a 80 faixas por vez</div>
+                <p className="text-[10px] text-slate-400 mt-0.5">
+                  O cache local guarda até 250 análises. Vincule só o áudio da shortlist/setlist para manter o navegador leve e rápido.
+                </p>
+              </div>
+              <div className="p-2.5 rounded-lg bg-[#0d1016] border border-[#1f2533]">
+                <div className="text-[11px] font-semibold text-slate-100">3. Setlist Final</div>
+                <div className="text-[11px] font-mono text-amber-300 mt-0.5">10 a 30 faixas</div>
+                <p className="text-[10px] text-slate-400 mt-0.5">
+                  Ideal para 1h–2h30 de set: refine energia, revise os Hot Cues no deck e exporte limpo para o Traktor.
+                </p>
+              </div>
+            </div>
+
+            <ol className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-slate-300 list-decimal list-inside pt-0.5">
+              <li><strong className="text-slate-100">No Traktor:</strong> analise as faixas e exporte em <span className="font-mono">.nml</span> (deixe <em>Copy tracks</em> desmarcado).</li>
+              <li><strong className="text-slate-100">Importar:</strong> suba o <span className="font-mono">.nml</span> e clique em <em>Substituir exemplos</em> se quiser limpar a demo.</li>
+              <li><strong className="text-slate-100">Roda Harmônica:</strong> filtre por BPM/Tom e envie candidatas para a Jornada (ou use <em>Smartlist</em>).</li>
+              <li><strong className="text-slate-100">Vincular Pasta:</strong> selecione só as faixas da shortlist e vincule os arquivos locais para gerar waveform e Hot Cues.</li>
+              <li><strong className="text-slate-100">Deck &amp; IA:</strong> ouça os cues <span className="font-mono">#1–#4</span> (<span className="font-mono">GRID</span> azul preserva seu AutoGrid) e teste <span className="text-violet-300">IA Subgênero</span> se quiser refinar vibe/vocal.</li>
+              <li><strong className="text-slate-100">Voltar ao Traktor:</strong> exporte em <span className="font-mono">.nml</span> e use <em>Playlists → Import Playlist</em> (com cues sem colisão e metadados intactos).</li>
+            </ol>
           </div>
 
           {/* Jornadas por Equipamento */}
@@ -147,7 +196,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
               <div className="p-3 rounded-xl bg-[#0d1016] border border-[#1f2533] space-y-1">
                 <h4 className="text-slate-100 font-semibold">Traktor Pro</h4>
                 <p className="text-[11px] text-slate-400">
-                  Usa <span className="text-slate-200">Open Key</span> (<span className="font-mono">1m/1d</span>), Cues numéricos (<span className="font-mono">HC 1–8</span>), <span className="text-slate-200">Stems</span> e <span className="text-slate-200">Transpose (±st)</span>. Importe <span className="font-mono text-sky-300">collection.nml</span> para reexportar em <span className="font-mono">.nml</span> com caminhos reais.
+                  Usa <span className="text-slate-200">Open Key</span> (<span className="font-mono">1m/1d</span>), Cues numéricos (<span className="font-mono">HC 1–8</span>), <span className="text-slate-200">Stems</span> e <span className="text-slate-200">Transpose (±st)</span>. Importe <span className="font-mono text-sky-300">collection.nml</span> para reexportar em <span className="font-mono">.nml</span> preservando <span className="font-mono">AUDIO_ID</span>, <span className="font-mono">BITRATE</span> e <span className="font-mono">AutoGrid</span> (<span className="font-mono">HOTCUE=&quot;-1&quot;</span>).
                 </p>
               </div>
               <div className="p-3 rounded-xl bg-[#0d1016] border border-[#1f2533] space-y-1">

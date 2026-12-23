@@ -279,10 +279,10 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
               type="button"
               onClick={onOpenCreatorKit}
               title="Release Toolkit (YouTube, Instagram, Cola de Cabine e Press Kit)"
-              className="h-10 px-2.5 rounded-lg bg-gradient-to-b from-[#161c27] to-[#111620] hover:from-[#1b2230] hover:to-[#151b27] border border-[#242e40] hover:border-violet-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] inline-flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-200 whitespace-nowrap overflow-hidden transition-all cursor-pointer"
+              className="h-10 px-2 rounded-lg bg-gradient-to-b from-[#161c27] to-[#111620] hover:from-[#1b2230] hover:to-[#151b27] border border-[#242e40] hover:border-violet-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] inline-flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-200 whitespace-nowrap overflow-hidden transition-all cursor-pointer"
             >
               <Share2 className="w-3 h-3 text-violet-400 shrink-0" />
-              <span className="truncate">Release Toolkit</span>
+              <span className="truncate">Release Kit</span>
             </button>
 
             <button
