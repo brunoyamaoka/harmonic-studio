@@ -53,6 +53,7 @@ import {
   suggestAutoVibeTags,
 } from './lib/audioAnalyzer';
 import { readAudioFileTags } from './lib/audioTagReader';
+import { classifyTrackAudioWithGemini } from './lib/audioClassifier';
 import { signInWithGoogle, signOutUser, subscribeToAuth } from './lib/firebase';
 import {
   createCloudVersionSnapshot,
@@ -154,6 +155,7 @@ export default function App() {
   const [audioMap, setAudioMap] = useState<Record<string, LocalAudioAttachment>>({});
   const [activeDeckTrackId, setActiveDeckTrackId] = useState<string | null>(null);
   const [analyzingTrackIds, setAnalyzingTrackIds] = useState<Set<string>>(new Set());
+  const [classifyingTrackIds, setClassifyingTrackIds] = useState<Set<string>>(new Set());
   const [batchLinkProgress, setBatchLinkProgress] = useState<BatchLinkProgress | null>(null);
 
   // Firebase Auth & Nuvem
@@ -823,6 +825,65 @@ export default function App() {
       }
     },
     [audioMap, trackMap, libraryReferenceBpm, prefs.notation, showToast]
+  );
+
+  const handleClassifyTrackAudio = useCallback(
+    async (trackId: string) => {
+      const attachment = audioMap[trackId];
+      if (!attachment?.file) {
+        showToast('Anexe um arquivo de áudio local nesta faixa primeiro.');
+        return;
+      }
+      const existingTrack = trackMap.get(trackId);
+      setClassifyingTrackIds((prev) => new Set(prev).add(trackId));
+      try {
+        const dropCue = existingTrack?.cues.find((c) => /\bdrop\b/i.test(c.name));
+        const dropSec = dropCue ? dropCue.startMs / 1000 : undefined;
+
+        const result = await classifyTrackAudioWithGemini(attachment.file, {
+          dropSec,
+          title: existingTrack?.title,
+          artist: existingTrack?.artist,
+          bpm: existingTrack?.bpm,
+          genre: existingTrack?.genre,
+        });
+
+        setTracks((prev) =>
+          prev.map((t) => {
+            if (t.id !== trackId) return t;
+            const shouldUpdateGenre =
+              result.subgenre.code !== 'non_psy_electronic' &&
+              result.subgenre.confidence >= 0.45 &&
+              (!t.genre || /^(psytrance|psy|trance|electronic|other|unknown)$/i.test(t.genre.trim()));
+            return {
+              ...t,
+              genre: shouldUpdateGenre ? result.subgenre.label : t.genre,
+              vibes: result.vibes.length > 0 ? result.vibes : t.vibes,
+              energy: result.suggestedEnergy ?? t.energy,
+            };
+          })
+        );
+
+        const confPct = Math.round(result.subgenre.confidence * 100);
+        const vocalNote = result.hasVocal.value
+          ? ` · Vocal (${Math.round(result.hasVocal.probability * 100)}%)`
+          : '';
+        const cacheNote = result.fromCache ? ' (cache)' : '';
+        showToast(
+          `IA (${result.model}): ${result.subgenre.label} (${confPct}%) · ${result.vibe.primary}${vocalNote}${cacheNote}.`
+        );
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Falha ao classificar o áudio com IA.';
+        showToast(msg);
+      } finally {
+        setClassifyingTrackIds((prev) => {
+          const next = new Set(prev);
+          next.delete(trackId);
+          return next;
+        });
+      }
+    },
+    [audioMap, trackMap, showToast]
   );
 
   const handleUpdateTracksEnergy = useCallback(
@@ -1744,7 +1805,9 @@ export default function App() {
           keyLock={prefs.keyLock}
           notation={prefs.notation}
           isAnalyzing={analyzingTrackIds.has(activeDeckTrack.id)}
+          isClassifying={classifyingTrackIds.has(activeDeckTrack.id)}
           onAnalyzeAudio={(trackId) => void handleAnalyzeTrackAudio(trackId)}
+          onClassifyAudio={(trackId) => void handleClassifyTrackAudio(trackId)}
           onClose={() => setActiveDeckTrackId(null)}
         />
       )}

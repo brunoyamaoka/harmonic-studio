@@ -203,12 +203,14 @@ export function parseTraktorNML(xmlText: string, fileName: string): ParsedLibrar
     const cues: CuePoint[] = [];
     entry.querySelectorAll('CUE_V2').forEach((c) => {
       const startMs = parseFloat(c.getAttribute('START') || '0') || 0;
+      const lenMs = parseFloat(c.getAttribute('LEN') || '0') || 0;
       const cType = parseInt(c.getAttribute('TYPE') || '0', 10) || 0;
       const hc = parseInt(c.getAttribute('HOTCUE') || '-1', 10);
       const beat = bpm > 0 ? Math.round((startMs / 1000) * (bpm / 60)) : 0;
       cues.push({
         name: c.getAttribute('NAME') || 'Cue',
         startMs,
+        ...(lenMs > 0 ? { endMs: Math.round(startMs + lenMs) } : {}),
         typeLabel: CUE_TYPE_LABELS[cType] || 'Cue',
         hotcue: hc >= 0 ? hc + 1 : null,
         beat,
@@ -782,11 +784,11 @@ function nmlLocFromTrack(t: Track): { key: string; volume: string; dir: string; 
   return null;
 }
 
-export function exportSetlistTraktorNML(
+export function buildTraktorNMLXml(
   setlist: SetlistItem[],
   trackMap: Map<string, Track>,
   setTitle: string
-): { exportedCount: number; skippedCount: number; autoColoredCount: number } {
+): { xml: string; exportedCount: number; skippedCount: number; autoColoredCount: number } {
   const entries = new Map<
     string,
     { track: Track; loc: { key: string; volume: string; dir: string; file: string }; colorCode: number; comment: string }
@@ -838,8 +840,12 @@ export function exportSetlistTraktorNML(
     xml += `<INFO PLAYTIME="${track.playtime || 0}"${colorAttr} GENRE="${xmlEsc(track.genre || '')}" COMMENT="${xmlEsc(comment)}"/>\n`;
     track.cues.forEach((c, ci) => {
       const start = c.startMs || (c.beat ? (c.beat * 60000) / (track.bpm || 120) : 0);
-      const tid = CUE_LABEL_TO_ID[c.typeLabel] ?? 0;
-      xml += `<CUE_V2 NAME="${xmlEsc(c.name)}" DISP_ORDER="${ci}" TYPE="${tid}" HOTCUE="${(c.hotcue || 1) - 1}" START="${start.toFixed(3)}" LEN="0.000000"/>\n`;
+      const isGrid = c.typeLabel === 'Grid' || /^autogrid$/i.test((c.name || '').trim());
+      const tid = isGrid ? 4 : (CUE_LABEL_TO_ID[c.typeLabel] ?? 0);
+      // Grid markers and unassigned cues MUST use HOTCUE="-1" in Traktor NML so they do not collide with Hot Cue 1 (HOTCUE="0")
+      const hotcueIdx = !isGrid && c.hotcue != null && c.hotcue >= 1 ? c.hotcue - 1 : -1;
+      const lenMs = c.typeLabel === 'Loop' && c.endMs && c.endMs > start ? c.endMs - start : 0;
+      xml += `<CUE_V2 NAME="${xmlEsc(c.name)}" DISP_ORDER="${ci}" TYPE="${tid}" HOTCUE="${hotcueIdx}" START="${start.toFixed(3)}" LEN="${lenMs.toFixed(6)}"/>\n`;
     });
     xml += '</ENTRY>\n';
   });
@@ -852,20 +858,29 @@ export function exportSetlistTraktorNML(
   });
   xml += '</PLAYLIST>\n</NODE>\n</SUBNODES>\n</NODE>\n</PLAYLISTS>\n</NML>\n';
 
+  return { xml, exportedCount: keys.length, skippedCount, autoColoredCount };
+}
+
+export function exportSetlistTraktorNML(
+  setlist: SetlistItem[],
+  trackMap: Map<string, Track>,
+  setTitle: string
+): { exportedCount: number; skippedCount: number; autoColoredCount: number } {
+  const { xml, exportedCount, skippedCount, autoColoredCount } = buildTraktorNMLXml(setlist, trackMap, setTitle);
   downloadTextFile(
     `HarmonicStudio_Traktor_${new Date().toISOString().slice(0, 10)}.nml`,
     xml,
     'application/xml;charset=utf-8'
   );
-  return { exportedCount: keys.length, skippedCount, autoColoredCount };
+  return { exportedCount, skippedCount, autoColoredCount };
 }
 
-export function exportSetlistRekordboxXML(
+export function buildRekordboxXML(
   setlist: SetlistItem[],
   trackMap: Map<string, Track>,
   setTitle: string,
   notation: NotationMode = 'camelot'
-): { exportedCount: number; placeholderPathCount: number } {
+): { xml: string; exportedCount: number; placeholderPathCount: number } {
   const ordered = setlist
     .map((item, idx) => ({ item, idx, track: trackMap.get(item.trackId) }))
     .filter((x): x is { item: SetlistItem; idx: number; track: Track } => Boolean(x.track));
@@ -905,10 +920,18 @@ export function exportSetlistRekordboxXML(
 
     xml += `<TRACK TrackID="${rbId}" Name="${xmlEsc(track.title)}" Artist="${xmlEsc(track.artist)}" Genre="${xmlEsc(track.genre || '')}" Label="${xmlEsc(track.label || '')}" TotalTime="${track.playtime || 0}" AverageBpm="${(track.bpm || 0).toFixed(2)}" Tonality="${xmlEsc(tonality)}" Rating="${(track.stars || 0) * 51}" Comments="${xmlEsc(comment)}"${colourAttr} Location="${xmlEsc(locUrl)}">\n`;
 
+    const gridCue = track.cues.find((c) => c.typeLabel === 'Grid' || /^autogrid$/i.test((c.name || '').trim()));
+    if (track.bpm > 0 && gridCue) {
+      const inizioSec = Math.max(0, (gridCue.startMs || 0) / 1000);
+      xml += `<TEMPO Inizio="${inizioSec.toFixed(3)}" Bpm="${track.bpm.toFixed(2)}" Metro="4/4" Battito="1"/>\n`;
+    }
+
     track.cues.forEach((c) => {
+      // Do not export Traktor beatgrid markers as Rekordbox POSITION_MARK cues
+      if (c.typeLabel === 'Grid' || /^autogrid$/i.test((c.name || '').trim())) return;
       const startSecNum = (c.startMs || 0) / 1000;
       const startSec = startSecNum.toFixed(3);
-      const num = c.hotcue ? c.hotcue - 1 : -1;
+      const num = c.hotcue != null && c.hotcue >= 1 ? c.hotcue - 1 : -1;
       const isLoop = c.typeLabel === 'Loop';
       const pmType = isLoop ? '4' : '0';
       if (isLoop) {
@@ -929,12 +952,22 @@ export function exportSetlistRekordboxXML(
   });
   xml += '</NODE>\n</NODE>\n</PLAYLISTS>\n</DJ_PLAYLISTS>\n';
 
+  return { xml, exportedCount: ordered.length, placeholderPathCount };
+}
+
+export function exportSetlistRekordboxXML(
+  setlist: SetlistItem[],
+  trackMap: Map<string, Track>,
+  setTitle: string,
+  notation: NotationMode = 'camelot'
+): { exportedCount: number; placeholderPathCount: number } {
+  const { xml, exportedCount, placeholderPathCount } = buildRekordboxXML(setlist, trackMap, setTitle, notation);
   downloadTextFile(
     `HarmonicStudio_rekordbox_${new Date().toISOString().slice(0, 10)}.xml`,
     xml,
     'application/xml;charset=utf-8'
   );
-  return { exportedCount: ordered.length, placeholderPathCount };
+  return { exportedCount, placeholderPathCount };
 }
 
 export function exportSetlistM3U8(setlist: SetlistItem[], trackMap: Map<string, Track>, setTitle: string) {

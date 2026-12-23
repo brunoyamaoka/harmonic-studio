@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Activity, Gauge, Loader2, Pause, Play, RotateCcw, X } from 'lucide-react';
+import { Activity, Gauge, Loader2, Pause, Play, RotateCcw, Sparkles, X } from 'lucide-react';
 import type { LocalAudioAttachment, NotationMode, Track } from '../types';
 import { formatDuration, formatKey, getKeyColor } from '../lib/harmonicEngine';
 
@@ -10,7 +10,9 @@ interface LocalAudioDeckProps {
   keyLock: boolean;
   notation: NotationMode;
   isAnalyzing?: boolean;
+  isClassifying?: boolean;
   onAnalyzeAudio?: (trackId: string) => void;
+  onClassifyAudio?: (trackId: string) => void;
   onClose: () => void;
 }
 
@@ -21,7 +23,9 @@ export const LocalAudioDeck: React.FC<LocalAudioDeckProps> = ({
   keyLock,
   notation,
   isAnalyzing = false,
+  isClassifying = false,
   onAnalyzeAudio,
+  onClassifyAudio,
   onClose,
 }) => {
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -202,6 +206,23 @@ export const LocalAudioDeck: React.FC<LocalAudioDeckProps> = ({
             </button>
           )}
 
+          {onClassifyAudio && audio.file && (
+            <button
+              type="button"
+              disabled={isClassifying || isAnalyzing}
+              onClick={() => onClassifyAudio(track.id)}
+              title="Classificar Subgênero Psytrance, Vibe e Vocal usando recorte de 25s via gemini-decision-1"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-violet-500/35 bg-violet-500/10 hover:bg-violet-500/20 text-[11px] text-violet-200 disabled:opacity-50 transition-colors cursor-pointer"
+            >
+              {isClassifying ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-violet-300" />
+              ) : (
+                <Sparkles className="w-3.5 h-3.5 text-violet-300" />
+              )}
+              <span>{isClassifying ? 'Classificando...' : 'IA Subgênero'}</span>
+            </button>
+          )}
+
           {track.bpm > 0 && (
             <button
               type="button"
@@ -249,25 +270,32 @@ export const LocalAudioDeck: React.FC<LocalAudioDeckProps> = ({
             <strong className="uppercase tracking-wider">Hot Cues</strong>{' '}
             <span className="text-slate-500">(pontos de marcação)</span>
           </span>
-          {track.cues.map((c, idx) => (
-            <button
-              key={`${c.name}_${idx}`}
-              type="button"
-              onClick={() => {
-                seekTo(c.startMs / 1000);
-                if (!isPlaying) void togglePlay();
-              }}
-              className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-[#11141b] hover:bg-amber-500/15 border border-[#252d3e] hover:border-amber-500/40 text-[11px] text-slate-200 transition-colors cursor-pointer"
-            >
-              <span className="font-mono text-[10px] font-bold text-amber-400">
-                {c.hotcue ? `#${c.hotcue}` : `C${idx + 1}`}
-              </span>
-              <span>{c.name}</span>
-              <span className="font-mono text-[10px] text-slate-500 tabular-nums">
-                {formatDuration(c.startMs / 1000)}
-              </span>
-            </button>
-          ))}
+          {track.cues.map((c, idx) => {
+            const isGrid = c.typeLabel === 'Grid' || /^autogrid$/i.test((c.name || '').trim());
+            return (
+              <button
+                key={`${c.name}_${idx}`}
+                type="button"
+                onClick={() => {
+                  seekTo(c.startMs / 1000);
+                  if (!isPlaying) void togglePlay();
+                }}
+                className={`inline-flex items-center gap-1.5 px-2 py-1 rounded border text-[11px] transition-colors cursor-pointer ${
+                  isGrid
+                    ? 'bg-[#0e151f] hover:bg-sky-500/15 border-sky-500/25 text-sky-200/80'
+                    : 'bg-[#11141b] hover:bg-amber-500/15 border-[#252d3e] hover:border-amber-500/40 text-slate-200'
+                }`}
+              >
+                <span className={`font-mono text-[10px] font-bold ${isGrid ? 'text-sky-400' : 'text-amber-400'}`}>
+                  {isGrid ? 'GRID' : c.hotcue ? `#${c.hotcue}` : `C${idx + 1}`}
+                </span>
+                <span>{c.name}</span>
+                <span className="font-mono text-[10px] text-slate-500 tabular-nums">
+                  {formatDuration(c.startMs / 1000)}
+                </span>
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

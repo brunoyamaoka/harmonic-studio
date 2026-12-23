@@ -1,7 +1,7 @@
 import { guess as guessBeatAndOffset } from 'web-audio-beat-detector';
 import type { AudioAnalysisSummary, CuePoint, Track, VibeTag } from '../types';
 
-const ANALYSIS_CACHE_KEY = 'harmonic_studio_audio_analysis_cache_v4';
+const ANALYSIS_CACHE_KEY = 'harmonic_studio_audio_analysis_cache_v5';
 const MAX_CACHE_ENTRIES = 250;
 
 export interface CachedAudioAnalysis {
@@ -94,10 +94,17 @@ function percentile(sortedValues: number[], p: number): number {
   return sortedValues[idx];
 }
 
-function makeCue(name: string, startSec: number, hotcue: number, bpm: number): CuePoint {
+function makeCue(
+  name: string,
+  startSec: number,
+  hotcue: number,
+  bpm: number,
+  beatOffsetSec = 0
+): CuePoint {
   const clampedSec = Math.max(0, startSec);
   const startMs = Math.round(clampedSec * 1000);
-  const beat = bpm > 0 ? Math.round(clampedSec * (bpm / 60)) : 0;
+  const relSec = Math.max(0, clampedSec - Math.max(0, beatOffsetSec));
+  const beat = bpm > 0 ? Math.round(relSec * (bpm / 60)) : 0;
   return {
     name,
     startMs,
@@ -109,12 +116,287 @@ function makeCue(name: string, startSec: number, hotcue: number, bpm: number): C
   };
 }
 
-function snapToPhrase(sec: number, bpm: number, durationSec: number, beatOffsetSec = 0): number {
-  if (bpm <= 0 || bpm < 60 || bpm > 220) return clamp(sec, 0, Math.max(0, durationSec - 1));
+export function snapToPhrase(
+  sec: number,
+  bpm: number,
+  durationSec: number,
+  anchorSec = 0
+): number {
+  const maxSec = Math.max(0, durationSec - 1);
+  if (bpm < 60 || bpm > 220) return clamp(sec, 0, maxSec);
   const barSec = (60 / bpm) * 4;
-  const anchor = beatOffsetSec > 0 && beatOffsetSec < barSec * 4 ? beatOffsetSec : 0;
-  const snapped = anchor + Math.round((sec - anchor) / barSec) * barSec;
-  return clamp(snapped, 0, Math.max(0, durationSec - 1));
+  // Normalize anchor modulo barSec so anchors beyond 4 bars (e.g. a 13.6s first kick) preserve exact bar phase
+  const anchor = anchorSec > 0 ? anchorSec % barSec : 0;
+  let snapped = anchor + Math.round((sec - anchor) / barSec) * barSec;
+  if (snapped < 0) snapped += barSec;
+  return clamp(snapped, 0, maxSec);
+}
+
+export interface KickOnsetEnvelope {
+  hopSec: number;
+  frameCount: number;
+  kickEnv: Float32Array;
+  kickFlux: Float32Array;
+}
+
+/**
+ * Extracts a high-resolution (10 ms hop = 100 Hz) sub/kick transient envelope (40–220 Hz band-pass)
+ * plus causal half-wave rectified attack flux. Designed to detect both punchy sub kicks and
+ * hi-passed Full-On / Psytrance intro kicks without being masked by drop rolling basslines.
+ */
+export function extractKickOnsetEnvelope(
+  buffer: AudioBuffer,
+  hopSec = 0.01
+): KickOnsetEnvelope {
+  const sr = buffer.sampleRate || 44100;
+  const left = buffer.getChannelData(0);
+  const right = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : null;
+  const totalSamples = left.length;
+  const hopSamples = Math.max(64, Math.floor(sr * hopSec));
+  const actualHopSec = hopSamples / sr;
+  const frameCount = Math.floor(totalSamples / hopSamples);
+  if (frameCount <= 0) {
+    return {
+      hopSec: actualHopSec,
+      frameCount: 0,
+      kickEnv: new Float32Array(0),
+      kickFlux: new Float32Array(0),
+    };
+  }
+
+  const stride = sr >= 40000 ? 4 : sr >= 20000 ? 2 : 1;
+  const effRate = sr / stride;
+  const dt = 1 / effRate;
+
+  // 40 Hz 1-pole HP to remove DC/rumble -> 220 Hz 2-pole LP to capture sub + filtered intro kick punch
+  const rcHp = 1 / (2 * Math.PI * 40);
+  const alphaHp = rcHp / (rcHp + dt);
+  const rcLp = 1 / (2 * Math.PI * 220);
+  const alphaLp = dt / (rcLp + dt);
+
+  let prevIn = 0;
+  let hp = 0;
+  let lp1 = 0;
+  let lp2 = 0;
+
+  const kickEnv = new Float32Array(frameCount);
+  for (let f = 0; f < frameCount; f++) {
+    const base = f * hopSamples;
+    const end = Math.min(totalSamples, base + hopSamples);
+    let sumSq = 0;
+    let cnt = 0;
+    for (let i = base; i < end; i += stride) {
+      const s = right ? (left[i] + right[i]) * 0.5 : left[i];
+      hp = alphaHp * (hp + s - prevIn);
+      prevIn = s;
+      lp1 += alphaLp * (hp - lp1);
+      lp2 += alphaLp * (lp1 - lp2);
+      sumSq += lp2 * lp2;
+      cnt++;
+    }
+    kickEnv[f] = cnt > 0 ? Math.sqrt(sumSq / cnt) : 0;
+  }
+
+  // Causal positive attack flux over 1–2 frames (10–20 ms) to capture sharp kick onset transients
+  const kickFlux = new Float32Array(frameCount);
+  for (let f = 1; f < frameCount; f++) {
+    const prevMin = f >= 2 ? Math.min(kickEnv[f - 1], kickEnv[f - 2]) : kickEnv[f - 1];
+    const d = kickEnv[f] - prevMin;
+    kickFlux[f] = d > 0 ? d : 0;
+  }
+
+  return { hopSec: actualHopSec, frameCount, kickEnv, kickFlux };
+}
+
+/**
+ * Estimates the beatgrid phase offset (`firstBeatOffsetSec` in [0, beatSec)) by comb-filtering
+ * the 10 ms kick transient flux at the exact track BPM across the active core (15%–85%).
+ * Works reliably even when BPM already came from ID3 tags or Traktor/rekordbox metadata.
+ */
+export function detectBeatPhaseOffsetSec(
+  kickFlux: Float32Array,
+  hopSec: number,
+  bpm: number,
+  durationSec: number
+): { offsetSec: number; confidence: number } {
+  const n = kickFlux.length;
+  if (bpm < 60 || bpm > 220 || n < 200 || durationSec < 10) {
+    return { offsetSec: 0, confidence: 0 };
+  }
+
+  const beatSec = 60 / bpm;
+  const startSec = durationSec * 0.15;
+  const endSec = Math.min(durationSec * 0.85, startSec + 120);
+  if (endSec - startSec < beatSec * 8) {
+    return { offsetSec: 0, confidence: 0 };
+  }
+
+  const phaseStepSec = 0.005; // 5 ms phase search resolution
+  const steps = Math.max(8, Math.round(beatSec / phaseStepSec));
+  let bestPhi = 0;
+  let bestScore = -1;
+  let scoreSum = 0;
+
+  for (let s = 0; s < steps; s++) {
+    const phi = (s / steps) * beatSec;
+    const firstBeatIdx = Math.ceil((startSec - phi) / beatSec);
+    const lastBeatIdx = Math.floor((endSec - phi) / beatSec);
+    let sum = 0;
+    let count = 0;
+    for (let k = firstBeatIdx; k <= lastBeatIdx; k++) {
+      // Sample onset right at the kick attack (+0..+15 ms) with tighter kernel
+      const f = Math.round((phi + k * beatSec) / hopSec);
+      if (f >= 1 && f < n - 2) {
+        sum += kickFlux[f] * 0.7 + kickFlux[f + 1] * 1.0 + kickFlux[f + 2] * 0.4;
+        count++;
+      }
+    }
+    const avg = count > 0 ? sum / count : 0;
+    scoreSum += avg;
+    if (avg > bestScore) {
+      bestScore = avg;
+      bestPhi = phi;
+    }
+  }
+
+  const meanScore = scoreSum / steps;
+  const confidence = meanScore > 1e-6 ? bestScore / meanScore : 0;
+  // Require clear periodic contrast above flat noise/pad
+  if (confidence < 1.15 || bestScore <= 1e-5) {
+    return { offsetSec: 0, confidence: 0 };
+  }
+
+  // Normalize strictly into [0, beatSec)
+  const normalized = ((bestPhi % beatSec) + beatSec) % beatSec;
+  return {
+    offsetSec: Number(normalized.toFixed(3)),
+    confidence: Number(confidence.toFixed(2)),
+  };
+}
+
+/**
+ * Finds the first real beat-locked kick (Mix-In / 1º Kick) using 10 ms transient flux
+ * and 4-on-the-floor periodicity confirmation. Avoids skipping quiet/filtered Psytrance &
+ * Full-On intros that would otherwise fail a drop-normalized 0.5 s RMS threshold.
+ */
+export function detectFirstKickSec(
+  kickEnv: Float32Array,
+  kickFlux: Float32Array,
+  hopSec: number,
+  bpm: number,
+  beatOffsetSec: number,
+  durationSec: number
+): number | null {
+  const n = kickFlux.length;
+  if (bpm < 60 || bpm > 220 || n < 200 || durationSec < 15) return null;
+
+  const beatSec = 60 / bpm;
+  const totalBeats = Math.floor((durationSec - beatOffsetSec) / beatSec);
+  if (totalBeats < 16) return null;
+
+  const fluxHalfWin = Math.max(1, Math.round(0.03 / hopSec)); // ±30 ms around grid beat
+  const envPostWin = Math.max(2, Math.round(0.05 / hopSec)); // +50 ms body window
+  const preStartOff = Math.max(2, Math.round(0.07 / hopSec)); // -70 ms
+  const preEndOff = Math.max(1, Math.round(0.015 / hopSec)); // -15 ms
+
+  const beatFlux = new Float32Array(totalBeats);
+  const beatEnv = new Float32Array(totalBeats);
+  const beatPunch = new Float32Array(totalBeats);
+
+  for (let k = 0; k < totalBeats; k++) {
+    const center = Math.round((beatOffsetSec + k * beatSec) / hopSec);
+    if (center < 0 || center >= n) continue;
+
+    let maxFlux = 0;
+    const fStart = Math.max(0, center - fluxHalfWin);
+    const fEnd = Math.min(n - 1, center + fluxHalfWin);
+    for (let f = fStart; f <= fEnd; f++) {
+      if (kickFlux[f] > maxFlux) maxFlux = kickFlux[f];
+    }
+
+    let maxEnv = 0;
+    const eStart = Math.max(0, center - 1);
+    const eEnd = Math.min(n - 1, center + envPostWin);
+    for (let f = eStart; f <= eEnd; f++) {
+      if (kickEnv[f] > maxEnv) maxEnv = kickEnv[f];
+    }
+
+    let minPreEnv = maxEnv;
+    const pStart = Math.max(0, center - preStartOff);
+    const pEnd = Math.max(0, center - preEndOff);
+    if (pEnd >= pStart && center >= preEndOff) {
+      minPreEnv = Infinity;
+      for (let f = pStart; f <= pEnd; f++) {
+        if (kickEnv[f] < minPreEnv) minPreEnv = kickEnv[f];
+      }
+      if (!Number.isFinite(minPreEnv)) minPreEnv = 0;
+    } else {
+      // Beat 0 right at track start has silence before it
+      minPreEnv = 0;
+    }
+
+    beatFlux[k] = maxFlux;
+    beatEnv[k] = maxEnv;
+    beatPunch[k] = maxEnv / Math.max(1e-4, minPreEnv);
+  }
+
+  // Calibrate active kick reference from the core of the track (15%–85%)
+  const coreStartBeat = Math.floor(totalBeats * 0.15);
+  const coreEndBeat = Math.floor(totalBeats * 0.85);
+  const coreFluxVals: number[] = [];
+  const coreEnvVals: number[] = [];
+  for (let k = coreStartBeat; k < coreEndBeat; k++) {
+    if (beatFlux[k] > 0) coreFluxVals.push(beatFlux[k]);
+    if (beatEnv[k] > 0) coreEnvVals.push(beatEnv[k]);
+  }
+  if (coreFluxVals.length < 8) return null;
+
+  coreFluxVals.sort((a, b) => a - b);
+  coreEnvVals.sort((a, b) => a - b);
+  const refKickFlux = percentile(coreFluxVals, 0.75);
+  const refKickEnv = percentile(coreEnvVals, 0.75);
+  if (refKickFlux <= 1e-4 || refKickEnv <= 1e-4) return null;
+
+  // Estimate quiet noise floor from lowest 20% of early frames
+  const earlySampleCount = Math.min(n, Math.floor((durationSec * 0.4) / hopSec));
+  const earlyFlux: number[] = [];
+  for (let f = 0; f < earlySampleCount; f += 2) {
+    earlyFlux.push(kickFlux[f]);
+  }
+  earlyFlux.sort((a, b) => a - b);
+  const noiseFloorFlux = percentile(earlyFlux, 0.25);
+
+  const minFluxThresh = Math.max(noiseFloorFlux * 2.5, refKickFlux * 0.12);
+  const minEnvThresh = refKickEnv * 0.08;
+
+  const isKickBeat = new Uint8Array(totalBeats);
+  for (let k = 0; k < totalBeats; k++) {
+    const hasFlux = beatFlux[k] >= minFluxThresh;
+    const hasBody = beatEnv[k] >= minEnvThresh;
+    const hasPunch = beatPunch[k] >= 1.25 || beatFlux[k] >= refKickFlux * 0.3;
+    if (hasFlux && hasBody && hasPunch) {
+      isKickBeat[k] = 1;
+    }
+  }
+
+  // Scan first 42% of track for the earliest confirmed 4-on-the-floor kick sequence
+  const searchEndBeat = Math.min(totalBeats - 4, Math.floor(totalBeats * 0.42));
+  for (let k = 0; k <= searchEndBeat; k++) {
+    if (!isKickBeat[k]) continue;
+
+    // Confirm 3 of 4 consecutive beats (1 bar) and 5 of 8 beats (2 bars) to reject single FX impacts
+    let hits4 = 0;
+    for (let j = 0; j < 4 && k + j < totalBeats; j++) hits4 += isKickBeat[k + j];
+    let hits8 = 0;
+    const span8 = Math.min(8, totalBeats - k);
+    for (let j = 0; j < span8; j++) hits8 += isKickBeat[k + j];
+
+    if (hits4 >= 3 && hits8 >= Math.min(5, span8)) {
+      return Number(Math.max(0, beatOffsetSec + k * beatSec).toFixed(3));
+    }
+  }
+
+  return null;
 }
 
 // Pitch class (0=C..11=B) -> Open Key codes (matches harmonicEngine.ts)
@@ -517,7 +799,31 @@ export function analyzeAudioBuffer(
   const detectedBpm = opts?.detectBpm !== false && bpm <= 0 ? detectBpmFromBuffer(buffer) : bpm;
   const effectiveBpm = bpm > 0 ? bpm : detectedBpm;
   const detectedOpenKey = opts?.detectKey !== false ? detectKeyFromBuffer(buffer) : null;
-  const firstBeatOffsetSec = opts?.firstBeatOffsetSec;
+
+  // Always compute high-res (10 ms) kick onset envelope & beatgrid phase lock,
+  // even when BPM was already provided by ID3 tags or Traktor/rekordbox metadata.
+  const kickEnvelope = extractKickOnsetEnvelope(buffer, 0.01);
+  const beatPhase = detectBeatPhaseOffsetSec(
+    kickEnvelope.kickFlux,
+    kickEnvelope.hopSec,
+    effectiveBpm,
+    durationSec
+  );
+  const firstBeatOffsetSec =
+    beatPhase.confidence >= 1.15
+      ? beatPhase.offsetSec
+      : opts?.firstBeatOffsetSec && opts.firstBeatOffsetSec > 0
+        ? Number(opts.firstBeatOffsetSec.toFixed(3))
+        : 0;
+
+  const firstKickSec = detectFirstKickSec(
+    kickEnvelope.kickEnv,
+    kickEnvelope.kickFlux,
+    kickEnvelope.hopSec,
+    effectiveBpm,
+    firstBeatOffsetSec,
+    durationSec
+  );
 
   const suggestedCues = detectStructuralCues(
     frameRms,
@@ -525,7 +831,8 @@ export function analyzeAudioBuffer(
     frameSec,
     durationSec,
     effectiveBpm,
-    firstBeatOffsetSec ?? 0
+    firstBeatOffsetSec,
+    firstKickSec
   );
 
   return {
@@ -543,9 +850,9 @@ export function analyzeAudioBuffer(
 }
 
 /**
- * Detects 4 mixing-focused structural Hot Cues from Web Audio RMS & bass frames:
- * #1 Mix-In (1º Kick) — first real kick/downbeat to start syncing
- * #2 Drop — main groove / bassline entry
+ * Detects 4 mixing-focused structural Hot Cues from Web Audio 10 ms kick transients + 0.5 s RMS/bass frames:
+ * #1 Mix-In (1º Kick) — first real beat-locked kick/downbeat (handles quiet/filtered Psytrance & Full-On intros)
+ * #2 Drop — main groove / rolling bassline entry snapped to bar grid anchored at 1º Kick
  * #3 Mix-Out (Play Próx.) — optimal 16–32 bar transition entry point in final third
  * #4 Fim Mix (Limite) — last safe point before bass/energy fades out
  */
@@ -555,11 +862,12 @@ function detectStructuralCues(
   frameSec: number,
   durationSec: number,
   bpm: number,
-  beatOffsetSec = 0
+  beatOffsetSec = 0,
+  firstKickSec: number | null = null
 ): CuePoint[] {
   const n = frameRms.length;
   if (n < 12 || durationSec < 20) {
-    return [makeCue('Mix-In (1º Kick)', beatOffsetSec, 1, bpm)];
+    return [makeCue('Mix-In (1º Kick)', firstKickSec ?? beatOffsetSec, 1, bpm, beatOffsetSec)];
   }
 
   const raw = frameRms.map((r, i) => r * 0.65 + frameBass[i] * 0.35);
@@ -579,31 +887,42 @@ function detectStructuralCues(
     return sum / (e - s);
   };
 
-  // 1. Mix-In (1º Kick): first frame in first 35% with sustained kick/bass onset
-  let mixInIdx = -1;
-  const searchKickEnd = Math.floor(n * 0.35);
-  for (let i = 0; i < searchKickEnd; i++) {
-    const bassHere = normBass[i];
-    const bassNext2s = windowAvg(normBass, i, i + 4);
-    if (bassHere >= 0.32 && bassNext2s >= 0.28) {
-      mixInIdx = i;
-      break;
-    }
-  }
-  if (mixInIdx < 0) {
-    // Fallback: first audible frame above 14% energy
-    mixInIdx = 0;
-    for (let i = 0; i < Math.floor(n * 0.25); i++) {
-      if (norm[i] >= 0.14) {
+  const barSec = bpm >= 60 && bpm <= 220 ? (60 / bpm) * 4 : 1.85;
+
+  // 1. Mix-In (1º Kick): prefer high-resolution 10 ms periodic kick transient detection
+  let mixInSec: number;
+  let phraseAnchorSec = beatOffsetSec;
+  if (firstKickSec !== null && Number.isFinite(firstKickSec) && firstKickSec >= 0) {
+    mixInSec = clamp(firstKickSec, 0, Math.max(0, durationSec - 1));
+    phraseAnchorSec = mixInSec;
+  } else {
+    let mixInIdx = -1;
+    const searchKickEnd = Math.floor(n * 0.35);
+    for (let i = 0; i < searchKickEnd; i++) {
+      const bassHere = normBass[i];
+      const bassNext2s = windowAvg(normBass, i, i + 4);
+      if (bassHere >= 0.24 && bassNext2s >= 0.2) {
         mixInIdx = i;
         break;
       }
     }
+    if (mixInIdx < 0) {
+      mixInIdx = 0;
+      for (let i = 0; i < Math.floor(n * 0.25); i++) {
+        if (norm[i] >= 0.14) {
+          mixInIdx = i;
+          break;
+        }
+      }
+    }
+    mixInSec = snapToPhrase(mixInIdx * frameSec, bpm, durationSec, beatOffsetSec);
+    phraseAnchorSec = mixInSec;
   }
-  const mixInSec = snapToPhrase(mixInIdx * frameSec, bpm, durationSec, beatOffsetSec);
 
-  // 2. Drop: biggest upward energy + bass jump between mixIn + 8s and 62% of track
-  const dropStart = Math.max(mixInIdx + Math.round(8 / frameSec), Math.floor(n * 0.12));
+  const mixInIdx = clamp(Math.floor(mixInSec / frameSec), 0, n - 1);
+
+  // 2. Drop: biggest upward rolling-bassline + energy jump after at least 4 bars from Mix-In, up to 62%
+  const dropStart = Math.max(mixInIdx + Math.round((barSec * 4) / frameSec), Math.floor(n * 0.1));
   const dropEnd = Math.min(n - 16, Math.floor(n * 0.62));
   let bestDropIdx = Math.max(dropStart, Math.floor(n * 0.25));
   let bestDropScore = -Infinity;
@@ -611,37 +930,47 @@ function detectStructuralCues(
   for (let i = dropStart; i < dropEnd; i++) {
     const prevAvg = windowAvg(norm, i - 12, i);
     const nextAvg = windowAvg(norm, i, i + 16);
+    const prevBass = windowAvg(normBass, i - 12, i);
     const bassAfter = windowAvg(normBass, i, i + 16);
-    const jump = nextAvg - prevAvg;
-    const score = jump * 1.45 + nextAvg * 0.55 + bassAfter * 0.55;
-    if (score > bestDropScore && nextAvg >= 0.52) {
+    const rmsJump = nextAvg - prevAvg;
+    const bassJump = bassAfter - prevBass;
+    const score = rmsJump * 1.15 + bassJump * 1.45 + nextAvg * 0.45 + bassAfter * 0.65;
+    if (score > bestDropScore && nextAvg >= 0.52 && bassAfter >= 0.48) {
       bestDropScore = score;
       bestDropIdx = i;
     }
   }
-  const dropSec = snapToPhrase(bestDropIdx * frameSec, bpm, durationSec, beatOffsetSec);
+  const dropSec = snapToPhrase(bestDropIdx * frameSec, bpm, durationSec, phraseAnchorSec);
 
-  // 4. Fim Mix (Limite): last safe point where bass/energy drops permanently in last 32%
-  const endScanStart = Math.floor(n * 0.68);
-  const endScanEnd = Math.floor(n * 0.96);
+  // 4. Fim Mix (Limite): last safe point where bass/energy stays sustained in final 35%
+  const endScanStart = Math.floor(n * 0.65);
+  const endScanEnd = Math.floor(n * 0.97);
   let fimMixIdx = -1;
   for (let i = endScanEnd - 1; i >= endScanStart; i--) {
     const bassBefore = windowAvg(normBass, i - 8, i);
     const energyBefore = windowAvg(norm, i - 8, i);
-    if (bassBefore >= 0.35 && energyBefore >= 0.42) {
+    if (bassBefore >= 0.32 && energyBefore >= 0.38) {
       fimMixIdx = i;
       break;
     }
   }
-  const barSec = bpm >= 60 && bpm <= 220 ? (60 / bpm) * 4 : 1.85;
   const fimMixSecRaw =
     fimMixIdx >= 0 ? fimMixIdx * frameSec : Math.max(durationSec * 0.84, durationSec - barSec * 8);
-  const fimMixSec = snapToPhrase(clamp(fimMixSecRaw, durationSec * 0.72, durationSec - 6), bpm, durationSec, beatOffsetSec);
+  const fimMixSec = snapToPhrase(
+    clamp(fimMixSecRaw, durationSec * 0.72, durationSec - 6),
+    bpm,
+    durationSec,
+    phraseAnchorSec
+  );
 
   // 3. Mix-Out (Play Próx.): 16 or 32 bars before Fim Mix (optimal mixing window)
-  const targetPhraseWindowSec = durationSec >= 210 ? barSec * 32 : barSec * 16;
-  const idealMixOutSec = clamp(fimMixSec - targetPhraseWindowSec, Math.max(dropSec + 16, durationSec * 0.56), fimMixSec - 12);
-  const mixOutSec = snapToPhrase(idealMixOutSec, bpm, durationSec, beatOffsetSec);
+  const targetPhraseWindowSec = durationSec >= 240 ? barSec * 32 : barSec * 16;
+  const idealMixOutSec = clamp(
+    fimMixSec - targetPhraseWindowSec,
+    Math.max(dropSec + barSec * 8, durationSec * 0.54),
+    fimMixSec - Math.max(8, barSec * 4)
+  );
+  const mixOutSec = snapToPhrase(idealMixOutSec, bpm, durationSec, phraseAnchorSec);
 
   const rawCues: Array<{ name: string; sec: number }> = [
     { name: 'Mix-In (1º Kick)', sec: mixInSec },
@@ -654,7 +983,7 @@ function detectStructuralCues(
   for (const c of rawCues) {
     const last = filtered[filtered.length - 1];
     if (last && Math.abs(c.sec - last.startMs / 1000) < 8) continue;
-    filtered.push(makeCue(c.name, c.sec, filtered.length + 1, bpm));
+    filtered.push(makeCue(c.name, c.sec, filtered.length + 1, bpm, beatOffsetSec));
   }
 
   return filtered;
