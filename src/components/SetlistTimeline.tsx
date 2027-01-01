@@ -64,6 +64,7 @@ interface SetlistTimelineProps {
   onSaveSnapshot: () => void;
   onOpenCreatorKit: () => void;
   onOpenVersions: () => void;
+  onSuggestNext?: (key: string | null, bpm: number | null) => void;
 }
 
 export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
@@ -94,12 +95,41 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
   onSaveSnapshot,
   onOpenCreatorKit,
   onOpenVersions,
+  onSuggestNext,
 }) => {
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [dropTargetIdx, setDropTargetIdx] = useState<number | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const exportMenuRef = useRef<HTMLDivElement>(null);
+
+  const rows = useMemo(() => {
+    return setlist
+      .map((item) => ({ item, track: trackMap.get(item.trackId) }))
+      .filter((x): x is { item: SetlistItem; track: Track } => Boolean(x.track));
+  }, [setlist, trackMap]);
+
+  const bpmStats = useMemo(() => {
+    const raw = rows.map((r) => (r.track.bpm && r.track.bpm > 0 ? r.track.bpm : targetBpm || 0));
+    const valid = raw.filter((b) => b > 0);
+    if (valid.length === 0) return { arc: [] as number[], min: 0, max: 0 };
+    return {
+      arc: raw,
+      min: Math.round(Math.min(...valid)),
+      max: Math.round(Math.max(...valid)),
+    };
+  }, [rows, targetBpm]);
+
+  const lastTrackInfo = useMemo(() => {
+    if (rows.length === 0) return null;
+    const last = rows[rows.length - 1];
+    const ac = calculateAcousticState(last.track, targetBpm, keyLock, last.item.transpose || 0);
+    return {
+      key: ac.effectiveKey,
+      bpm: last.track.bpm && last.track.bpm > 0 ? Math.round(last.track.bpm) : null,
+      title: last.track.title,
+    };
+  }, [rows, targetBpm, keyLock]);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -111,7 +141,7 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
     return () => document.removeEventListener('mousedown', onDocClick);
   }, []);
 
-  // Desenhar Curva de Energia (com linha-guia pontilhada da curva escolhida na harmonização)
+  // Desenhar Curva de Energia (E1–E5) + linha de BPM sobreposta
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -143,6 +173,18 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
     const spanX = Math.max(1, width - padX * 2);
     const yForEnergy = (e: number) => height - 8 - ((Math.max(1, Math.min(5, e)) - 1) / 4) * (height - 18);
 
+    const downsample = (values: number[]) => {
+      if (values.length <= 48) return values;
+      const bins = 36;
+      return Array.from({ length: bins }, (_, b) => {
+        const start = Math.floor((b / bins) * values.length);
+        const end = Math.max(start + 1, Math.floor(((b + 1) / bins) * values.length));
+        let sum = 0;
+        for (let i = start; i < end; i++) sum += values[i];
+        return sum / (end - start);
+      });
+    };
+
     // Linha-guia pontilhada da curva escolhida na harmonização
     if (activeEnergyCurve && activeEnergyCurve !== 'keep' && arc.length > 1) {
       const steps = 40;
@@ -163,18 +205,31 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
       ctx.restore();
     }
 
-    // Para sets muito longos (> 48 faixas), suavizar por janelas para mostrar claramente os picos
-    let plotValues: number[] = arc;
-    if (arc.length > 48) {
-      const bins = 36;
-      plotValues = Array.from({ length: bins }, (_, b) => {
-        const start = Math.floor((b / bins) * arc.length);
-        const end = Math.max(start + 1, Math.floor(((b + 1) / bins) * arc.length));
-        let sum = 0;
-        for (let i = start; i < end; i++) sum += arc[i];
-        return sum / (end - start);
+    // Linha secundária de BPM (âmbar) normalizada no mesmo eixo
+    const bpmValid = bpmStats.arc.filter((b) => b > 0);
+    if (bpmValid.length > 1) {
+      const bpmValues = downsample(bpmStats.arc);
+      const minBpm = bpmStats.min;
+      const maxBpm = bpmStats.max;
+      const range = Math.max(4, maxBpm - minBpm);
+      const bpmPts = bpmValues.map((b, i) => {
+        const norm = maxBpm === minBpm ? 0.5 : (b - minBpm) / range;
+        return {
+          x: padX + (i / (bpmValues.length - 1)) * spanX,
+          y: height - 10 - norm * (height - 22),
+        };
       });
+      ctx.save();
+      ctx.beginPath();
+      bpmPts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.78)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
     }
+
+    // Para sets muito longos (> 48 faixas), suavizar por janelas para mostrar claramente os picos
+    const plotValues = downsample(arc);
 
     const pts = plotValues.map((e, i) => ({
       x: plotValues.length === 1 ? width / 2 : padX + (i / (plotValues.length - 1)) * spanX,
@@ -213,13 +268,7 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
         ctx.stroke();
       });
     }
-  }, [scorecard.energyArc, activeEnergyCurve]);
-
-  const rows = useMemo(() => {
-    return setlist
-      .map((item) => ({ item, track: trackMap.get(item.trackId) }))
-      .filter((x): x is { item: SetlistItem; track: Track } => Boolean(x.track));
-  }, [setlist, trackMap]);
+  }, [scorecard.energyArc, activeEnergyCurve, bpmStats]);
 
   const fluencyColor =
     scorecard.fluency >= 85
@@ -466,8 +515,21 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
 
         {rows.length > 0 && (
           <div className="rounded-lg bg-[#10141d] border border-[#1d2433] px-2 pt-1.5 pb-1">
-            <div className="flex items-center justify-between text-[10px] text-slate-500 px-1 mb-0.5">
-              <span>Curva de Energia (E1–E5)</span>
+            <div className="flex items-center justify-between gap-2 text-[10px] text-slate-500 px-1 mb-0.5 flex-wrap">
+              <span className="inline-flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 text-slate-400">
+                  <span className="w-2 h-0.5 rounded-full bg-sky-400 inline-block" />
+                  Energia (E1–E5)
+                </span>
+                {bpmStats.max > 0 && (
+                  <span className="inline-flex items-center gap-1 text-amber-300/90 font-mono tabular-nums">
+                    <span className="w-2 h-0.5 rounded-full bg-amber-400 inline-block" />
+                    {bpmStats.min === bpmStats.max
+                      ? `${bpmStats.min} BPM`
+                      : `${bpmStats.min}–${bpmStats.max} BPM`}
+                  </span>
+                )}
+              </span>
               <span className="font-mono tabular-nums">
                 <span className="text-emerald-400">{scorecard.greenCount} suaves</span>
                 {' · '}
@@ -785,6 +847,33 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
               </div>
             );
           })
+        )}
+
+        {onSuggestNext && lastTrackInfo && (
+          <div className="pt-2 pb-1">
+            <button
+              type="button"
+              onClick={() => onSuggestNext(lastTrackInfo.key, lastTrackInfo.bpm)}
+              className="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 border border-dashed border-sky-400/40 text-sky-200 text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+              <span className="truncate">
+                Sugerir próxima faixa
+                {(lastTrackInfo.key || lastTrackInfo.bpm) && (
+                  <span className="text-sky-300/75 font-mono font-normal ml-1.5">
+                    (
+                    {[
+                      lastTrackInfo.key ? formatKey(lastTrackInfo.key, notation) : null,
+                      lastTrackInfo.bpm ? `${lastTrackInfo.bpm} BPM` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                    )
+                  </span>
+                )}
+              </span>
+            </button>
+          </div>
         )}
       </div>
     </section>

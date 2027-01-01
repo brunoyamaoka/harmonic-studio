@@ -1514,6 +1514,14 @@ export default function App() {
       <TopBar
         soundEnabled={prefs.sound}
         onToggleSound={() => setPrefs((p) => ({ ...p, sound: !p.sound }))}
+        setupProfile={setupProfile}
+        onChangeSetupProfile={handleChangeSetupProfile}
+        notation={prefs.notation}
+        onChangeNotation={(notation: NotationMode) => setPrefs((p) => ({ ...p, notation }))}
+        onOpenImport={() => setImportModalOpen(true)}
+        onOpenHarmonizer={() => setHarmonizerOpen(true)}
+        onOpenCuration={() => setCurationOpen(true)}
+        onOpenCreatorKit={() => setCreatorKitOpen(true)}
         user={user}
         cloudSyncStatus={cloudSyncStatus}
         onSignOut={() => {
@@ -1795,6 +1803,25 @@ export default function App() {
             activeEnergyCurve={activeEnergyCurve}
             onOpenCreatorKit={() => setCreatorKitOpen(true)}
             onOpenVersions={() => setVersionsOpen(true)}
+            onSuggestNext={(key, bpm) => {
+              setPrefs((p) => ({
+                ...p,
+                selectedKey: key && OPEN_KEY_DATA[key] ? key : p.selectedKey,
+                targetBpm: bpm && bpm > 0 ? bpm : p.targetBpm,
+              }));
+              setSearchQuery('');
+              setCompatFilter('COMPAT_ALL');
+              setSortMode('COMPAT');
+              setMobilePanel('library');
+              const parts: string[] = [];
+              if (key) parts.push(formatKey(key, prefs.notation));
+              if (bpm) parts.push(`${bpm} BPM`);
+              showToast(
+                parts.length > 0
+                  ? `Biblioteca filtrada para próximas faixas compatíveis (${parts.join(' · ')}).`
+                  : 'Biblioteca filtrada por compatibilidade harmônica.'
+              );
+            }}
           />
         </div>
       </main>
