@@ -137,12 +137,15 @@ export interface KickOnsetEnvelope {
   frameCount: number;
   kickEnv: Float32Array;
   kickFlux: Float32Array;
+  highKickEnv?: Float32Array;
+  highKickFlux?: Float32Array;
 }
 
 /**
- * Extracts a high-resolution (10 ms hop = 100 Hz) sub/kick transient envelope (40–220 Hz band-pass)
- * plus causal half-wave rectified attack flux. Designed to detect both punchy sub kicks and
- * hi-passed Full-On / Psytrance intro kicks without being masked by drop rolling basslines.
+ * Extracts a high-resolution (10 ms hop = 100 Hz) dual-band transient envelope:
+ * - Primary sub/kick band (40–220 Hz): punchy full-range kicks.
+ * - Secondary filtered-kick band (220–950 Hz): catches heavily hi-passed Psytrance / Full-On
+ *   intro kicks whose sub energy is filtered out.
  */
 export function extractKickOnsetEnvelope(
   buffer: AudioBuffer,
@@ -161,6 +164,8 @@ export function extractKickOnsetEnvelope(
       frameCount: 0,
       kickEnv: new Float32Array(0),
       kickFlux: new Float32Array(0),
+      highKickEnv: new Float32Array(0),
+      highKickFlux: new Float32Array(0),
     };
   }
 
@@ -168,22 +173,34 @@ export function extractKickOnsetEnvelope(
   const effRate = sr / stride;
   const dt = 1 / effRate;
 
-  // 40 Hz 1-pole HP to remove DC/rumble -> 220 Hz 2-pole LP to capture sub + filtered intro kick punch
+  // Primary: 40 Hz 1-pole HP to remove DC/rumble -> 220 Hz 2-pole LP to capture sub + kick punch
   const rcHp = 1 / (2 * Math.PI * 40);
   const alphaHp = rcHp / (rcHp + dt);
   const rcLp = 1 / (2 * Math.PI * 220);
   const alphaLp = dt / (rcLp + dt);
+
+  // Secondary: 220 Hz 1-pole HP -> 950 Hz 1-pole LP to capture heavily filtered (HPF) intro kicks
+  const rcHighHp = 1 / (2 * Math.PI * 220);
+  const alphaHighHp = rcHighHp / (rcHighHp + dt);
+  const rcHighLp = 1 / (2 * Math.PI * 950);
+  const alphaHighLp = dt / (rcHighLp + dt);
 
   let prevIn = 0;
   let hp = 0;
   let lp1 = 0;
   let lp2 = 0;
 
+  let prevInHigh = 0;
+  let highHp = 0;
+  let highLp = 0;
+
   const kickEnv = new Float32Array(frameCount);
+  const highKickEnv = new Float32Array(frameCount);
   for (let f = 0; f < frameCount; f++) {
     const base = f * hopSamples;
     const end = Math.min(totalSamples, base + hopSamples);
     let sumSq = 0;
+    let sumHighSq = 0;
     let cnt = 0;
     for (let i = base; i < end; i += stride) {
       const s = right ? (left[i] + right[i]) * 0.5 : left[i];
@@ -192,20 +209,33 @@ export function extractKickOnsetEnvelope(
       lp1 += alphaLp * (hp - lp1);
       lp2 += alphaLp * (lp1 - lp2);
       sumSq += lp2 * lp2;
+
+      highHp = alphaHighHp * (highHp + s - prevInHigh);
+      prevInHigh = s;
+      highLp += alphaHighLp * (highHp - highLp);
+      sumHighSq += highLp * highLp;
+
       cnt++;
     }
     kickEnv[f] = cnt > 0 ? Math.sqrt(sumSq / cnt) : 0;
+    highKickEnv[f] = cnt > 0 ? Math.sqrt(sumHighSq / cnt) : 0;
   }
 
   // Causal positive attack flux over 1–2 frames (10–20 ms) to capture sharp kick onset transients
   const kickFlux = new Float32Array(frameCount);
+  const highKickFlux = new Float32Array(frameCount);
   for (let f = 1; f < frameCount; f++) {
     const prevMin = f >= 2 ? Math.min(kickEnv[f - 1], kickEnv[f - 2]) : kickEnv[f - 1];
     const d = kickEnv[f] - prevMin;
     kickFlux[f] = d > 0 ? d : 0;
+
+    const prevHighMin =
+      f >= 2 ? Math.min(highKickEnv[f - 1], highKickEnv[f - 2]) : highKickEnv[f - 1];
+    const dh = highKickEnv[f] - prevHighMin;
+    highKickFlux[f] = dh > 0 ? dh : 0;
   }
 
-  return { hopSec: actualHopSec, frameCount, kickEnv, kickFlux };
+  return { hopSec: actualHopSec, frameCount, kickEnv, kickFlux, highKickEnv, highKickFlux };
 }
 
 /**
@@ -244,10 +274,10 @@ export function detectBeatPhaseOffsetSec(
     let sum = 0;
     let count = 0;
     for (let k = firstBeatIdx; k <= lastBeatIdx; k++) {
-      // Sample onset right at the kick attack (+0..+15 ms) with tighter kernel
+      // Sample onset centered right on the beat attack (-10..+10 ms) to avoid +10 ms bias
       const f = Math.round((phi + k * beatSec) / hopSec);
-      if (f >= 1 && f < n - 2) {
-        sum += kickFlux[f] * 0.7 + kickFlux[f + 1] * 1.0 + kickFlux[f + 2] * 0.4;
+      if (f >= 1 && f < n - 1) {
+        sum += kickFlux[f - 1] * 0.45 + kickFlux[f] * 1.0 + kickFlux[f + 1] * 0.45;
         count++;
       }
     }
@@ -285,7 +315,8 @@ export function detectFirstKickSec(
   hopSec: number,
   bpm: number,
   beatOffsetSec: number,
-  durationSec: number
+  durationSec: number,
+  filteredBand?: { env: Float32Array; flux: Float32Array }
 ): number | null {
   const n = kickFlux.length;
   if (bpm < 60 || bpm > 220 || n < 200 || durationSec < 15) return null;
@@ -299,46 +330,57 @@ export function detectFirstKickSec(
   const preStartOff = Math.max(2, Math.round(0.07 / hopSec)); // -70 ms
   const preEndOff = Math.max(1, Math.round(0.015 / hopSec)); // -15 ms
 
-  const beatFlux = new Float32Array(totalBeats);
-  const beatEnv = new Float32Array(totalBeats);
-  const beatPunch = new Float32Array(totalBeats);
+  const sampleBeatMetrics = (envArr: Float32Array, fluxArr: Float32Array, count: number) => {
+    const flux = new Float32Array(count);
+    const env = new Float32Array(count);
+    const punch = new Float32Array(count);
+    const len = fluxArr.length;
 
-  for (let k = 0; k < totalBeats; k++) {
-    const center = Math.round((beatOffsetSec + k * beatSec) / hopSec);
-    if (center < 0 || center >= n) continue;
+    for (let k = 0; k < count; k++) {
+      const center = Math.round((beatOffsetSec + k * beatSec) / hopSec);
+      if (center < 0 || center >= len) continue;
 
-    let maxFlux = 0;
-    const fStart = Math.max(0, center - fluxHalfWin);
-    const fEnd = Math.min(n - 1, center + fluxHalfWin);
-    for (let f = fStart; f <= fEnd; f++) {
-      if (kickFlux[f] > maxFlux) maxFlux = kickFlux[f];
-    }
-
-    let maxEnv = 0;
-    const eStart = Math.max(0, center - 1);
-    const eEnd = Math.min(n - 1, center + envPostWin);
-    for (let f = eStart; f <= eEnd; f++) {
-      if (kickEnv[f] > maxEnv) maxEnv = kickEnv[f];
-    }
-
-    let minPreEnv = maxEnv;
-    const pStart = Math.max(0, center - preStartOff);
-    const pEnd = Math.max(0, center - preEndOff);
-    if (pEnd >= pStart && center >= preEndOff) {
-      minPreEnv = Infinity;
-      for (let f = pStart; f <= pEnd; f++) {
-        if (kickEnv[f] < minPreEnv) minPreEnv = kickEnv[f];
+      let maxFlux = 0;
+      const fStart = Math.max(0, center - fluxHalfWin);
+      const fEnd = Math.min(len - 1, center + fluxHalfWin);
+      for (let f = fStart; f <= fEnd; f++) {
+        if (fluxArr[f] > maxFlux) maxFlux = fluxArr[f];
       }
-      if (!Number.isFinite(minPreEnv)) minPreEnv = 0;
-    } else {
-      // Beat 0 right at track start has silence before it
-      minPreEnv = 0;
+
+      let maxEnv = 0;
+      const eStart = Math.max(0, center - 1);
+      const eEnd = Math.min(len - 1, center + envPostWin);
+      for (let f = eStart; f <= eEnd; f++) {
+        if (envArr[f] > maxEnv) maxEnv = envArr[f];
+      }
+
+      let minPreEnv = maxEnv;
+      const pStart = Math.max(0, center - preStartOff);
+      const pEnd = Math.max(0, center - preEndOff);
+      if (pEnd >= pStart && center >= preEndOff) {
+        minPreEnv = Infinity;
+        for (let f = pStart; f <= pEnd; f++) {
+          if (envArr[f] < minPreEnv) minPreEnv = envArr[f];
+        }
+        if (!Number.isFinite(minPreEnv)) minPreEnv = 0;
+      } else {
+        // Beat 0 right at track start has silence before it
+        minPreEnv = 0;
+      }
+
+      flux[k] = maxFlux;
+      env[k] = maxEnv;
+      punch[k] = maxEnv / Math.max(1e-4, minPreEnv);
     }
 
-    beatFlux[k] = maxFlux;
-    beatEnv[k] = maxEnv;
-    beatPunch[k] = maxEnv / Math.max(1e-4, minPreEnv);
-  }
+    return { flux, env, punch };
+  };
+
+  const { flux: beatFlux, env: beatEnv, punch: beatPunch } = sampleBeatMetrics(
+    kickEnv,
+    kickFlux,
+    totalBeats
+  );
 
   // Calibrate active kick reference from the core of the track (15%–85%)
   const coreStartBeat = Math.floor(totalBeats * 0.15);
@@ -357,8 +399,8 @@ export function detectFirstKickSec(
   const refKickEnv = percentile(coreEnvVals, 0.75);
   if (refKickFlux <= 1e-4 || refKickEnv <= 1e-4) return null;
 
-  // Estimate quiet noise floor from lowest 20% of early frames
-  const earlySampleCount = Math.min(n, Math.floor((durationSec * 0.4) / hopSec));
+  // Estimate quiet noise floor from lowest 25% of early frames
+  const earlySampleCount = Math.min(n, Math.floor((durationSec * 0.45) / hopSec));
   const earlyFlux: number[] = [];
   for (let f = 0; f < earlySampleCount; f += 2) {
     earlyFlux.push(kickFlux[f]);
@@ -379,8 +421,9 @@ export function detectFirstKickSec(
     }
   }
 
-  // Scan first 42% of track for the earliest confirmed 4-on-the-floor kick sequence
-  const searchEndBeat = Math.min(totalBeats - 4, Math.floor(totalBeats * 0.42));
+  // Scan first 55% of track for the earliest confirmed 4-on-the-floor kick sequence (handles long intros)
+  const searchEndBeat = Math.min(totalBeats - 4, Math.floor(totalBeats * 0.55));
+  let confirmedBeat = -1;
   for (let k = 0; k <= searchEndBeat; k++) {
     if (!isKickBeat[k]) continue;
 
@@ -392,11 +435,98 @@ export function detectFirstKickSec(
     for (let j = 0; j < span8; j++) hits8 += isKickBeat[k + j];
 
     if (hits4 >= 3 && hits8 >= Math.min(5, span8)) {
-      return Number(Math.max(0, beatOffsetSec + k * beatSec).toFixed(3));
+      confirmedBeat = k;
+      break;
     }
   }
 
-  return null;
+  if (confirmedBeat < 0) return null;
+
+  // Recover heavily filtered (HPF) intro kicks that happened before the confirmed sub kick
+  // (including across a pre-drop breakdown where beat-by-beat backtracking would otherwise stop)
+  let firstKickBeat = confirmedBeat;
+  if (confirmedBeat > 0) {
+    const hasHigh =
+      filteredBand &&
+      filteredBand.env.length === kickEnv.length &&
+      filteredBand.flux.length === kickFlux.length;
+    const highMetrics = hasHigh
+      ? sampleBeatMetrics(
+          filteredBand!.env,
+          filteredBand!.flux,
+          Math.min(totalBeats, confirmedBeat + 32)
+        )
+      : null;
+
+    let highFloor = 0;
+    let highRef = 0;
+    if (highMetrics) {
+      const preVals: number[] = [];
+      for (let k = 0; k < confirmedBeat; k++) preVals.push(highMetrics.flux[k]);
+      preVals.sort((a, b) => a - b);
+      highFloor = percentile(preVals, 0.25);
+
+      const refVals: number[] = [];
+      const refEnd = Math.min(highMetrics.flux.length, confirmedBeat + 32);
+      for (let k = confirmedBeat; k < refEnd; k++) {
+        if (highMetrics.flux[k] > 0) refVals.push(highMetrics.flux[k]);
+      }
+      refVals.sort((a, b) => a - b);
+      highRef = refVals.length > 0 ? percentile(refVals, 0.75) : 0;
+    }
+
+    const lowBackFluxMin = Math.max(noiseFloorFlux * 2.0, refKickFlux * 0.04);
+    const highBackFluxMin = Math.max(highFloor * 3.0, highRef * 0.08, 1e-4);
+
+    // 1) Continuous beat-by-beat backtracking right before the confirmed kick
+    let consecutiveMisses = 0;
+    let candidate = confirmedBeat;
+    for (let k = confirmedBeat - 1; k >= 0; k--) {
+      const lowHit = beatFlux[k] >= lowBackFluxMin && beatPunch[k] >= 1.3;
+      const highHit =
+        highMetrics !== null &&
+        highRef > 1e-4 &&
+        highMetrics.flux[k] >= highBackFluxMin &&
+        highMetrics.punch[k] >= 1.35;
+
+      if (lowHit || highHit) {
+        candidate = k;
+        consecutiveMisses = 0;
+      } else {
+        consecutiveMisses++;
+        if (consecutiveMisses >= 2) break;
+      }
+    }
+
+    if (confirmedBeat - candidate >= 2) {
+      firstKickBeat = candidate;
+    }
+
+    // 2) If a breakdown separates an earlier filtered kick intro from the drop,
+    //    scan earlier beats for a periodic 4-on-the-floor sequence on the filtered band
+    if (highMetrics !== null && highRef > 1e-4 && firstKickBeat >= 8) {
+      const isHighKick = new Uint8Array(firstKickBeat);
+      for (let k = 0; k < firstKickBeat; k++) {
+        if (highMetrics.flux[k] >= highBackFluxMin && highMetrics.punch[k] >= 1.35) {
+          isHighKick[k] = 1;
+        }
+      }
+      for (let k = 0; k <= firstKickBeat - 4; k++) {
+        if (!isHighKick[k]) continue;
+        let hits4 = 0;
+        for (let j = 0; j < 4 && k + j < firstKickBeat; j++) hits4 += isHighKick[k + j];
+        let hits8 = 0;
+        const span8 = Math.min(8, firstKickBeat - k);
+        for (let j = 0; j < span8; j++) hits8 += isHighKick[k + j];
+        if (hits4 >= 3 && hits8 >= Math.min(5, span8)) {
+          firstKickBeat = k;
+          break;
+        }
+      }
+    }
+  }
+
+  return Number(Math.max(0, beatOffsetSec + firstKickBeat * beatSec).toFixed(3));
 }
 
 // Pitch class (0=C..11=B) -> Open Key codes (matches harmonicEngine.ts)
@@ -827,7 +957,10 @@ export function analyzeAudioBuffer(
     kickEnvelope.hopSec,
     effectiveBpm,
     firstBeatOffsetSec,
-    durationSec
+    durationSec,
+    kickEnvelope.highKickEnv && kickEnvelope.highKickFlux
+      ? { env: kickEnvelope.highKickEnv, flux: kickEnvelope.highKickFlux }
+      : undefined
   );
 
   const gridAnchorSec =
@@ -1029,7 +1162,7 @@ function detectStructuralCues(
   for (const c of rawCues) {
     const last = filtered[filtered.length - 1];
     if (last && Math.abs(c.sec - last.startMs / 1000) < 8) continue;
-    filtered.push(makeCue(c.name, c.sec, filtered.length + 1, bpm, effectiveBeatAnchor));
+    filtered.push(makeCue(c.name, c.sec, filtered.length + 1, bpm, phraseAnchorSec));
   }
 
   return filtered;

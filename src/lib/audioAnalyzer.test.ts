@@ -346,4 +346,81 @@ describe('audioAnalyzer — Psytrance / Full-On Beatgrid & Structural Hot Cues',
       expect(Math.abs(barsFromGrid - Math.round(barsFromGrid))).toBeLessThan(0.05);
     }
   });
+
+  it('backtracks into heavily hi-passed (380–650 Hz) intro kicks via the secondary mid-punch band', () => {
+    const track = synthesizeFullOnTrack({
+      bpm: 142,
+      offsetSec: 0.18,
+      introKickAmp: 0.22,
+      introKickStartFreq: 650,
+      introKickEndFreq: 380,
+    });
+
+    const env = extractKickOnsetEnvelope(track.buffer, 0.01);
+    const phase = detectBeatPhaseOffsetSec(env.kickFlux, env.hopSec, track.bpm, track.buffer.duration);
+    expect(Math.abs(phase.offsetSec - track.offsetSec)).toBeLessThan(0.025);
+
+    const firstKick = detectFirstKickSec(
+      env.kickEnv,
+      env.kickFlux,
+      env.hopSec,
+      track.bpm,
+      phase.offsetSec,
+      track.buffer.duration,
+      env.highKickEnv && env.highKickFlux
+        ? { env: env.highKickEnv, flux: env.highKickFlux }
+        : undefined
+    );
+    expect(firstKick).not.toBeNull();
+    expect(Math.abs((firstKick ?? 0) - track.firstKickSec)).toBeLessThan(0.15);
+  });
+
+  it('detects filtered intro kicks after a very long ambient intro without latching onto isolated FX', () => {
+    const sr = 22050;
+    const bpm = 140;
+    const beatSec = 60 / bpm;
+    const barSec = beatSec * 4;
+    const offsetSec = 0.12;
+    const longAmbientBars = 24; // ~41 s ambient intro
+    const filteredIntroBars = 8; // 32 beats of HPF kick (340–580 Hz)
+    const dropBars = 96;
+    const outroBars = 16;
+    const totalBars = longAmbientBars + filteredIntroBars + dropBars + outroBars;
+    const durationSec = offsetSec + totalBars * barSec + 2;
+    const samples = new Float32Array(Math.ceil(durationSec * sr));
+
+    // Ambient pad
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / sr;
+      samples[i] = Math.sin(2 * Math.PI * 330 * t) * 0.03;
+    }
+
+    // Isolated FX hit early in the long intro (must NOT trigger Mix-In)
+    addPsyKick(samples, sr, offsetSec + 10 * beatSec, 0.45, { startFreq: 160, endFreq: 55, decaySec: 0.15 });
+
+    const firstKickSec = offsetSec + longAmbientBars * barSec;
+    const dropStartSec = firstKickSec + filteredIntroBars * barSec;
+
+    // 8 bars of heavily filtered intro kicks
+    for (let b = 0; b < filteredIntroBars * 4; b++) {
+      addPsyKick(samples, sr, firstKickSec + b * beatSec, 0.24, {
+        startFreq: 580,
+        endFreq: 340,
+        decaySec: 0.06,
+      });
+    }
+
+    // Full drop with sub kick + rolling bass
+    for (let b = 0; b < dropBars * 4; b++) {
+      const tBeat = dropStartSec + b * beatSec;
+      addPsyKick(samples, sr, tBeat, 0.9, { startFreq: 195, endFreq: 50, decaySec: 0.095 });
+      addRollingBassBeat(samples, sr, tBeat, beatSec, 0.65, 56);
+    }
+
+    const buffer = makeMockAudioBuffer(samples, sr);
+    const analysis = analyzeAudioBuffer(buffer, bpm, { detectBpm: false, detectKey: false });
+    const mixIn = analysis.suggestedCues.find((c) => c.name === 'Mix-In (1º Kick)');
+    expect(mixIn).toBeDefined();
+    expect(Math.abs(mixIn!.startMs / 1000 - firstKickSec)).toBeLessThan(0.15);
+  });
 });
