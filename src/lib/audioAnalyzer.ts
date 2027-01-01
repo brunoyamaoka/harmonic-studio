@@ -673,8 +673,14 @@ export function detectBpmFromBuffer(buffer: AudioBuffer): number {
 /**
  * Estimates musical Key (Open Key code) using a 12-bin Goertzel Chromagram across C2–B5
  * matched against Krumhansl-Schmuckler major & minor key profiles.
+ *
+ * Includes two dance-music heuristics inspired by rbxport:
+ * 1. Minor tie-breaker: when a minor key ties closely with a major key (within 0.035 Pearson r),
+ *    prefer the minor key since minor tonalities dominate electronic/club music.
+ * 2. Intro/Outro fallback: when the full-track correlation is ambiguous, analyze the first
+ *    and last 24 bars — the sections DJs actually blend.
  */
-export function detectKeyFromBuffer(buffer: AudioBuffer): string | null {
+export function detectKeyFromBuffer(buffer: AudioBuffer, bpm = 0): string | null {
   const sr = buffer.sampleRate || 44100;
   const left = buffer.getChannelData(0);
   const right = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : null;
@@ -695,13 +701,6 @@ export function detectKeyFromBuffer(buffer: AudioBuffer): string | null {
     noteCoeffs.push({ pc: midi % 12, coeff: 2 * Math.cos(omega) });
   }
 
-  // Sample 32 evenly spaced frames across 15%..85% of the track
-  const frameCount = 32;
-  const startPos = Math.floor(totalSamples * 0.15);
-  const endPos = Math.floor(totalSamples * 0.85) - windowSamples * stride;
-  if (endPos <= startPos) return null;
-
-  const chroma = new Float64Array(12);
   const frameBuf = new Float32Array(windowSamples);
   // Precompute Hann window
   const hann = new Float32Array(windowSamples);
@@ -709,72 +708,132 @@ export function detectKeyFromBuffer(buffer: AudioBuffer): string | null {
     hann[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (windowSamples - 1)));
   }
 
-  for (let f = 0; f < frameCount; f++) {
-    const offset = startPos + Math.floor((f / Math.max(1, frameCount - 1)) * (endPos - startPos));
-    let energy = 0;
-    for (let i = 0; i < windowSamples; i++) {
-      const idx = offset + i * stride;
-      const s = right ? (left[idx] + right[idx]) * 0.5 : left[idx];
-      const w = s * hann[i];
-      frameBuf[i] = w;
-      energy += w * w;
-    }
-    if (energy < 1e-4) continue;
+  const accumulateChroma = (chroma: Float64Array, startPos: number, endPos: number, frameCount: number) => {
+    const safeStart = Math.max(0, startPos);
+    const safeEnd = Math.min(totalSamples - windowSamples * stride, endPos);
+    if (safeEnd <= safeStart || frameCount <= 0) return;
 
-    for (const { pc, coeff } of noteCoeffs) {
-      let s1 = 0;
-      let s2 = 0;
+    for (let f = 0; f < frameCount; f++) {
+      const offset = safeStart + Math.floor((f / Math.max(1, frameCount - 1)) * (safeEnd - safeStart));
+      let energy = 0;
       for (let i = 0; i < windowSamples; i++) {
-        const s0 = frameBuf[i] + coeff * s1 - s2;
-        s2 = s1;
-        s1 = s0;
+        const idx = offset + i * stride;
+        const s = right ? (left[idx] + right[idx]) * 0.5 : left[idx];
+        const w = s * hann[i];
+        frameBuf[i] = w;
+        energy += w * w;
       }
-      const power = s1 * s1 + s2 * s2 - coeff * s1 * s2;
-      if (power > 0) chroma[pc] += Math.sqrt(power);
+      if (energy < 1e-4) continue;
+
+      for (const { pc, coeff } of noteCoeffs) {
+        let s1 = 0;
+        let s2 = 0;
+        for (let i = 0; i < windowSamples; i++) {
+          const s0 = frameBuf[i] + coeff * s1 - s2;
+          s2 = s1;
+          s1 = s0;
+        }
+        const power = s1 * s1 + s2 * s2 - coeff * s1 * s2;
+        if (power > 0) chroma[pc] += Math.sqrt(power);
+      }
     }
-  }
-
-  // Normalize chromagram
-  let meanC = 0;
-  for (let i = 0; i < 12; i++) meanC += chroma[i];
-  meanC /= 12;
-  if (meanC <= 1e-6) return null;
-
-  const pearson = (profile: number[], shift: number): number => {
-    let meanP = 0;
-    for (let i = 0; i < 12; i++) meanP += profile[i];
-    meanP /= 12;
-
-    let num = 0;
-    let denC = 0;
-    let denP = 0;
-    for (let i = 0; i < 12; i++) {
-      const dc = chroma[(i + shift) % 12] - meanC;
-      const dp = profile[i] - meanP;
-      num += dc * dp;
-      denC += dc * dc;
-      denP += dp * dp;
-    }
-    const den = Math.sqrt(denC * denP);
-    return den > 1e-9 ? num / den : -1;
   };
 
-  let bestCorr = -Infinity;
-  let bestKey: string | null = null;
-  for (let root = 0; root < 12; root++) {
-    const corrMaj = pearson(KS_MAJOR, root);
-    if (corrMaj > bestCorr) {
-      bestCorr = corrMaj;
-      bestKey = MAJOR_PC_TO_OPENKEY[root];
+  const scoreChroma = (
+    chroma: Float64Array
+  ): { key: string | null; corr: number; margin: number } => {
+    let meanC = 0;
+    for (let i = 0; i < 12; i++) meanC += chroma[i];
+    meanC /= 12;
+    if (meanC <= 1e-6) return { key: null, corr: -1, margin: 0 };
+
+    const pearson = (profile: number[], shift: number): number => {
+      let meanP = 0;
+      for (let i = 0; i < 12; i++) meanP += profile[i];
+      meanP /= 12;
+
+      let num = 0;
+      let denC = 0;
+      let denP = 0;
+      for (let i = 0; i < 12; i++) {
+        const dc = chroma[(i + shift) % 12] - meanC;
+        const dp = profile[i] - meanP;
+        num += dc * dp;
+        denC += dc * dc;
+        denP += dp * dp;
+      }
+      const den = Math.sqrt(denC * denP);
+      return den > 1e-9 ? num / den : -1;
+    };
+
+    let bestMajCorr = -Infinity;
+    let bestMajKey: string | null = null;
+    let bestMinCorr = -Infinity;
+    let bestMinKey: string | null = null;
+    let bestAny = -Infinity;
+    let secondAny = -Infinity;
+
+    for (let root = 0; root < 12; root++) {
+      const corrMaj = pearson(KS_MAJOR, root);
+      if (corrMaj > bestMajCorr) {
+        bestMajCorr = corrMaj;
+        bestMajKey = MAJOR_PC_TO_OPENKEY[root];
+      }
+      if (corrMaj > bestAny) {
+        secondAny = bestAny;
+        bestAny = corrMaj;
+      } else if (corrMaj > secondAny) {
+        secondAny = corrMaj;
+      }
+
+      const corrMin = pearson(KS_MINOR, root);
+      if (corrMin > bestMinCorr) {
+        bestMinCorr = corrMin;
+        bestMinKey = MINOR_PC_TO_OPENKEY[root];
+      }
+      if (corrMin > bestAny) {
+        secondAny = bestAny;
+        bestAny = corrMin;
+      } else if (corrMin > secondAny) {
+        secondAny = corrMin;
+      }
     }
-    const corrMin = pearson(KS_MINOR, root);
-    if (corrMin > bestCorr) {
-      bestCorr = corrMin;
-      bestKey = MINOR_PC_TO_OPENKEY[root];
+
+    // Dance-music minor tie-breaker: prefer minor when within 0.035 of major
+    const preferMinor = bestMinKey !== null && bestMinCorr >= bestMajCorr - 0.035;
+    const key = preferMinor ? bestMinKey : bestMajKey;
+    const corr = preferMinor ? bestMinCorr : bestMajCorr;
+    const margin = Math.max(0, bestAny - secondAny);
+    return { key, corr, margin };
+  };
+
+  // Primary pass: 32 evenly spaced frames across 15%..85% of the track
+  const coreChroma = new Float64Array(12);
+  accumulateChroma(coreChroma, Math.floor(totalSamples * 0.15), Math.floor(totalSamples * 0.85), 32);
+  const coreResult = scoreChroma(coreChroma);
+
+  const isAmbiguous = coreResult.corr < 0.55 || coreResult.margin < 0.05;
+  if (isAmbiguous) {
+    // Fallback: focus on the first and last 24 bars (intro + outro blend sections)
+    const barSec = bpm >= 60 && bpm <= 220 ? (60 / bpm) * 4 : 1.85;
+    const windowSec = Math.min((totalSamples / sr) * 0.35, barSec * 24);
+    const windowSpanSamples = Math.floor(windowSec * sr);
+
+    const edgeChroma = new Float64Array(12);
+    accumulateChroma(edgeChroma, 0, windowSpanSamples, 16);
+    accumulateChroma(edgeChroma, totalSamples - windowSpanSamples, totalSamples, 16);
+    const edgeResult = scoreChroma(edgeChroma);
+
+    if (
+      edgeResult.key !== null &&
+      edgeResult.corr >= 0.25 &&
+      (coreResult.corr < 0.25 || edgeResult.corr >= coreResult.corr - 0.02)
+    ) {
+      return edgeResult.key;
     }
   }
 
-  return bestCorr >= 0.25 ? bestKey : null;
+  return coreResult.corr >= 0.25 ? coreResult.key : null;
 }
 
 /**
@@ -933,7 +992,7 @@ export function analyzeAudioBuffer(
 
   const detectedBpm = opts?.detectBpm !== false && bpm <= 0 ? detectBpmFromBuffer(buffer) : bpm;
   const effectiveBpm = bpm > 0 ? bpm : detectedBpm;
-  const detectedOpenKey = opts?.detectKey !== false ? detectKeyFromBuffer(buffer) : null;
+  const detectedOpenKey = opts?.detectKey !== false ? detectKeyFromBuffer(buffer, effectiveBpm) : null;
 
   // Always compute high-res (10 ms) kick onset envelope & beatgrid phase lock,
   // even when BPM was already provided by ID3 tags or Traktor/rekordbox metadata.

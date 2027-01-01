@@ -3,6 +3,7 @@ import {
   analyzeAudioBuffer,
   detectBeatPhaseOffsetSec,
   detectFirstKickSec,
+  detectKeyFromBuffer,
   extractKickOnsetEnvelope,
   hasManualHotCues,
   mergeAutoMixCues,
@@ -422,5 +423,60 @@ describe('audioAnalyzer — Psytrance / Full-On Beatgrid & Structural Hot Cues',
     const mixIn = analysis.suggestedCues.find((c) => c.name === 'Mix-In (1º Kick)');
     expect(mixIn).toBeDefined();
     expect(Math.abs(mixIn!.startMs / 1000 - firstKickSec)).toBeLessThan(0.15);
+  });
+
+  it('detects A minor (1m) cleanly with the minor tie-breaker', () => {
+    const sr = 22050;
+    const durationSec = 20;
+    const samples = new Float32Array(durationSec * sr);
+    // A minor triad: A3 (220 Hz), C4 (261.63 Hz), E4 (329.63 Hz) + A2 bass (110 Hz)
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / sr;
+      samples[i] =
+        0.35 * Math.sin(2 * Math.PI * 110 * t) +
+        0.25 * Math.sin(2 * Math.PI * 220 * t) +
+        0.2 * Math.sin(2 * Math.PI * 261.63 * t) +
+        0.2 * Math.sin(2 * Math.PI * 329.63 * t);
+    }
+    const key = detectKeyFromBuffer(makeMockAudioBuffer(samples, sr), 128);
+    expect(key).toBe('1m');
+  });
+
+  it('falls back to first and last 24 bars (intro/outro) when the middle of the track is ambiguous', () => {
+    const sr = 22050;
+    const bpm = 128;
+    const barSec = (60 / bpm) * 4;
+    const durationSec = Math.ceil(barSec * 80); // ~150 s
+    const samples = new Float32Array(durationSec * sr);
+    const edgeSamples = Math.floor(barSec * 24 * sr);
+
+    // First & last 24 bars: clear A minor triad (1m)
+    const writeAmin = (start: number, end: number) => {
+      for (let i = start; i < end && i < samples.length; i++) {
+        const t = i / sr;
+        samples[i] =
+          0.35 * Math.sin(2 * Math.PI * 110 * t) +
+          0.25 * Math.sin(2 * Math.PI * 220 * t) +
+          0.2 * Math.sin(2 * Math.PI * 261.63 * t) +
+          0.2 * Math.sin(2 * Math.PI * 329.63 * t);
+      }
+    };
+
+    writeAmin(0, edgeSamples);
+    writeAmin(samples.length - edgeSamples, samples.length);
+
+    // Middle section: deterministic chromatic wash (all 12 pitch classes equal → ambiguous correlation)
+    for (let i = edgeSamples; i < samples.length - edgeSamples; i++) {
+      const t = i / sr;
+      let acc = 0;
+      for (let semi = 0; semi < 12; semi++) {
+        const f = 220 * Math.pow(2, semi / 12);
+        acc += Math.sin(2 * Math.PI * f * t);
+      }
+      samples[i] = acc * 0.04;
+    }
+
+    const key = detectKeyFromBuffer(makeMockAudioBuffer(samples, sr), bpm);
+    expect(key).toBe('1m');
   });
 });
