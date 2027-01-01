@@ -1,7 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Activity, Gauge, Loader2, Pause, Play, RotateCcw, Sparkles, X } from 'lucide-react';
+import {
+  Activity,
+  Gauge,
+  Loader2,
+  Lock,
+  Minus,
+  Pause,
+  Play,
+  Plus,
+  RotateCcw,
+  Sparkles,
+  Unlock,
+  X,
+} from 'lucide-react';
 import type { LocalAudioAttachment, NotationMode, Track } from '../types';
-import { formatDuration, formatKey, getKeyColor } from '../lib/harmonicEngine';
+import { formatDuration, formatKey, getKeyColor, transposeOpenKey } from '../lib/harmonicEngine';
 
 interface LocalAudioDeckProps {
   track: Track;
@@ -34,11 +47,32 @@ export const LocalAudioDeck: React.FC<LocalAudioDeckProps> = ({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(audio.durationSec || track.playtime || 0);
   const [syncToTargetBpm, setSyncToTargetBpm] = useState(false);
+  const [pitchSemitones, setPitchSemitones] = useState(0);
+  const [localKeyLock, setLocalKeyLock] = useState(keyLock);
 
-  const playbackRate =
-    syncToTargetBpm && track.bpm > 0 && targetBpm > 0
+  useEffect(() => {
+    setLocalKeyLock(keyLock);
+  }, [keyLock]);
+
+  const isSemitonePreview = pitchSemitones !== 0;
+  const playbackRate = isSemitonePreview
+    ? Math.max(0.7, Math.min(1.45, Math.pow(2, pitchSemitones / 12)))
+    : syncToTargetBpm && track.bpm > 0 && targetBpm > 0
       ? Math.max(0.75, Math.min(1.25, targetBpm / track.bpm))
       : 1;
+
+  // Native <audio> requires preservesPitch = false to hear semitone shifts
+  const effectivePreservesPitch = isSemitonePreview ? false : localKeyLock;
+  const shiftedSemitones = isSemitonePreview
+    ? pitchSemitones
+    : !localKeyLock && playbackRate !== 1
+      ? Math.round(12 * Math.log2(playbackRate))
+      : 0;
+  const effectiveKey =
+    track.openKey && shiftedSemitones !== 0
+      ? transposeOpenKey(track.openKey, shiftedSemitones)
+      : track.openKey;
+  const effectiveBpm = track.bpm > 0 ? track.bpm * playbackRate : 0;
 
   useEffect(() => {
     const el = audioRef.current;
@@ -49,15 +83,16 @@ export const LocalAudioDeck: React.FC<LocalAudioDeckProps> = ({
       mozPreservesPitch?: boolean;
       webkitPreservesPitch?: boolean;
     };
-    preserve.preservesPitch = keyLock;
-    preserve.mozPreservesPitch = keyLock;
-    preserve.webkitPreservesPitch = keyLock;
-  }, [playbackRate, keyLock]);
+    preserve.preservesPitch = effectivePreservesPitch;
+    preserve.mozPreservesPitch = effectivePreservesPitch;
+    preserve.webkitPreservesPitch = effectivePreservesPitch;
+  }, [playbackRate, effectivePreservesPitch]);
 
   useEffect(() => {
     setIsPlaying(false);
     setCurrentTime(0);
     setDuration(audio.durationSec || track.playtime || 0);
+    setPitchSemitones(0);
   }, [audio.objectUrl, audio.durationSec, track.playtime]);
 
   useEffect(() => {
@@ -169,12 +204,23 @@ export const LocalAudioDeck: React.FC<LocalAudioDeckProps> = ({
               <span className="text-xs font-semibold text-slate-100 truncate max-w-[260px]">
                 {track.title}
               </span>
-              {track.openKey && (
+              {effectiveKey && (
                 <span
                   className="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold text-white"
-                  style={{ backgroundColor: getKeyColor(track.openKey) }}
+                  style={{ backgroundColor: getKeyColor(effectiveKey) }}
+                  title={
+                    shiftedSemitones !== 0 && track.openKey
+                      ? `Tom efetivo ao vivo (${shiftedSemitones > 0 ? '+' : ''}${shiftedSemitones} st · Original: ${formatKey(track.openKey, notation)})`
+                      : `Tom original: ${formatKey(effectiveKey, notation)}`
+                  }
                 >
-                  {formatKey(track.openKey, notation)}
+                  {formatKey(effectiveKey, notation)}
+                  {shiftedSemitones !== 0 && (
+                    <span className="ml-1 opacity-85">
+                      ({shiftedSemitones > 0 ? '+' : ''}
+                      {shiftedSemitones})
+                    </span>
+                  )}
                 </span>
               )}
             </div>
@@ -223,21 +269,86 @@ export const LocalAudioDeck: React.FC<LocalAudioDeckProps> = ({
             </button>
           )}
 
+          {/* Preview nativo de Semitons (-6..+6 st) — altera BPM junto (sem Master Tempo) */}
+          <div
+            className={`inline-flex items-center rounded-md border overflow-hidden text-[11px] font-mono ${
+              isSemitonePreview
+                ? 'bg-amber-500/15 border-amber-500/40 text-amber-200'
+                : 'bg-[#11141b] border-[#252d3e] text-slate-300'
+            }`}
+            title="Preview nativo de tom (-6 a +6 semitons). Altera o BPM junto (como CDJ sem Master Tempo)."
+          >
+            <button
+              type="button"
+              onClick={() => setPitchSemitones((s) => Math.max(-6, s - 1))}
+              disabled={pitchSemitones <= -6}
+              aria-label="Diminuir 1 semitom"
+              className="px-1.5 py-1 hover:bg-[#1a2030] disabled:opacity-40 cursor-pointer"
+            >
+              <Minus className="w-3 h-3" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setPitchSemitones(0)}
+              title="Clique para voltar ao tom original (0 st)"
+              className="px-1.5 py-1 min-w-[44px] text-center hover:bg-[#1a2030] tabular-nums cursor-pointer"
+            >
+              {pitchSemitones > 0 ? `+${pitchSemitones}` : pitchSemitones} st
+            </button>
+            <button
+              type="button"
+              onClick={() => setPitchSemitones((s) => Math.min(6, s + 1))}
+              disabled={pitchSemitones >= 6}
+              aria-label="Aumentar 1 semitom"
+              className="px-1.5 py-1 hover:bg-[#1a2030] disabled:opacity-40 cursor-pointer"
+            >
+              <Plus className="w-3 h-3" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (isSemitonePreview) setPitchSemitones(0);
+              setLocalKeyLock((v) => !v);
+            }}
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-mono transition-colors cursor-pointer ${
+              effectivePreservesPitch
+                ? 'bg-sky-500/15 border-sky-500/35 text-sky-300'
+                : 'bg-[#11141b] border-[#252d3e] text-slate-400 hover:text-slate-200'
+            }`}
+            title={
+              effectivePreservesPitch
+                ? 'Master Tempo (Key Lock) LIGADO — mantém o tom ao mudar BPM'
+                : 'Master Tempo (Key Lock) DESLIGADO — tom varia junto com o BPM (vinil)'
+            }
+          >
+            {effectivePreservesPitch ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
+            <span>MT</span>
+          </button>
+
           {track.bpm > 0 && (
             <button
               type="button"
-              onClick={() => setSyncToTargetBpm((s) => !s)}
+              onClick={() => {
+                setPitchSemitones(0);
+                setSyncToTargetBpm((s) => !s);
+              }}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-mono transition-colors cursor-pointer ${
-                syncToTargetBpm
-                  ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
-                  : 'bg-[#11141b] border-[#252d3e] text-slate-400 hover:text-slate-200'
+                isSemitonePreview
+                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+                  : syncToTargetBpm
+                    ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                    : 'bg-[#11141b] border-[#252d3e] text-slate-400 hover:text-slate-200'
               }`}
               title="Sincronizar velocidade com o Target BPM (BPM alvo)"
             >
               <Gauge className="w-3.5 h-3.5" />
-              {syncToTargetBpm
-                ? `Sync ${targetBpm} BPM (${(playbackRate * 100).toFixed(1)}%)`
-                : `${track.bpm} BPM (100%)`}
+              {isSemitonePreview
+                ? `${effectiveBpm.toFixed(1)} BPM (${(playbackRate * 100).toFixed(1)}%)`
+                : syncToTargetBpm
+                  ? `Sync ${targetBpm} BPM (${(playbackRate * 100).toFixed(1)}%)`
+                  : `${track.bpm} BPM (100%)`}
             </button>
           )}
 
