@@ -30,6 +30,7 @@ import {
   energyOf,
   formatDuration,
   formatKey,
+  formatTrackProvenance,
   generateTransitionDiagnostics,
   getKeyColor,
   resolveTrackTraktorColor,
@@ -624,7 +625,10 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
                               {track.title}
                             </span>
                           </div>
-                          <div className="text-[11px] text-slate-400 truncate mt-0.5">
+                          <div
+                            title={formatTrackProvenance(track, hasAudio)}
+                            className="text-[11px] text-slate-400 truncate mt-0.5"
+                          >
                             {track.artist} · <span className="font-mono">{track.bpm || '—'} BPM</span> ·{' '}
                             <span className="font-mono">E{energyOf(track)}</span>
                           </div>
@@ -635,6 +639,7 @@ export const SetlistTimeline: React.FC<SetlistTimelineProps> = ({
                             <span
                               className="px-1.5 py-0.5 rounded font-mono text-[11px] font-bold text-white"
                               style={{ backgroundColor: getKeyColor(ac.effectiveKey) }}
+                              title={formatTrackProvenance(track, hasAudio)}
                             >
                               {formatKey(ac.effectiveKey, notation)}
                             </span>

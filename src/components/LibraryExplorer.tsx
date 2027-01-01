@@ -40,6 +40,7 @@ import {
   formatDuration,
   formatKey,
   formatKeySecondary,
+  formatTrackProvenance,
   getKeyColor,
   resolveTrackTraktorColor,
 } from '../lib/harmonicEngine';
@@ -747,12 +748,16 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
                               type="button"
                               onClick={() => onSelectKey(ek)}
                               style={{ backgroundColor: getKeyColor(ek) }}
+                              title={formatTrackProvenance(track, hasAudio)}
                               className="px-2 py-0.5 rounded font-mono text-[11px] font-bold text-white cursor-pointer"
                             >
                               {formatKey(ek, notation)}
                             </button>
                           )}
-                          <span className="font-mono text-[11px] text-slate-200 tabular-nums px-1.5 py-0.5 rounded bg-[#141923] border border-[#232b3b]">
+                          <span
+                            title={formatTrackProvenance(track, hasAudio)}
+                            className="font-mono text-[11px] text-slate-200 tabular-nums px-1.5 py-0.5 rounded bg-[#141923] border border-[#232b3b]"
+                          >
                             {track.bpm > 0 ? `${track.bpm.toFixed(1)} BPM` : '— BPM'}
                           </span>
                           {isEnergyOpen ? (
@@ -1122,7 +1127,7 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
                                 onClick={() => onSelectKey(ek)}
                                 style={{ backgroundColor: getKeyColor(ek) }}
                                 className="px-1.5 py-0.5 rounded font-mono text-[11px] font-bold text-white cursor-pointer hover:brightness-110 transition"
-                                title={`Focar roda harmônica em ${formatKey(ek, notation)}`}
+                                title={`Focar roda harmônica em ${formatKey(ek, notation)} — ${formatTrackProvenance(track, hasAudio)}`}
                               >
                                 {formatKey(ek, notation)}
                               </button>
@@ -1149,7 +1154,10 @@ export const LibraryExplorer: React.FC<LibraryExplorerProps> = ({
                       </td>
 
                       <td className="py-2.5 px-1.5 align-top text-right whitespace-nowrap">
-                        <div className="font-mono text-xs text-slate-200 tabular-nums">
+                        <div
+                          title={formatTrackProvenance(track, hasAudio)}
+                          className="font-mono text-xs text-slate-200 tabular-nums"
+                        >
                           {track.bpm > 0 ? track.bpm.toFixed(1) : '—'}
                         </div>
                         {track.bpm > 0 && (
