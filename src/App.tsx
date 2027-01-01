@@ -172,7 +172,9 @@ export default function App() {
     open: boolean;
     exportedCount: number;
     placeholderPathCount: number;
-  }>({ open: false, exportedCount: 0, placeholderPathCount: 0 });
+    incompatibleFormats: Array<{ title: string; ext: string }>;
+    stemCount: number;
+  }>({ open: false, exportedCount: 0, placeholderPathCount: 0, incompatibleFormats: [], stemCount: 0 });
   const [aiScanOpen, setAiScanOpen] = useState(false);
   const [harmonizerOpen, setHarmonizerOpen] = useState(false);
   const [activeEnergyCurve, setActiveEnergyCurve] = useState<EnergyCurveMode | null>(null);
@@ -1758,10 +1760,24 @@ export default function App() {
                   hideGuide = false;
                 }
                 if (!hideGuide) {
+                  const incompatibleFormats: Array<{ title: string; ext: string }> = [];
+                  let stemCount = 0;
+                  for (const item of setlist) {
+                    const tr = trackMap.get(item.trackId);
+                    if (!tr) continue;
+                    if (tr.isStem) stemCount++;
+                    const pathToCheck = (tr.fullPath || tr.locKey || '').trim();
+                    const extMatch = pathToCheck.match(/\.(flac|ogg|opus|wma|alac|m4a)$/i);
+                    if (extMatch) {
+                      incompatibleFormats.push({ title: tr.title, ext: extMatch[1].toLowerCase() });
+                    }
+                  }
                   setRbExportGuide({
                     open: true,
                     exportedCount: res.exportedCount,
                     placeholderPathCount: res.placeholderPathCount,
+                    incompatibleFormats,
+                    stemCount,
                   });
                 }
               } catch (err) {
@@ -1857,6 +1873,8 @@ export default function App() {
         isOpen={rbExportGuide.open}
         exportedCount={rbExportGuide.exportedCount}
         placeholderPathCount={rbExportGuide.placeholderPathCount}
+        incompatibleFormats={rbExportGuide.incompatibleFormats}
+        stemCount={rbExportGuide.stemCount}
         setupProfile={setupProfile}
         onClose={(dontShowAgain) => {
           if (dontShowAgain) {

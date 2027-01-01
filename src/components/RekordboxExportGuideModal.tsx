@@ -1,11 +1,18 @@
 import React, { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Disc3, Usb, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Disc3, ExternalLink, Usb, X, Zap } from 'lucide-react';
 import type { SetupProfile } from '../types';
+
+export interface IncompatibleFormatWarning {
+  title: string;
+  ext: string;
+}
 
 interface RekordboxExportGuideModalProps {
   isOpen: boolean;
   exportedCount: number;
   placeholderPathCount: number;
+  incompatibleFormats?: IncompatibleFormatWarning[];
+  stemCount?: number;
   setupProfile: SetupProfile;
   onClose: (dontShowAgain: boolean) => void;
 }
@@ -14,12 +21,17 @@ export const RekordboxExportGuideModal: React.FC<RekordboxExportGuideModalProps>
   isOpen,
   exportedCount,
   placeholderPathCount,
+  incompatibleFormats = [],
+  stemCount = 0,
   setupProfile,
   onClose,
 }) => {
   const [dontShowAgain, setDontShowAgain] = useState(false);
 
   if (!isOpen) return null;
+
+  const hasAnyWarning = placeholderPathCount > 0 || incompatibleFormats.length > 0 || stemCount > 0;
+  const uniqueExts = Array.from(new Set(incompatibleFormats.map((f) => f.ext.toUpperCase())));
 
   return (
     <div
@@ -37,7 +49,7 @@ export const RekordboxExportGuideModal: React.FC<RekordboxExportGuideModalProps>
                 rekordbox .xml exportado ({exportedCount} faixas)
               </h2>
               <p className="text-xs text-slate-400">
-                Como carregar sua playlist no rekordbox e no pendrive do CDJ/XDJ
+                Checklist CDJ/Pendrive e como importar no rekordbox ou rbxport
               </p>
             </div>
           </div>
@@ -51,51 +63,112 @@ export const RekordboxExportGuideModal: React.FC<RekordboxExportGuideModalProps>
           </button>
         </div>
 
-        <div className="p-5 overflow-y-auto space-y-4 text-xs">
-          {placeholderPathCount > 0 && (
-            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-amber-200">
-              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-              <div className="leading-relaxed">
-                <strong>{placeholderPathCount} faixa(s)</strong> deste set vieram do Modo Demo ou de um print sem caminho local.
-                Para que o rekordbox encontre seus MP3/WAV automaticamente sem pedir <em>Auto Relocate</em>, importe primeiro seu{' '}
-                <span className="font-mono">rekordbox.xml</span> antes de montar o set.
-              </div>
+        <div className="p-5 overflow-y-auto space-y-3.5 text-xs">
+          {/* Checklist de compatibilidade CDJ / Pendrive */}
+          <div
+            className={`p-3 rounded-xl border space-y-2 ${
+              hasAnyWarning
+                ? 'bg-amber-500/10 border-amber-500/30 text-amber-100'
+                : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-100'
+            }`}
+          >
+            <div className="flex items-center gap-1.5 font-semibold">
+              {hasAnyWarning ? (
+                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              )}
+              Checklist de Compatibilidade CDJ / Pendrive
             </div>
-          )}
 
+            {!hasAnyWarning ? (
+              <p className="text-emerald-200/90 leading-relaxed">
+                Nenhum alerta encontrado: todas as {exportedCount} faixas têm caminho local e formatos seguros para CDJ/XDJ.
+              </p>
+            ) : (
+              <ul className="space-y-1.5 leading-relaxed text-amber-100/95">
+                {placeholderPathCount > 0 && (
+                  <li>
+                    • <strong>{placeholderPathCount} faixa(s) sem caminho local</strong> (Modo Demo ou print): importe primeiro seu{' '}
+                    <span className="font-mono">rekordbox.xml</span> para evitar erro de <em>Auto Relocate</em>.
+                  </li>
+                )}
+                {incompatibleFormats.length > 0 && (
+                  <li>
+                    • <strong>{incompatibleFormats.length} faixa(s) em {uniqueExts.join(', ')}</strong>: CDJs mais antigos podem não tocar esses formatos. Converta para{' '}
+                    <span className="font-mono">WAV / AIFF / MP3</span> (ou ative <strong>Max Compatibility</strong> no rbxport).
+                    {incompatibleFormats.length <= 3 && (
+                      <div className="text-[11px] text-amber-200/80 mt-0.5 pl-3 truncate">
+                        {incompatibleFormats.map((f) => `${f.title} (.${f.ext})`).join(' · ')}
+                      </div>
+                    )}
+                  </li>
+                )}
+                {stemCount > 0 && (
+                  <li>
+                    • <strong>{stemCount} faixa(s) Stem (.stem.mp4)</strong>: arquivos Stem do Traktor não são suportados em CDJs/XDJs standalone. Use a versão estéreo (WAV/AIFF/MP3).
+                  </li>
+                )}
+              </ul>
+            )}
+          </div>
+
+          {/* Fluxo rápido alternativo via rbxport */}
+          <div className="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/25 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-semibold text-indigo-200">
+                <Zap className="w-4 h-4 text-indigo-400 shrink-0" />
+                Atalho rápido para pendrive: rbxport (grátis)
+              </div>
+              <a
+                href="https://rbxport.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-indigo-300 hover:text-indigo-200 underline underline-offset-2 shrink-0"
+              >
+                rbxport.com
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+            <p className="text-slate-300 leading-relaxed">
+              Se você só quer montar o pendrive sem abrir o rekordbox pesado, o{' '}
+              <strong className="text-slate-100">rbxport</strong> (Mac, Windows e Linux) importa o mesmo{' '}
+              <span className="font-mono text-slate-100">.xml</span>, grava em <strong className="text-slate-100">múltiplos pendrives</strong> de uma vez, oferece{' '}
+              <strong className="text-indigo-200">Max Compatibility</strong> (converte FLAC/M4A para WAV no USB) e exporta{' '}
+              <strong className="text-slate-100">OneLibrary + Device Library</strong> para funcionar em CDJs novos e antigos.
+            </p>
+          </div>
+
+          {/* Fluxo tradicional rekordbox */}
           <div className="p-3.5 rounded-xl bg-[#0d1016] border border-[#1f2533] space-y-2.5">
             <div className="flex items-center gap-1.5 font-semibold text-slate-100">
               <Disc3 className="w-4 h-4 text-sky-400" />
-              Importando no rekordbox 6 ou 7 (3 passos)
+              Ou importar no rekordbox 6 / 7 (3 passos)
             </div>
-            <ol className="list-decimal list-inside space-y-2 text-slate-300 leading-relaxed">
+            <ol className="list-decimal list-inside space-y-1.5 text-slate-300 leading-relaxed">
               <li>
-                Ative a aba XML (só precisa fazer 1 vez):{' '}
+                Ative a aba XML (só 1 vez):{' '}
                 <span className="font-mono text-sky-300">Preferências → Visualização → Layout → rekordbox xml</span>.
               </li>
               <li>
-                Aponte o arquivo baixado:{' '}
-                <span className="font-mono text-sky-300">Preferências → Avançado → Banco de Dados → rekordbox xml → Navegar</span>{' '}
-                e selecione o <span className="font-mono text-slate-100">.xml</span> recém-baixado.
+                Aponte o arquivo:{' '}
+                <span className="font-mono text-sky-300">Preferências → Avançado → Banco de Dados → rekordbox xml → Navegar</span>.
               </li>
               <li>
-                Na barra lateral esquerda, clique em <strong className="text-slate-100">rekordbox xml</strong> (atualize com o ícone ↻), clique com o botão direito na playlist e escolha{' '}
+                Na barra esquerda, clique em <strong className="text-slate-100">rekordbox xml</strong> (ícone ↻), clique com o botão direito na playlist e escolha{' '}
                 <strong className="text-emerald-300">Importar Playlist</strong>.
               </li>
             </ol>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-sky-500/5 border border-sky-500/20 space-y-1.5">
-            <div className="flex items-center gap-1.5 font-semibold text-sky-200">
-              <Usb className="w-4 h-4 text-sky-400" />
-              {setupProfile === 'cdj'
-                ? 'Passo final para CDJ / XDJ (Pendrive USB):'
-                : 'Vai tocar em CDJ / XDJ na cabine?'}
+          <div className="p-3 rounded-xl bg-sky-500/5 border border-sky-500/20 flex items-start gap-2 text-slate-300 leading-relaxed">
+            <Usb className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+            <div>
+              <strong className="text-sky-200">
+                {setupProfile === 'cdj' ? 'Pendrive para CDJ / XDJ: ' : 'Dica de cabine: '}
+              </strong>
+              formate em <span className="font-mono text-slate-100">FAT32 / exFAT</span> e leve sempre um pendrive reserva. Hot Cues (A–H), Loops, Cores e comentários com a próxima faixa vão junto no export.
             </div>
-            <p className="text-slate-300 leading-relaxed">
-              Depois de importar a playlist, mude para o <strong className="text-slate-100">Modo Export</strong> do rekordbox, abra o{' '}
-              <strong className="text-slate-100">Sync Manager</strong> (canto inferior esquerdo) e envie a playlist para o pendrive formatado em FAT32 / exFAT. Todos os Hot Cues (A–H), Loops, Cores e comentários com a próxima faixa vão junto para a tela do CDJ.
-            </p>
           </div>
         </div>
 
@@ -121,3 +194,4 @@ export const RekordboxExportGuideModal: React.FC<RekordboxExportGuideModalProps>
     </div>
   );
 };
+
